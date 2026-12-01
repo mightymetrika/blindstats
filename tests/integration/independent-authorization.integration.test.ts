@@ -209,6 +209,7 @@ describe("development Supabase: independent authorization", () => {
       const coordinated = packageMode ? await createDatasetPackage([
         { datasetId: "baseline", bytes: syntheticCsv, adapter: delimitedAdapter("csv") },
         { datasetId: "followup", bytes: new TextEncoder().encode('id\t"bras ""é"""\tscore\n1\tA\t4\n2\tB\t5\n'), adapter: delimitedAdapter("tsv") },
+        ...(multiLock ? [{ datasetId: "covariates", bytes: new TextEncoder().encode("id,age\n1,24\n2,37\n"), adapter: delimitedAdapter("csv"), includeWithoutBlinding: true }] : []),
       ], [{ members: [{ datasetId: "baseline", variableId: "v2" }, { datasetId: "followup", variableId: "v2" }] }]) : null;
       const packageResult = coordinated ?? await createBlindedPackage(syntheticCsv, "treatment");
       const registrationRpc = packageMode ? "register_package_blinding_transformation" : "register_blinding_transformation";
@@ -220,7 +221,11 @@ describe("development Supabase: independent authorization", () => {
         const uncovered = structuredClone(coordinated.receipt);
         uncovered.manifest.mappingGroups[0].members.pop();
         uncovered.manifestSha256 = await sha256Hex(canonicalBytes(uncovered.manifest));
-        const bad = [JSON.stringify(wrongDigest), JSON.stringify(uncovered), JSON.stringify({...coordinated.receipt, secret: "not allowed"}), coordinated.receiptArtifact.text.replace('"schemaVersion": "0.5"', '"schemaVersion": "0.5", "schemaVersion": "0.5"')];
+        const noBlinding = structuredClone(coordinated.receipt);
+        noBlinding.manifest.datasets.forEach(d => {d.selectedVariables=[];});
+        noBlinding.manifest.mappingGroups=[];
+        noBlinding.manifestSha256=await sha256Hex(canonicalBytes(noBlinding.manifest));
+        const bad = [JSON.stringify(noBlinding), JSON.stringify(wrongDigest), JSON.stringify(uncovered), JSON.stringify({...coordinated.receipt, secret: "not allowed"}), coordinated.receiptArtifact.text.replace('"schemaVersion": "0.5"', '"schemaVersion": "0.5", "schemaVersion": "0.5"')];
         for (const text of bad) expect((await a.rpc(registrationRpc, {...args, p_public_receipt_text: text})).error).not.toBeNull();
       }
       const transformation = await a.rpc(registrationRpc, {

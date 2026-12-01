@@ -15,15 +15,15 @@ export type SerializedCsvArtifact = {
   bytes: Uint8Array;
 };
 
-function decodeUtf8(bytes: Uint8Array): string {
+function decodeUtf8(bytes: Uint8Array, format: "CSV" | "TSV"): string {
   if (bytes.byteLength === 0) {
-    throw new Error("CSV source file is empty.");
+    throw new Error(`${format} source file is empty.`);
   }
 
   try {
     return UTF8_DECODER.decode(bytes);
   } catch {
-    throw new Error("CSV source file must contain valid UTF-8 text.");
+    throw new Error(`${format} source file must contain valid UTF-8 text.`);
   }
 }
 
@@ -47,20 +47,20 @@ function removeTerminalParserRecord(
   return records;
 }
 
-function validateColumns(columns: readonly string[]): void {
+function validateColumns(columns: readonly string[], format: "CSV" | "TSV" = "CSV"): void {
   if (columns.length === 0) {
-    throw new Error("CSV dataset must contain at least one column.");
+    throw new Error(`${format} dataset must contain at least one column.`);
   }
 
   const observedColumns = new Set<string>();
 
   for (const column of columns) {
     if (column.trim().length === 0) {
-      throw new Error("CSV column names cannot be blank.");
+      throw new Error(`${format} column names cannot be blank.`);
     }
 
     if (observedColumns.has(column)) {
-      throw new Error(`CSV contains a duplicate column name: ${column}`);
+      throw new Error(`${format} contains a duplicate column name: ${column}`);
     }
 
     observedColumns.add(column);
@@ -118,7 +118,8 @@ export function parseCsvBytes(bytes: Uint8Array): ParsedCsvDataset {
 }
 
 export function parseDelimitedBytes(bytes: Uint8Array, delimiter: "," | "\t"): ParsedCsvDataset {
-  const sourceText = decodeUtf8(bytes);
+  const format = delimiter === "," ? "CSV" : "TSV";
+  const sourceText = decodeUtf8(bytes, format);
 
   const result = Papa.parse<string[]>(sourceText, {
     delimiter,
@@ -128,27 +129,27 @@ export function parseDelimitedBytes(bytes: Uint8Array, delimiter: "," | "\t"): P
   });
 
   if (result.errors.length > 0) {
-    throw new Error(`CSV parse failed: ${result.errors[0].message}`);
+    throw new Error(`${format} parse failed: ${result.errors[0].message}`);
   }
 
   const records = removeTerminalParserRecord(result.data, sourceText);
 
   if (records.length === 0) {
-    throw new Error("CSV dataset must contain a header row.");
+    throw new Error(`${format} dataset must contain a header row.`);
   }
 
   const [columns, ...dataRecords] = records;
 
-  validateColumns(columns);
+  validateColumns(columns, format);
 
   if (dataRecords.length === 0) {
-    throw new Error("CSV dataset must contain at least one data row.");
+    throw new Error(`${format} dataset must contain at least one data row.`);
   }
 
   const rows = dataRecords.map((record, rowIndex) => {
     if (record.length !== columns.length) {
       throw new Error(
-        `CSV row ${rowIndex + 1} has ${record.length} fields; expected ${columns.length}.`,
+        `${format} row ${rowIndex + 1} has ${record.length} fields; expected ${columns.length}.`,
       );
     }
 

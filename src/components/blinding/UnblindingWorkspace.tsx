@@ -710,6 +710,7 @@ export function UnblindingWorkspace({
                   <p className="text-sm font-semibold text-emerald-900">
                     Artifact chain verified. Mapping released.
                   </p>
+                  {registrationEnabled && <p className="mt-2 text-sm text-emerald-950">Save the receipt, then register completion below.</p>}
                   {generation.multiArtifactCount !== undefined ? <p className="mt-2 text-sm text-emerald-950">Bound to {generation.multiArtifactCount} analysis artifacts in the authorized lock.</p> : null}
                   <p className="mt-2 text-sm text-emerald-950">
                     Unblinded {generatedReceipt.schemaVersion === "0.5" ? "mapping groups" : generatedReceipt.schemaVersion === "0.4" && generatedReceipt.selectedColumns.length > 1 ? "variables" : "variable"}:{" "}

@@ -599,13 +599,14 @@ describe("Development only: v46 encrypted transfer and Storage role separation",
       await verifyGrant(support2Id,support2);
       const independent=await b.from("research_transfers").select("workflow_id,transformation_record_id").eq("id",retry).single();
       checked(independent.error,"Verify independent support identity"); expect(independent.data).toEqual({workflow_id:null,transformation_record_id:null});
-      // Now register two linked datasets and deliver each exact artifact.
+      // Register two linked datasets plus an explicitly unselected dataset and deliver each exact artifact.
       const workflow=await a.from("blinding_workflows").insert({study_id:studyId}).select("id").single(); checked(workflow.error,"Create workflow");
       const workflowId=id(workflow.data?.id,"workflow");
       checked((await a.from("blinding_plan_drafts").update({protection_targets:["Synthetic treatment"],require_analysis_lock:true,authorization_policy:"independent"}).eq("workflow_id",workflowId)).error,"Set plan");
       checked((await a.rpc("activate_blinding_plan",{p_workflow_id:workflowId,p_acknowledge_weaker_policies:false})).error,"Activate plan");
       const p=await createDatasetPackage([{datasetId:"d1",bytes:source,adapter:delimitedAdapter("csv")},
-        {datasetId:"d2",bytes:new TextEncoder().encode("arm\tscore\nActive\t1\nPlacebo\t2\n"),adapter:delimitedAdapter("tsv")}],
+        {datasetId:"d2",bytes:new TextEncoder().encode("arm\tscore\nActive\t1\nPlacebo\t2\n"),adapter:delimitedAdapter("tsv")},
+        {datasetId:"d3",bytes:new TextEncoder().encode("id,age\n1,24\n2,37\n"),adapter:delimitedAdapter("csv"),includeWithoutBlinding:true}],
         [{members:[{datasetId:"d1",variableId:"v2"},{datasetId:"d2",variableId:"v1"}]}]);
       checked((await a.rpc("register_package_blinding_transformation",{p_workflow_id:workflowId,p_public_receipt_text:p.receiptArtifact.text})).error,"Register package");
       delivery.packageDelivery={workflowId,transformationId:p.receipt.transformationId,datasets:p.receipt.manifest.datasets};
@@ -626,9 +627,9 @@ describe("Development only: v46 encrypted transfer and Storage role separation",
         expect((await a.rpc("initiate_research_file",args(file))).error).not.toBeNull();
         await verifyGrant(transferId,file,object.stored); readyIds.push(transferId);
       }
-      expect(new Set(readyIds).size).toBe(2);
+      expect(new Set(readyIds).size).toBe(3);
       const ready=await b.from("research_transfers").select("artifact_id,state").eq("study_id",studyId).eq("workflow_id",workflowId).order("artifact_id");
-      checked(ready.error,"Read complete package delivery"); expect(ready.data).toEqual([{artifact_id:"d1",state:"ready"},{artifact_id:"d2",state:"ready"}]);
+      checked(ready.error,"Read complete package delivery"); expect(ready.data).toEqual([{artifact_id:"d1",state:"ready"},{artifact_id:"d2",state:"ready"},{artifact_id:"d3",state:"ready"}]);
       await exerciseSecretRelease(a,b,studyId,workflowId,aId,bId,p,backup);
     } finally {
       if(studyId) checked((await a.from("studies").update({lifecycle:"archived"}).eq("id",studyId)).error,"Archive synthetic Study");

@@ -5,13 +5,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sha256Hex } from "@/lib/blinding/hashing";
 import { MultiResearchFileWorkspace } from "./MultiResearchFileWorkspace";
-import { sendResearchFile } from "@/lib/research-transfer/research-files";
+import { sendResearchFile, retrieveResearchFile, type ResearchFileRecord } from "@/lib/research-transfer/research-files";
 
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({useRouter: () => ({refresh})}));
 vi.mock("@/lib/supabase/client", () => ({createClient: () => ({})}));
 vi.mock("@/lib/research-transfer/research-files", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/research-transfer/research-files")>(), sendResearchFile: vi.fn(),
+  ...await importOriginal<typeof import("@/lib/research-transfer/research-files")>(), sendResearchFile: vi.fn(), retrieveResearchFile: vi.fn(),
 }));
 const common = {studyId:"study",userId:"custodian",role:"custodian" as const,fileProtection:"managed_at_rest_v1" as const,
   canSend:true,packageDelivery:null,recipients:[{userId:"analyst",publicJwk:null}],backup:null,transfers:[]};
@@ -50,6 +50,25 @@ describe("multi-file research delivery workspace", () => {
     await waitFor(()=>expect(sendResearchFile).toHaveBeenCalledTimes(2));
     expect(vi.mocked(sendResearchFile).mock.calls.map(call=>call[2].artifactId)).toEqual(["d1","d2"]);
     await screen.findByText("All selected files are available to the assigned analyst.");
+  });
+  it("shows download progress and feedback only for the active file", async () => {
+    const user = userEvent.setup();
+    const record = (id:string):ResearchFileRecord => ({id,filename:`${id}.txt`,sender_id:"custodian",recipient_id:"analyst",state:"ready",file_purpose:"supporting",artifact_id:null,plaintext_sha256:"0".repeat(64),plaintext_byte_length:content.length,ciphertext_sha256:null,ciphertext_byte_length:null,envelope:null,transfer_mode:"managed_at_rest_v1",created_at:"2026-11-26T00:00:00Z",ready_at:"2026-11-26T00:00:00Z",abandoned_at:null});
+    let finish!: (bytes:Uint8Array)=>void;
+    vi.mocked(retrieveResearchFile).mockImplementationOnce(()=>new Promise<Uint8Array>(resolve=>{finish=resolve;}));
+    const OriginalURL = URL;
+    class TestURL extends OriginalURL { static createObjectURL = vi.fn(() => "blob:synthetic"); static revokeObjectURL = vi.fn(); }
+    vi.stubGlobal("URL", TestURL);
+    const click = vi.spyOn(HTMLAnchorElement.prototype,"click").mockImplementation(()=>{});
+    try {
+      render(<MultiResearchFileWorkspace {...common} userId="analyst" role="analyst" transfers={[record("first"),record("second")]}/>);
+      await user.click(screen.getAllByRole("button",{name:"Download file"})[0]);
+      expect(screen.getByRole("button",{name:"Downloading…"})).toBeDisabled();
+      expect(screen.getByRole("button",{name:"Download file"})).toBeEnabled();
+      finish(content);
+      expect(await screen.findByText("Downloaded and verified")).toBeInTheDocument();
+      expect(screen.getAllByRole("button",{name:"Download file"})).toHaveLength(2);
+    } finally { vi.unstubAllGlobals(); click.mockRestore(); }
   });
   it("requires a recipient key for strict Studies and does not offer downgrade", async () => {
     const user = userEvent.setup();

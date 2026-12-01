@@ -40,12 +40,12 @@ describe("registered multi-dataset workflow UI", () => {
   it("registers only the public receipt after explicit linking and custody acknowledgement", async () => {
     const user = userEvent.setup();
     const registerAction = vi.fn().mockResolvedValue({ok:true,transformationRecordId:"record"});
-    render(<ResearchPackageWorkspace registration={{studyId:"study",workflowId:"workflow",registerAction}}/>);
+    render(<ResearchPackageWorkspace registration={{studyId:"study",workflowId:"workflow",deliveryAvailable:true,registerAction}}/>);
     await user.upload(screen.getByLabelText("Research datasets (CSV, TSV, XLSX)"), [file("baseline.csv",source,"text/csv"), file("followup.tsv",followup,"text/tab-separated-values")]);
     await user.click(await screen.findByRole("checkbox", {name:"arm"}));
     await user.click(screen.getByRole("checkbox", {name:"study_arm"}));
     await user.selectOptions(screen.getByLabelText("Mapping group for d2 · followup.tsv: study_arm"), "d1:v1");
-    await user.click(screen.getByLabelText(/I have checked the selected variables/));
+    await user.click(screen.getByLabelText(/Linked codes have the same meaning/));
     await user.click(screen.getByRole("button",{name:"Generate package"}));
     const register = await screen.findByRole("button",{name:"Register blinded package"});
     expect(register).toBeDisabled();
@@ -57,7 +57,53 @@ describe("registered multi-dataset workflow UI", () => {
     const receipt = await parsePackageReceipt(decode(form.get("publicReceiptBase64")));
     expect(receipt.manifest.datasets).toHaveLength(2);
     expect(receipt.manifest.mappingGroups).toEqual([{groupId:"g1",categoryCount:2,members:[{datasetId:"d1",variableId:"v1"},{datasetId:"d2",variableId:"v1"}]}]);
-    expect(router.replace).toHaveBeenCalledWith("/studies/study/blinding/workflow?blinded=1");
+    expect(router.replace).toHaveBeenCalledWith("/studies/study/blinding/workflow/transfer");
+  });
+  it("requires explicit inclusion of an unselected dataset and validates groups before generation", async () => {
+    const user = userEvent.setup();
+    render(<ResearchPackageWorkspace/>);
+    await user.upload(screen.getByLabelText("Research datasets (CSV, TSV, XLSX)"), [file("baseline.csv",source), file("followup.tsv",followup)]);
+    await user.click(await screen.findByRole("checkbox", {name:"arm"}));
+    await user.click(screen.getByLabelText(/The output is safe to share/));
+    expect(screen.getByRole("button", {name:"Generate package"})).toBeDisabled();
+    await user.click(screen.getAllByLabelText("Include without relabeling")[1]);
+    await user.click(screen.getByLabelText(/The output is safe to share/));
+    await user.click(screen.getByRole("button", {name:"Generate package"}));
+    expect(await screen.findByText("Package generated")).toBeInTheDocument();
+  });
+  it("shows a category-count error before attempting generation", async () => {
+    const user = userEvent.setup();
+    render(<ResearchPackageWorkspace/>);
+    await user.upload(screen.getByLabelText("Research datasets (CSV, TSV, XLSX)"), file("constant.csv",encode("arm,id\nA,1\nA,2\n")));
+    await user.click(await screen.findByRole("checkbox", {name:"arm"}));
+    expect(screen.getByRole("alert")).toHaveTextContent("at least two distinct");
+    await user.click(screen.getByLabelText(/The output is safe to share/));
+    expect(screen.getByRole("button", {name:"Generate package"})).toBeDisabled();
+  });
+  it("reports the invalid file by name and resets stale selections", async () => {
+    const user = userEvent.setup();
+    render(<ResearchPackageWorkspace/>);
+    const input=screen.getByLabelText("Research datasets (CSV, TSV, XLSX)");
+    await user.upload(input,file("baseline.csv",source));
+    await user.click(await screen.findByRole("checkbox", {name:"arm"}));
+    await user.upload(input,file("invalid.tsv",encode("arm\tid\nA\n")));
+    expect(await screen.findByRole("alert")).toHaveTextContent("invalid.tsv: TSV row 1");
+    expect(screen.queryByRole("checkbox",{name:"arm"})).not.toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"Generate package"})).toBeDisabled();
+  });
+  it("allows same-named variables to link and lets an anchor split away", async () => {
+    const user=userEvent.setup();
+    render(<ResearchPackageWorkspace/>);
+    await user.upload(screen.getByLabelText("Research datasets (CSV, TSV, XLSX)"),[file("baseline.csv",source),file("followup.csv",source)]);
+    const boxes=await screen.findAllByRole("checkbox",{name:"arm"});
+    await user.click(boxes[0]); await user.click(boxes[1]);
+    const first=screen.getByLabelText("Mapping group for d1 · baseline.csv: arm");
+    const second=screen.getByLabelText("Mapping group for d2 · followup.csv: arm");
+    await user.selectOptions(second,"d1:v1");
+    expect(first).toHaveValue("d1:v1");
+    await user.selectOptions(first,"independent");
+    expect(first).toHaveValue("independent");
+    expect(second).toHaveValue("independent");
   });
   it("verifies the complete registered blinded file set locally", async () => {
     const user = userEvent.setup(); const p = await generate();

@@ -7,19 +7,19 @@ import { artifact, canonicalBytes, describeFile, fromHex, hex } from "./artifact
 import { blindDatasets, type Category, type MappingGroupInput, type ReleasedGroup } from "./mappings";
 import { PACKAGE_AAD, PACKAGE_VERSION, mappingAad, packageHeader, parsePackageReceipt, parsePackageSecret, type ManifestDataset, type PackageHeader, type PackageReceipt, type PackageSecret } from "./receipt";
 
-export type DatasetInput = { datasetId: string; bytes: Uint8Array; adapter: DatasetFormatAdapter };
+export type DatasetInput = { datasetId: string; bytes: Uint8Array; adapter: DatasetFormatAdapter; includeWithoutBlinding?: boolean };
 function buffer(bytes: Uint8Array): ArrayBuffer { return Uint8Array.from(bytes).buffer; }
 
 /** Local operation only. No storage, network, or Study authorization implied. */
 export async function createDatasetPackage(inputs: readonly DatasetInput[], groups: readonly MappingGroupInput[], createdAt = new Date()) {
   const identity = createTransformationIdentity(createdAt);
-  const sources = inputs.map(({ datasetId, bytes, adapter }) => ({ datasetId, bytes: new Uint8Array(bytes), adapter }));
+  const sources = inputs.map(({ datasetId, bytes, adapter, includeWithoutBlinding }) => ({ datasetId, bytes: new Uint8Array(bytes), adapter, includeWithoutBlinding }));
   const selection = groups.map(({ members }) => ({ members: members.map(({ datasetId, variableId }) => ({ datasetId, variableId })) }));
-  const parsed = await Promise.all(sources.map(async ({ datasetId, bytes, adapter }) => {
+  const parsed = await Promise.all(sources.map(async ({ datasetId, bytes, adapter, includeWithoutBlinding }) => {
     if (!bytes.byteLength || !/^[a-z0-9]+$/.test(adapter.format) || !/^[a-z0-9]+$/.test(adapter.extension)) throw new Error("Dataset bytes and valid format are required.");
     const dataset = await adapter.parse(new Uint8Array(bytes));
     validateDataset(dataset);
-    return { datasetId, dataset };
+    return { datasetId, dataset, includeWithoutBlinding };
   }));
   const transformed = blindDatasets(parsed, selection);
   const selected = new Set(transformed.groups.flatMap((g) => g.members.map((m) => JSON.stringify([m.datasetId, m.variableId]))));

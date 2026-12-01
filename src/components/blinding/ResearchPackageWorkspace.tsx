@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { adapterForFilename } from "@/lib/datasets/formats";
 import { type ResearchDataset } from "@/lib/datasets/types";
 import { createDatasetPackage, type DatasetInput } from "@/lib/blinding/package-v05/package";
-import { type MappingGroupInput } from "@/lib/blinding/package-v05/mappings";
+import { inspectMappingGroup, type MappingGroupInput } from "@/lib/blinding/package-v05/mappings";
 import { createResearchAnalysisLock, supportedBlindingReference } from "@/lib/blinding/package-v05/legacy-lock";
 import { verifyLockedArtifacts } from "@/lib/blinding/package-v05/analysis-lock";
 import { verifyBlindedPackage } from "@/lib/blinding/package-v05/receipt";
@@ -13,8 +13,9 @@ import { sha256Hex } from "@/lib/blinding/hashing";
 
 type Loaded = DatasetInput & { filename: string; dataset: ResearchDataset };
 type Generated = Awaited<ReturnType<typeof createDatasetPackage>>;
-const buttonClass = "rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-40";
-const sectionClass = "space-y-4 rounded-xl border border-slate-200 p-5";
+const buttonClass = "rounded-xl border border-black/20 px-4 py-2.5 text-sm font-medium hover:bg-black/5 disabled:opacity-40 dark:border-white/25 dark:hover:bg-white/10";
+const primaryClass = "rounded-xl bg-foreground px-4 py-2.5 text-sm font-semibold text-background disabled:opacity-40";
+const sectionClass = "space-y-5 rounded-2xl border border-black/10 p-6 dark:border-white/15";
 const message = (e: unknown) => e instanceof Error ? e.message : "Operation failed.";
 const read = async (file: File) => new Uint8Array(await file.arrayBuffer());
 const readFiles = (files: File[]) => Promise.all(files.map(async (file) => ({ filename: file.name, bytes: await read(file) })));
@@ -26,12 +27,12 @@ function download(bytes: Uint8Array, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function FilePicker({ label, onChange, accept, multiple = false, disabled }: { label: string; onChange: (files: File[]) => void; accept?: string; multiple?: boolean; disabled: boolean }) {
-  return <label className="block text-sm font-medium">{label}<input className="mt-2 block w-full text-sm" type="file" accept={accept} multiple={multiple} disabled={disabled} onChange={(e) => onChange(Array.from(e.currentTarget.files ?? []))}/></label>;
+  return <label className="block text-sm font-medium">{label}<input className="mt-2 block w-full min-w-0 text-sm file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-black/20 file:bg-transparent file:px-4 file:py-3 file:text-foreground hover:file:bg-black/5 dark:file:border-white/30 dark:hover:file:bg-white/10" type="file" accept={accept} multiple={multiple} disabled={disabled} onChange={(e) => onChange(Array.from(e.currentTarget.files ?? []))}/></label>;
 }
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return <section className={sectionClass}><h2 className="text-lg font-semibold">{title}</h2>{children}</section>;
 }
-type Registration = { studyId: string; workflowId: string; registerAction: (formData: FormData) => Promise<{ok: true; transformationRecordId: string} | {ok: false; error: string}> };
+type Registration = { studyId: string; workflowId: string; deliveryAvailable?: boolean; registerAction: (formData: FormData) => Promise<{ok: true; transformationRecordId: string} | {ok: false; error: string}> };
 function bytesToBase64(bytes: Uint8Array) {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -45,6 +46,7 @@ export function ResearchPackageWorkspace({ registration }: { registration?: Regi
   // Empty means unselected; unique default group per variable. Reusing an
   // existing group is an explicit action; names never determine membership.
   const [assignments, setAssignments] = useState<Record<string, string>>({});
+  const [unchanged, setUnchanged] = useState<Record<string, boolean>>({});
   const [result, setResult] = useState<Generated | null>(null);
   const [ack, setAck] = useState(false);
   const [receipt, setReceipt] = useState<File | null>(null);
@@ -54,71 +56,112 @@ export function ResearchPackageWorkspace({ registration }: { registration?: Regi
   const [verification, setVerification] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const groups = new Map<string, MappingGroupInput>();
-  for (const source of sources) for (const variable of source.dataset.variables) {
-    const id = `${source.datasetId}:${variable.id}`;
-    const group = assignments[id];
-    if (!group) continue;
-    const existing = groups.get(group) ?? { members: [] };
-    existing.members.push({ datasetId: source.datasetId, variableId: variable.id });
-    groups.set(group, existing);
+  const { groups, groupErrors, groupWarnings } = useMemo(() => {
+    const groups = new Map<string, MappingGroupInput>();
+    for (const source of sources) for (const variable of source.dataset.variables) {
+      const id = `${source.datasetId}:${variable.id}`;
+      const group = assignments[id];
+      if (!group) continue;
+      const existing = groups.get(group) ?? { members: [] };
+      existing.members.push({ datasetId: source.datasetId, variableId: variable.id });
+      groups.set(group, existing);
+    }
+    const groupErrors = new Map<string, string>();
+    const groupWarnings = new Set<string>();
+    const datasets = new Map(sources.map(s => [s.datasetId, s.dataset]));
+    for (const [id, group] of groups) {
+      try { if (inspectMappingGroup(datasets, group).disjoint) groupWarnings.add(id); }
+      catch (e) { groupErrors.set(id, message(e)); }
+    }
+    return { groups, groupErrors, groupWarnings };
+  }, [sources, assignments]);
+  const allSelected = groups.size > 0 && sources.every(s => unchanged[s.datasetId] || s.dataset.variables.some(v => assignments[`${s.datasetId}:${v.id}`]));
+  const linked = [...groups.values()].some(g => g.members.length > 1);
+  const groupOptions = [...groups].map(([id, group]) => {
+    const member = group.members[0];
+    const source = sources.find(s => s.datasetId === member.datasetId)!;
+    const variable = source.dataset.variables.find(v => v.id === member.variableId)!;
+    return { id, label: `${source.datasetId} · ${source.filename}: ${variable.name}`, count: group.members.length, name: variable.name };
+  });
+  function assign(id: string, group: string, separate = false) {
+    resetOutput();
+    setAssignments(old => {
+      const next = { ...old };
+      // If the anchor leaves, move remaining members to a real member's ID.
+      if (old[id] === id && (group !== id || separate)) {
+        const rest = Object.keys(old).filter(k => k !== id && old[k] === id);
+        for (const k of rest) next[k] = rest[0];
+      }
+      next[id] = group;
+      return next;
+    });
   }
-  const allSelected = sources.length > 0 && sources.every((s) => [...groups.values()].some((g) => g.members.some((m) => m.datasetId === s.datasetId)));
-  const groupOptions = sources.flatMap((s) => s.dataset.variables.map((v) => ({ id: `${s.datasetId}:${v.id}`, label: `${s.datasetId} · ${s.filename}: ${v.name}` })));
   function resetOutput() { setCustody(false); setResult(null); setAck(false); setLockResult(null); setVerification(null); setError(null); }
   async function run(operation: () => Promise<void>) {
     setBusy(true); setError(null);
     try { await operation(); } catch (e) { setError(message(e)); } finally { setBusy(false); }
   }
   function load(files: File[]) {
-    setSources([]); setAssignments({}); resetOutput();
+    setSources([]); setAssignments({}); setUnchanged({}); resetOutput();
     void run(async () => {
       if (files.length > 20 || files.reduce((sum, f) => sum + f.size, 0) > 64 * 1024 * 1024) throw new Error("Select at most 20 datasets totaling 64 MiB in this local workspace.");
       const loaded: Loaded[] = [];
       for (const [i, file] of files.entries()) {
-        const adapter = adapterForFilename(file.name), bytes = await read(file);
-        loaded.push({ datasetId: `d${i + 1}`, filename: file.name, adapter, bytes, dataset: await adapter.parse(bytes) });
+        try {
+          const adapter = adapterForFilename(file.name), bytes = await read(file);
+          loaded.push({ datasetId: `d${i + 1}`, filename: file.name, adapter, bytes, dataset: await adapter.parse(bytes) });
+        } catch (e) { throw new Error(`${file.name}: ${message(e)}`); }
       }
       setSources(loaded);
     });
   }
   return <div className="space-y-5">
     {!registration && <div className="flex flex-wrap gap-2" aria-label="Local research package operation">
-      {([['blind','Create package'],['lock','Lock analysis'],['verify','Verify files']] as const).map(([value,label]) => <button key={value} type="button" disabled={busy} aria-pressed={stage === value} className={`${buttonClass} ${stage === value ? "bg-slate-950 text-white" : ""}`} onClick={() => { setStage(value); setSources([]); setAssignments({}); setReceipt(null); setFiles([]); setLock(null); resetOutput(); }}>{label}</button>)}
+      {([['blind','Create package'],['lock','Lock analysis'],['verify','Verify files']] as const).map(([value,label]) => <button key={value} type="button" disabled={busy} aria-pressed={stage === value} className={`${buttonClass} ${stage === value ? "bg-slate-950 text-white" : ""}`} onClick={() => { setStage(value); setSources([]); setAssignments({}); setUnchanged({}); setReceipt(null); setFiles([]); setLock(null); resetOutput(); }}>{label}</button>)}
     </div>}
     {stage === "blind" ? <Panel title="Select and blind datasets">
       <FilePicker label="Research datasets (CSV, TSV, XLSX)" accept=".csv,.tsv,.xlsx" multiple disabled={busy} onChange={load}/>
-      {sources.map((source) => <fieldset key={source.datasetId} disabled={busy} className="space-y-2 rounded-lg border p-3">
-        <legend className="font-medium">{source.datasetId} · {source.filename}</legend>
-        <p className="text-xs">{source.dataset.rows.length} observations · {source.dataset.variables.length} variables</p>
-        {source.dataset.variables.map((v) => {
+      {sources.length > 0 && <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Variables to blind</h3><details className="max-w-sm text-sm"><summary className="cursor-pointer underline underline-offset-4">Mapping help</summary><p className="mt-2">Link variables (including matching names) to share a mapping. Matching cell types are checked automatically; confirm the codes mean the same thing. Files with no selected variables can be explicitly included without relabeling.</p></details></div>}
+      {sources.map((source) => <fieldset key={source.datasetId} disabled={busy} className="min-w-0 space-y-3 rounded-xl border border-black/10 p-4 dark:border-white/15">
+        <legend className="max-w-full break-all px-1 font-medium">{source.filename}</legend>
+        <p className="text-xs text-black/60 dark:text-white/60">{source.dataset.rows.length} observations · {source.dataset.variables.length} variables</p>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={Boolean(unchanged[source.datasetId])} disabled={source.dataset.variables.some(v => Boolean(assignments[`${source.datasetId}:${v.id}`]))} onChange={e => { const checked = e.currentTarget.checked; resetOutput(); setUnchanged(old => ({ ...old, [source.datasetId]: checked })); }}/>Include without relabeling</label>
+        {!unchanged[source.datasetId] && source.dataset.variables.map((v) => {
           const id = `${source.datasetId}:${v.id}`;
-          return <div className="flex flex-wrap items-center gap-3" key={id}>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(assignments[id])} onChange={(e) => { const selected = e.currentTarget.checked; resetOutput(); setAssignments((old) => ({ ...old, [id]: selected ? id : "" })); }}/>{v.name}</label>
-            {assignments[id] && <select aria-label={`Mapping group for ${source.datasetId} · ${source.filename}: ${v.name}`} className="max-w-full rounded border p-1 text-sm" value={assignments[id]} onChange={(e) => { const group = e.currentTarget.value; resetOutput(); setAssignments((old) => ({ ...old, [id]: group })); }}>
-              <option value={id}>Independent group ({v.name})</option>
-              {groupOptions.filter((o) => o.id !== id && (groups.has(o.id) || assignments[id] === o.id)).map((o) => <option key={o.id} value={o.id}>Link to {o.label}</option>)}
-            </select>}
+          const selected = assignments[id];
+          const group = selected ? groups.get(selected) : undefined;
+          const problem = selected ? groupErrors.get(selected) : undefined;
+          return <div className="min-w-0 space-y-1" key={id}>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex min-w-0 items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(selected)} onChange={e => assign(id, e.currentTarget.checked ? id : "")}/><span className="break-all">{v.name}</span></label>
+              {selected && <select aria-label={`Mapping group for ${source.datasetId} · ${source.filename}: ${v.name}`} aria-invalid={Boolean(problem)} className="min-w-0 max-w-full rounded-lg border border-black/20 bg-background p-2 text-sm dark:border-white/25" value={group?.members.length === 1 ? "independent" : selected} onChange={e => assign(id, e.currentTarget.value === "independent" ? id : e.currentTarget.value, e.currentTarget.value === "independent")}>
+                <option value="independent">Independent mapping</option>
+                {groupOptions.filter(o => o.id !== selected || o.count > 1).sort((a,b) => Number(b.name === v.name) - Number(a.name === v.name)).map(o => <option key={o.id} value={o.id}>{o.id === selected ? "Linked: " : "Link to "}{o.label}</option>)}
+              </select>}
+            </div>
+            {selected && !problem && groupWarnings.has(selected) && <p className="text-xs text-amber-800 dark:text-amber-300">Some linked variables share no observed codes. Check that this is intentional.</p>}
+            {problem && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{problem}</p>}
           </div>;
         })}
+        {unchanged[source.datasetId] && <p className="text-xs text-black/60 dark:text-white/60">Values will be preserved; the file is regenerated in its original format.</p>}
       </fieldset>)}
-      {sources.length > 0 && <p className="text-sm">Select at least one variable per dataset. Only link variables using the same original coding and cell type. Identically named variables remain independent by default.</p>}
-      {groups.size > 0 && <label className="flex gap-2 text-sm"><input type="checkbox" disabled={busy} checked={ack} onChange={(e) => setAck(e.currentTarget.checked)}/>I have checked the selected variables, coding compatibility and disclosure risks.</label>}
-      <button type="button" className={buttonClass} disabled={busy || !allSelected || !ack} onClick={() => { setResult(null); setCustody(false); void run(async () => { const generated = await createDatasetPackage(sources, [...groups.values()]); if (registration && generated.receiptArtifact.bytes.byteLength > 524288) throw new Error("Registered package receipt exceeds 512 KiB. Select fewer variables or categories."); setResult(generated); }); }}>Generate package</button>
-      {result && <div className="space-y-3 rounded-lg border p-4">
-        <p className="text-sm font-medium">Package generated. Save each blinded dataset and the public receipt. Keep the secret separate and under custodian control; do not share it with blinded analysts.</p>
-        {result.files.map((f) => <button key={f.datasetId} type="button" className={`${buttonClass} mr-2`} onClick={() => download(f.bytes, f.filename)}>{f.filename}</button>)}
-        <button type="button" className={`${buttonClass} mr-2`} onClick={() => download(result.receiptArtifact.bytes, "blinding-package-receipt.json")}>Public receipt</button>
-        <button type="button" className={buttonClass} onClick={() => download(result.secretArtifact.bytes, "unblinding-secret.json")}>Custodian secret — private</button>
-        <p className="break-all text-xs">Manifest SHA-256: {result.receipt.manifestSha256}</p>
+      {sources.length > 0 && !allSelected && <p className="text-xs text-black/60 dark:text-white/60">Select variables or explicitly include each dataset without relabeling. At least one variable must be blinded.</p>}
+      {groups.size > 0 && <label className="flex gap-2 text-sm"><input type="checkbox" disabled={busy} checked={ack} onChange={(e) => setAck(e.currentTarget.checked)}/><span>{linked ? "Linked codes have the same meaning, and the output is safe to share." : "The output is safe to share with the blinded analyst."}</span></label>}
+      <button type="button" className={primaryClass} disabled={busy || !allSelected || !ack || groupErrors.size > 0} onClick={() => { setResult(null); setCustody(false); void run(async () => { const generated = await createDatasetPackage(sources.map(s => ({ ...s, includeWithoutBlinding: Boolean(unchanged[s.datasetId]) })), [...groups.values()]); if (registration && generated.receiptArtifact.bytes.byteLength > 524288) throw new Error("Registered package receipt exceeds 512 KiB. Select fewer variables or categories."); setResult(generated); }); }}>Generate package</button>
+      {result && <div className="min-w-0 space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
+        <p role="status" className="font-semibold">Package generated</p>
+        <div className="flex flex-wrap gap-2">{result.files.map(f => <button key={f.datasetId} type="button" className={`${buttonClass} max-w-full break-all`} onClick={() => download(f.bytes, f.filename)}>{f.filename}</button>)}
+        <button type="button" className={buttonClass} onClick={() => download(result.receiptArtifact.bytes, "blinding-package-receipt.json")}>Public receipt</button></div>
+        <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"><button type="button" className="rounded-lg bg-amber-950 px-4 py-2.5 text-sm font-semibold text-white dark:bg-amber-100 dark:text-amber-950" onClick={() => download(result.secretArtifact.bytes, "unblinding-secret.json")}>Custodian secret — private</button><p className="text-xs">Keep separate. Do not share before authorization.</p></div>
+        <details className="text-xs"><summary className="cursor-pointer">Technical details</summary><p className="mt-2 break-all">Manifest SHA-256: {result.receipt.manifestSha256}</p></details>
         {registration && <div className="space-y-2">
-          <label className="flex gap-2 text-sm"><input type="checkbox" checked={custody} disabled={busy} onChange={(e) => setCustody(e.currentTarget.checked)}/>I saved all blinded files and the public receipt, and saved the secret separately under custodian control.</label>
-          <button type="button" className={buttonClass} disabled={!custody || busy} onClick={() => void run(async () => {
+          <label className="flex gap-2 text-sm"><input type="checkbox" checked={custody} disabled={busy} onChange={(e) => setCustody(e.currentTarget.checked)}/>I saved all blinded files and the public receipt, and kept the secret separate.</label>
+          <button type="button" className={primaryClass} disabled={!custody || busy} onClick={() => void run(async () => {
             const data = new FormData(); data.set("studyId", registration.studyId); data.set("workflowId", registration.workflowId);
             data.set("publicReceiptBase64", bytesToBase64(result.receiptArtifact.bytes)); data.set("acknowledgeCustody", "on");
             const registered = await registration.registerAction(data);
             if (!registered.ok) throw new Error(registered.error);
-            router.replace(`/studies/${registration.studyId}/blinding/${registration.workflowId}?blinded=1`);
+            router.replace(`/studies/${registration.studyId}/blinding/${registration.workflowId}${registration.deliveryAvailable ? "/transfer" : "?view=blinding"}`);
           })}>Register blinded package</button>
         </div>}
       </div>}
@@ -144,7 +187,7 @@ export function ResearchPackageWorkspace({ registration }: { registration?: Regi
       {verification && <p role="status" className="break-all text-sm">{verification}</p>}
     </Panel>}
     {busy && <p role="status" className="text-sm">Processing local files…</p>}
-    {error && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{error}</p>}
+    {error && <p role="alert" className="break-all rounded-lg border border-red-300 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
   </div>;
 }
 

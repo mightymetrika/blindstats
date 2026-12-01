@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DatasetFormatAdapter, ResearchDataset } from "../../datasets/types";
 import { sha256Hex } from "../hashing";
 import { artifact, canonicalBytes } from "./artifacts";
-import { blindDatasets } from "./mappings";
+import { blindDatasets, inspectMappingGroup } from "./mappings";
 import { createDatasetPackage, openDatasetPackageMapping } from "./package";
 import { parsePackageReceipt, verifyBlindedPackage } from "./receipt";
 import { createPackageAnalysisLock, packageBlindingReference, parsePackageAnalysisLock, verifyLockedArtifacts } from "./analysis-lock";
@@ -55,6 +55,31 @@ describe("v0.5 local multi-dataset protocol", () => {
     expect(() => blindDatasets(datasets, [group, group])).toThrow(/only one/);
     expect(() => blindDatasets(datasets, [{ members: [{ datasetId: "a", variableId: "v2" }, { datasetId: "b", variableId: "v2" }] }])).toThrow(/compatible/);
     expect(() => blindDatasets(datasets, [{ members: [{ datasetId: "a", variableId: "v1" }] }])).toThrow(/Each blinded dataset/);
+  });
+  it("warns about disjoint code sets without rejecting legitimate subsets", () => {
+    const disjoint = {...a, rows:[["other", 0], ["unknown", 1]]};
+    expect(inspectMappingGroup(new Map([["a",a],["b",b]]),group).disjoint).toBe(false);
+    expect(inspectMappingGroup(new Map([["a",a],["b",disjoint]]),group).disjoint).toBe(true);
+    expect(blindDatasets([{datasetId:"a",dataset:a},{datasetId:"b",dataset:disjoint}],[group]).groups[0].categoryCount).toBe(4);
+  });
+  it("includes explicitly unselected data without altering values and preserves verification and release", async () => {
+    const [first, second] = inputs();
+    const singleGroup = {members:[{datasetId:"a", variableId:"v1"}]};
+    const p = await createDatasetPackage([first, {...second, includeWithoutBlinding:true}], [singleGroup]);
+    expect(p.receipt.manifest.datasets[1].selectedVariables).toEqual([]);
+    expect(adapter.parse(p.files[1].bytes)).toEqual(b);
+    await expect(verifyBlindedPackage(p.receiptArtifact.bytes, p.files)).resolves.toEqual(p.receipt);
+    const lock = await createPackageAnalysisLock(p.receiptArtifact.bytes, [{filename:"analysis.R", bytes:bytes("summary(x)")}]);
+    const release = await createPackageUnblindingReceipt(p.receiptArtifact.bytes,p.secretArtifact.bytes,lock.receiptArtifact.bytes);
+    expect(release.receipt.releasedMappings).toHaveLength(1);
+    await expect(createDatasetPackage([first,second],[singleGroup])).rejects.toThrow(/explicit inclusion/);
+    await expect(createDatasetPackage([{...first,includeWithoutBlinding:true}],[])).rejects.toThrow(/mapping groups/);
+    await expect(createDatasetPackage([first,{...second,includeWithoutBlinding:true}],[group])).rejects.toThrow(/both blinded/);
+    const empty = structuredClone(p.receipt);
+    empty.manifest.datasets.forEach(d => {d.selectedVariables = [];});
+    empty.manifest.mappingGroups = [];
+    empty.manifestSha256 = await sha256Hex(canonicalBytes(empty.manifest));
+    await expect(parsePackageReceipt(artifact(empty).bytes)).rejects.toThrow(/cover/);
   });
   it("verifies exact file sets regardless of selection order", async () => {
     const p = await generate();

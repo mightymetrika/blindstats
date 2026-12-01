@@ -14,6 +14,10 @@ describe("CSV and TSV research adapters", () => {
       expect(await a.parse(await a.serialize(data))).toEqual(data);
     }
   });
+  it("identifies the format in malformed-file errors", () => {
+    expect(() => delimitedAdapter("csv").parse(bytes("arm,id\nA\n"))).toThrow(/CSV row 1/);
+    expect(() => delimitedAdapter("tsv").parse(bytes("arm\tid\nA\n"))).toThrow(/TSV row 1/);
+  });
   it("preserves trailing missing observations in one-column files", async () => {
     const a = delimitedAdapter("csv");
     const data = { variables: [{ id: "v1", name: "arm" }], rows: [["A"], ["B"], [null]] };

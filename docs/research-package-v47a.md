@@ -1,3 +1,31 @@
+# December 1, 2026 — UI and explicit unselected dataset update
+
+This section supersedes the earlier per-dataset selection requirement and
+historical CSV creation option below. New registered Study workflows use the
+v0.5 package workspace. Historical v0.3/v0.4 receipts, existing Studies,
+transfer paths and analysis-lock/release code remain supported.
+
+Each dataset must have at least one selected variable or explicit inclusion
+without relabeling; the entire package must have at least one mapping group.
+The unselected dataset is regenerated through the restricted format adapter,
+round-trip verified, and included in the same manifest and file verification.
+Values are preserved, not original byte layout or workbook metadata. An empty
+selectedVariables array records the unselected dataset; all other receipt
+shape and commitment rules stay unchanged. Old receipts continue to work in
+new clients; old clients reject new receipts containing empty selections.
+The additive migration permits only that empty array in the canonical helper.
+Nonempty datasets, mapping groups and group membership remain required, with
+exact coverage checked by the existing registration RPC. No historic receipt
+is modified. Use supporting-file delivery for arbitrary non-tabular files.
+
+Mapping validation is shared with the local preflight, before generation.
+Incompatible types, blanks and insufficient categories are errors; disjoint
+observed codes are a warning (subsets can be intentional). Same-name variables
+may be linked explicitly and their groups are prioritized in the selector.
+The researcher must still confirm semantic equivalence and disclosure safety.
+
+---
+
 # Implementation 03 follow-up fixture correction
 
 The first correction passed all 265 application tests (45 files) and ESLint.

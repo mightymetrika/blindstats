@@ -1,3 +1,19 @@
+# December 1, 2026 — Browser/UI refinement
+
+New package registration takes the separated custodian to Study files.
+Package verification and Analysis lock are linked from the delivery page.
+New multi-file delivery has styled file inputs and file-specific download
+progress/feedback; other ready files are independently usable during another
+file's download. The recipient's passphrase is cleared after the active
+downloads finish. Every download still uses its existing authenticated route,
+exact stored/plaintext verification and audit acknowledgement. No changes to
+transfer policy, storage, encryption or cleanup implementation. Datasets
+explicitly included without relabeling are ordinary registered manifest file
+identities and follow the same delivery path. Arbitrary supporting files
+remain independent and are shared as-is after disclosure review.
+
+---
+
 # v47b: multi-file research delivery
 
 ## Scope

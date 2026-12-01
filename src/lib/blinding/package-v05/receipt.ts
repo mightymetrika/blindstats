@@ -47,7 +47,7 @@ function parseManifest(value: unknown): PackageManifest {
     unique(selectedVariables.map((v) => v.id), "Variable IDs");
     unique(selectedVariables.map((v) => v.name), "Variable names");
     const columnCount = safeInteger(d.columnCount, "Column count");
-    if (!selectedVariables.length || selectedVariables.length > columnCount) throw new Error("Manifest selected variable count is invalid.");
+    if (selectedVariables.length > columnCount) throw new Error("Manifest selected variable count is invalid.");
     const source = requireRecord(d.source, "Source reference");
     requireExactKeys(source, ["sha256", "byteLength"], "Source reference");
     const blinded = parseFileReference(d.blinded);
@@ -66,7 +66,6 @@ function parseManifest(value: unknown): PackageManifest {
   unique(datasets.map((d) => d.blinded.filename), "Blinded filenames");
   const byId = new Map(datasets.map((d) => [d.datasetId, d]));
   const allMembers: string[] = [];
-  const usedDatasets = new Set<string>();
   const mappingGroups = requireArray(manifest.mappingGroups, "Mapping groups").map((item): MappingGroup => {
     const g = requireRecord(item, "Mapping group");
     requireExactKeys(g, ["groupId", "members", "categoryCount"], "Mapping group");
@@ -77,7 +76,6 @@ function parseManifest(value: unknown): PackageManifest {
       const variableId = requireNonblankString(m, "variableId", "Variable ID");
       if (!byId.get(datasetId)?.selectedVariables.some((v) => v.id === variableId)) throw new Error("Manifest group refers to an unknown variable.");
       allMembers.push(JSON.stringify([datasetId, variableId]));
-      usedDatasets.add(datasetId);
       return { datasetId, variableId };
     });
     if (!members.length) throw new Error("Manifest group cannot be empty.");
@@ -85,7 +83,7 @@ function parseManifest(value: unknown): PackageManifest {
   });
   unique(mappingGroups.map((g) => g.groupId), "Group IDs");
   unique(allMembers, "Mapping group members");
-  if (usedDatasets.size !== datasets.length || allMembers.length !== datasets.reduce((n, d) => n + d.selectedVariables.length, 0)) throw new Error("Manifest mapping groups do not cover the selected variables exactly.");
+  if (!mappingGroups.length || allMembers.length !== datasets.reduce((n, d) => n + d.selectedVariables.length, 0)) throw new Error("Manifest mapping groups do not cover the selected variables exactly.");
   return { datasets, mappingGroups };
 }
 export function packageHeader(receipt: PackageReceipt): PackageHeader {

@@ -1,3 +1,84 @@
+# December 1, 2026 - v47 consolidated UI refinement ACCEPTED
+
+- Application tests: 289/289 across 48 test files.
+- TypeScript, ESLint and Next.js build passed.
+- Development migrations: 29/29 synchronized.
+- Database lint: no schema errors.
+- Live Development integration: 13/13 passed.
+- Both Study protection policies validated.
+- Unselected dataset inclusion validated.
+- Historical receipt compatibility retained.
+- No dependency changes.
+- Previous storage cleanup and integrity acceptance retained.
+
+NEXT: commit and push development, deploy protected Preview,
+perform one focused UI acceptance pass, and close v47.
+
+Manual browser acceptance focuses on usability, appearance,
+navigation and feedback rather than repeating automated tests.
+Production remains unchanged and requires explicit authorization.
+
+------------------------------------------------------------
+
+# December 1, 2026 - v47 consolidated browser/UI refinements (VALIDATION PENDING)
+
+BASELINE: development 0ae68dd500ce628adde06693bf871cb3d9902725, committed
+and pushed November 26. 281/281 application tests, 13/13 live integration
+scenarios, 7/7 cleanup tests, zero vulnerabilities, 28/28 Development
+migrations and independent verification of 8 retained and 2 removed objects
+passed. Protected Preview (blindstats-dx9fczwkq-blindstats.vercel.app) ready.
+Production v46, 25 migrations; no Production or OpenPayables changes.
+November 27 managed browser acceptance reached verified mapping release for
+three explicitly linked CSV/TSV/XLSX datasets and two analysis artifacts.
+Persistent completion registration not independently confirmed. User requests
+one consolidated refinement patch and at most one targeted manual UI pass,
+not two full end-to-end browser runs. No synthetic secret material included.
+
+Changes:
+- Styled file inputs, clearer file-specific parse errors, reduced repetitive
+  instructions, contextual mapping help and separate private secret download.
+- New Study creation uses the package interface only; historical receipt,
+  transfer, lock and release support stays intact.
+- Registration routes separated custodian to Study files, not Analysis lock;
+  delivery page links to package verification and Analysis lock. Non-separated
+  registration routes to the registered package. Explicit persistent completion
+  confirmation appears only when the completion record exists.
+- Shared nonrandom mapping preflight rejects incompatible cell types, blank
+  categories and insufficient categories; warns if linked nonempty code sets
+  have no overlap. Same-name options appear first, never auto-link. Splitting
+  an anchor reassigns remaining group members to a valid anchor. Only humans
+  can attest semantic coding and disclosure safety.
+- Datasets can be explicitly included without relabeling; at least one selected
+  variable/group across the package remains mandatory. Same format, regenerated
+  safe output, unchanged cell values/missingness/headers, not byte-for-byte
+  original. Non-tabular files still use supporting-file sharing or analysis locks.
+  Empty selectedVariables arrays record unselected datasets in v0.5 manifests.
+  Old receipts remain readable; older clients cannot read newly expanded
+  manifests containing empty selections. Existing receipt shape and commitment
+  remain unchanged; no rehash or migration of historical records.
+- Additive migration 20261201180000_allow_unselected_package_datasets.sql replaces
+  only the canonical validation helper to permit empty selectedVariables; groups,
+  datasets, members, coverage and authorization remain enforced. All 28 prior
+  migrations byte-identical. Development target 29, Production untouched.
+- Per-file download progress and outcome; other files remain independently
+  usable. Recovery passphrase clears after active downloads finish. File
+  requirements moved into contextual help; supporting files remain as-is.
+
+Validation here: strict core TypeScript and CSV type check (temporary Papa
+Parse declaration), changed TypeScript syntax checks and seven independent
+synthetic smoke checks passed, including original browser public receipt parse.
+Full Windows dependencies, Vitest, Next.js and PostgreSQL unavailable here.
+Eight new application tests (expected 289/48 files); existing 13 live scenarios
+extended to exercise unselected datasets under both protection policies and
+reject all-unselected receipts. No dependency or cleanup implementation changes.
+NEXT: local TS/Vitest/lint/build, Dev-only migration dry-run then apply/list/lint,
+13 live scenarios, commit Development and protected Preview. One focused UI
+acceptance pass only, covering changed controls/navigation and visible durable
+completion. No repeat dependency audit/cleanup acceptance unless relevant
+source changes. Production release requires explicit authorization.
+
+------------------------------------------------------------
+
 # November 26, 2026 - v47 Development storage acceptance PASSED
 
 All v47 feature implementation and local/live Development checks passed.

@@ -8,7 +8,6 @@ import { AnalysisLockWorkspace } from "@/components/blinding/AnalysisLockWorkspa
 import { AuthorizationPolicyField } from "@/components/blinding/AuthorizationPolicyField";
 import { ResearchPackageWorkspace, RegisteredPackageVerification } from "@/components/blinding/ResearchPackageWorkspace";
 import { parsePackageReceipt } from "@/lib/blinding/package-v05/receipt";
-import { BlindingWorkspace } from "@/components/blinding/BlindingWorkspace";
 import { UnblindingWorkspace } from "@/components/blinding/UnblindingWorkspace";
 import { UnblindingSecretSend } from "@/components/research-transfer/UnblindingSecretSend";
 import type { SecretTransferContext, SecretTransferRecord, SecretBackup } from "@/lib/research-transfer/secret-transfer";
@@ -1031,18 +1030,7 @@ export default async function BlindingWorkflowPage({
                 </div>
 
                 {canCreateBlinding ? (
-                  <div className="space-y-6">
-                  <p className="text-sm text-black/60 dark:text-white/60">Generate and register a coordinated package, then use Study files to send the blinded datasets. The historical single-CSV workflow remains available below.</p>
-                  <ResearchPackageWorkspace registration={{ studyId: study.id, workflowId: workflow.id, registerAction: registerBlindingTransformation }}/>
-                  <details className="rounded-xl border p-4"><summary className="cursor-pointer text-sm font-medium">Single CSV workflow (historical receipt format)</summary>
-                  <BlindingWorkspace
-                    registration={{
-                      studyId: study.id,
-                      workflowId: workflow.id,
-                      planVersionNumber: activePlan.version_number,
-                    }}
-                    registerAction={registerBlindingTransformation}
-                  /></details></div>
+                  <ResearchPackageWorkspace registration={{ studyId: study.id, workflowId: workflow.id, deliveryAvailable: isBlindingCustodian, registerAction: registerBlindingTransformation }}/>
                 ) : (
                   <div className="rounded-2xl border border-black/10 p-6 dark:border-white/15">
                     <p className="text-sm text-black/60 dark:text-white/60">
@@ -1471,7 +1459,7 @@ export default async function BlindingWorkflowPage({
                   <dt className="text-xs font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
                     Blinded variable
                   </dt>
-                  <dd className="mt-1 text-sm">{packageReceipt ? packageReceipt.manifest.datasets.map((d) => `${d.datasetId}: ${d.selectedVariables.map((v) => v.name).join(", ")}`).join("; ") : transformation.selected_columns?.map((item) => item.column).join(", ") ?? transformation.selected_column}</dd>
+                  <dd className="mt-1 text-sm">{packageReceipt ? packageReceipt.manifest.datasets.map((d) => `${d.datasetId}: ${(d.selectedVariables.map((v) => v.name).join(", ") || "Included without relabeling")}`).join("; ") : transformation.selected_columns?.map((item) => item.column).join(", ") ?? transformation.selected_column}</dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
@@ -1593,6 +1581,7 @@ export default async function BlindingWorkflowPage({
                   </span>
                 </div>
 
+                {unblindingCompletion && <div role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"><p className="font-semibold">Unblinding completion registered</p><p className="mt-1">{new Date(unblindingCompletion.registered_at).toLocaleString("en-US")}</p><Link href={`${workflowHref}?view=history`} className="mt-2 inline-block underline underline-offset-4">View audit history</Link></div>}
                 {!unblindingRequest && workflow.state === "blinded" ? (
                   canRequestUnblinding ? (
                     <form action={requestUnblinding} className="mt-6 space-y-4">
@@ -1817,7 +1806,7 @@ export default async function BlindingWorkflowPage({
                     <dt className="text-xs font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
                       Blinded variable
                     </dt>
-                    <dd className="mt-1 text-sm">{packageReceipt ? packageReceipt.manifest.datasets.map((d) => `${d.datasetId}: ${d.selectedVariables.map((v) => v.name).join(", ")}`).join("; ") : transformation.selected_columns?.map((item) => item.column).join(", ") ?? transformation.selected_column}</dd>
+                    <dd className="mt-1 text-sm">{packageReceipt ? packageReceipt.manifest.datasets.map((d) => `${d.datasetId}: ${(d.selectedVariables.map((v) => v.name).join(", ") || "Included without relabeling")}`).join("; ") : transformation.selected_columns?.map((item) => item.column).join(", ") ?? transformation.selected_column}</dd>
                   </div>
                   <div>
                     <dt className="text-xs font-medium uppercase tracking-wide text-black/45 dark:text-white/45">

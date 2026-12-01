@@ -7,7 +7,40 @@ export type MappingGroupInput = { members: VariableReference[] };
 export type MappingGroup = MappingGroupInput & { groupId: string; categoryCount: number };
 export type Category = Exclude<DatasetCell, null>;
 export type ReleasedGroup = { groupId: string; mapping: { original: Category; blinded: string }[] };
-export type IdentifiedDataset = { datasetId: string; dataset: ResearchDataset };
+export type IdentifiedDataset = { datasetId: string; dataset: ResearchDataset; includeWithoutBlinding?: boolean };
+
+/** Shared, nonrandom preflight for UI and transformation. */
+export function inspectMappingGroup(sources: ReadonlyMap<string, ResearchDataset>, group: MappingGroupInput) {
+  if (!group.members.length) throw new Error("A mapping group cannot be empty.");
+  const categories = new Set<Category>();
+  const types = new Set<string>();
+  const observations: Set<Category>[] = [];
+  const members = group.members.map(({ datasetId, variableId }) => {
+    const dataset = sources.get(datasetId);
+    const column = dataset?.variables.findIndex((v) => v.id === variableId) ?? -1;
+    if (!dataset || column < 0) throw new Error("Unknown dataset or variable in mapping group.");
+    const observed = new Set<Category>();
+    for (const row of dataset.rows) {
+      const value = row[column];
+      if (value === null) continue;
+      if (typeof value === "string" && !value.trim()) throw new Error("Blank selected categories must be recoded as missing explicitly.");
+      categories.add(value);
+      observed.add(value);
+      types.add(typeof value);
+    }
+    observations.push(observed);
+    return { datasetId, variableId, column };
+  });
+  if (types.size > 1) throw new Error("Linked variables require a single compatible nonmissing cell type.");
+  if (categories.size < 2) throw new Error("A mapping group requires at least two distinct nonmissing categories.");
+  // Different category subsets are legitimate (e.g. site-specific data).
+  // Warn, rather than reject, if a nonempty member shares no observed code
+  // with any other member. Semantic equivalence remains a human decision.
+  const frequencies = new Map<Category, number>();
+  for (const observed of observations) for (const value of observed) frequencies.set(value, (frequencies.get(value) ?? 0) + 1);
+  const disjoint = observations.length > 1 && observations.some(observed => observed.size > 0 && ![...observed].some(value => (frequencies.get(value) ?? 0) > 1));
+  return { categories, members, disjoint };
+}
 
 /** One explicit group per selected variable; unlinked variables have singleton groups. */
 export function blindDatasets(inputs: readonly IdentifiedDataset[], groups: readonly MappingGroupInput[]) {
@@ -27,27 +60,13 @@ export function blindDatasets(inputs: readonly IdentifiedDataset[], groups: read
   const released: ReleasedGroup[] = [];
   for (const [index, group] of groups.entries()) {
     if (!group.members.length) throw new Error("A mapping group cannot be empty.");
-    const categories = new Set<Category>();
-    const types = new Set<string>();
-    const members = group.members.map(({ datasetId, variableId }) => {
-      const dataset = sources.get(datasetId);
-      const column = dataset?.variables.findIndex((v) => v.id === variableId) ?? -1;
-      if (!dataset || column < 0) throw new Error("Unknown dataset or variable in mapping group.");
+    const { categories, members } = inspectMappingGroup(sources, group);
+    for (const { datasetId, variableId } of members) {
       const key = JSON.stringify([datasetId, variableId]);
       if (seen.has(key)) throw new Error("A variable may belong to only one mapping group.");
       seen.add(key);
       usedDatasets.add(datasetId);
-      for (const row of dataset.rows) {
-        const value = row[column];
-        if (value === null) continue;
-        if (typeof value === "string" && !value.trim()) throw new Error("Blank selected categories must be recoded as missing explicitly.");
-        categories.add(value);
-        types.add(typeof value);
-      }
-      return { datasetId, variableId, column };
-    });
-    if (types.size !== 1) throw new Error("Linked variables require a single compatible nonmissing cell type.");
-    if (categories.size < 2) throw new Error("A mapping group requires at least two distinct nonmissing categories.");
+    }
     const labels = secureShuffle(generateNeutralLabels(categories.size));
     const mapping = [...categories].map((original, i) => ({ original, blinded: labels[i] }));
     const lookup = new Map(mapping.map(({ original, blinded }) => [original, blinded]));
@@ -63,6 +82,9 @@ export function blindDatasets(inputs: readonly IdentifiedDataset[], groups: read
     metadata.push({ groupId, members: members.map(({ datasetId, variableId }) => ({ datasetId, variableId })), categoryCount: categories.size });
     released.push({ groupId, mapping });
   }
-  if (usedDatasets.size !== inputs.length) throw new Error("Each blinded dataset requires a selected variable. Share unchanged files separately.");
+  for (const input of inputs) {
+    if (!usedDatasets.has(input.datasetId) && !input.includeWithoutBlinding) throw new Error("Each blinded dataset requires a selected variable or explicit inclusion without blinding.");
+    if (usedDatasets.has(input.datasetId) && input.includeWithoutBlinding) throw new Error("A dataset cannot be both blinded and marked unchanged.");
+  }
   return { outputs, groups: metadata, released };
 }
