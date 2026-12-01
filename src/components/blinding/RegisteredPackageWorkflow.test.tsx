@@ -60,24 +60,39 @@ describe("registered multi-dataset workflow UI", () => {
     expect(receipt.manifest.mappingGroups).toEqual([{groupId:"g1",categoryCount:2,members:[{datasetId:"d1",variableId:"v1"},{datasetId:"d2",variableId:"v1"}]}]);
     expect(router.replace).toHaveBeenCalledWith("/studies/study/blinding/workflow/transfer");
   });
-  it("requires explicit inclusion of an unselected dataset and validates groups before generation", async () => {
+  it("includes unselected datasets automatically but requires at least one selected variable in the package", async () => {
     const user = userEvent.setup();
-    render(<ResearchPackageWorkspace/>);
+    const registerAction = vi.fn().mockResolvedValue({ok:true,transformationRecordId:"record"});
+    render(<ResearchPackageWorkspace registration={{studyId:"study",workflowId:"workflow",registerAction}}/>);
     await user.upload(screen.getByLabelText("Research datasets (CSV, TSV, XLSX)"), [file("baseline.csv",source), file("followup.tsv",followup)]);
-    await user.click(await screen.findByRole("checkbox", {name:"arm"}));
+    const arm = await screen.findByRole("checkbox", {name:"arm"});
+    const generate = screen.getByRole("button", {name:"Generate package"});
+    expect(generate).toBeDisabled();
+    expect(screen.queryByLabelText("Include without relabeling")).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", {name:"study_arm"})).toBeEnabled();
+    await user.click(arm);
     await user.click(screen.getByLabelText(/The output is safe to share/));
-    expect(screen.getByRole("button", {name:"Generate package"})).toBeDisabled();
-    await user.click(screen.getAllByLabelText("Include without relabeling")[1]);
+    expect(generate).toBeEnabled();
+    await user.click(arm);
+    expect(generate).toBeDisabled();
+    expect(screen.getAllByLabelText("Output filename")[0]).toHaveValue("baseline_unchanged.csv");
+    await user.click(arm);
     await user.click(screen.getByLabelText(/The output is safe to share/));
-    await user.click(screen.getByRole("button", {name:"Generate package"}));
-    expect(await screen.findByText("Package generated")).toBeInTheDocument();
+    await user.click(generate);
+    const register = await screen.findByRole("button",{name:"Register blinded package"});
+    await user.click(screen.getByLabelText(/I saved all blinded files/));
+    await user.click(register);
+    await waitFor(() => expect(registerAction).toHaveBeenCalledTimes(1));
+    const form = registerAction.mock.calls[0][0] as FormData;
+    const receipt = await parsePackageReceipt(decode(form.get("publicReceiptBase64")));
+    expect(receipt.manifest.datasets.map(d=>d.selectedVariables)).toEqual([[{id:"v1",name:"arm"}],[]]);
+    expect(receipt.manifest.datasets.map(d=>d.blinded.filename)).toEqual(["baseline_blinded.csv","followup_unchanged.tsv"]);
   });
   it("previews editable names, blocks duplicates and labels unchanged files", async () => {
     const user = userEvent.setup();
     render(<ResearchPackageWorkspace/>);
     await user.upload(screen.getByLabelText("Research datasets (CSV, TSV, XLSX)"),[file("baseline.csv",source),file("demographics.csv",source)]);
     await user.click((await screen.findAllByRole("checkbox",{name:"arm"}))[0]);
-    await user.click(screen.getAllByLabelText("Include without relabeling")[1]);
     const names=screen.getAllByLabelText("Output filename");
     expect(names[0]).toHaveValue("baseline_blinded.csv");
     expect(names[1]).toHaveValue("demographics_unchanged.csv");
@@ -132,7 +147,7 @@ describe("registered multi-dataset workflow UI", () => {
     await user.upload(input,file(p.files[0].filename,p.files[0].bytes));
     await user.click(verify);
     expect(await screen.findByRole("alert")).toHaveTextContent("File set does not match");
-    await user.upload(input,p.files.map(f=>file(f.filename,f.bytes)));
+    await user.upload(input,p.files.map((f,i)=>file(i===0 ? f.filename.replace(/(\.[^.]+)$/, " (1)$1") : f.filename,f.bytes)));
     await user.click(verify);
     expect(await screen.findByText("All blinded files match the registered package.")).toBeInTheDocument();
   });

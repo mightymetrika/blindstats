@@ -79,7 +79,7 @@ export function MultiResearchFileWorkspace({ studyId, userId, role, fileProtecti
       }
       const failed = completed.filter((item) => item.status === "failed");
       if (failed.length) {
-        setNotice("Other successful files remain available. Review failed or pending files, then select them again to retry.");
+        setNotice("Retry failed files. Successful files remain available.");
       } else setNotice("All selected files are available to the assigned analyst.");
       setFiles([]); setReviewed(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -139,7 +139,6 @@ export function MultiResearchFileWorkspace({ studyId, userId, role, fileProtecti
           {files.length > 0 && <p className="break-all text-sm">{files.map((file) => file.name).join(", ")}</p>}
           {!packageDelivery && <label className="flex items-start gap-2 text-sm"><input type="checkbox" disabled={busy} checked={reviewed} onChange={(event) => setReviewed(event.target.checked)}/>
             <span>I checked that these files and filenames do not reveal assignments or secrets.</span></label>}
-          {!packageDelivery && <p className="text-xs text-black/60 dark:text-white/60">Shared as-is.</p>}
           <button type="submit" disabled={busy || !recipient || strict && !recipient.publicJwk || !files.length || files.length > MAX_BATCH_FILES || !packageDelivery && !reviewed} className={action}>{busy ? "Working…" : "Send files securely"}</button>
         </form>}
       {results.length > 0 && <ul aria-label="Send results" className="mt-4 space-y-2 text-sm">{results.map((item) => <li key={item.filename} className="break-words"><strong>{item.filename}</strong> — {item.status}{item.detail ? `: ${item.detail}` : ""}</li>)}</ul>}
@@ -148,15 +147,13 @@ export function MultiResearchFileWorkspace({ studyId, userId, role, fileProtecti
       <h2 className="font-semibold">Registered package files</h2>
       <p className="mt-2 text-sm">{packageDelivery.datasets.filter((d) => selectedRecipientReady.some((item) => item.artifact_id === d.datasetId && item.filename === d.blinded.filename && item.plaintext_sha256 === d.blinded.sha256 && item.plaintext_byte_length === d.blinded.byteLength)).length} of {packageDelivery.datasets.length} files ready{role === "custodian" ? " for selected recipient" : " for you"}.</p>
       <ul className="mt-3 space-y-2 text-sm">{packageDelivery.datasets.map((dataset) => <li key={dataset.datasetId} className="break-words">{dataset.blinded.filename} ({dataset.blinded.byteLength.toLocaleString()} bytes)</li>)}</ul>
-      <p className="mt-3 text-xs text-black/60 dark:text-white/60">Verify the full set from Blinded package.</p>
     </section>}
     <section className={panel}>
-      <h2 className="text-lg font-semibold">{role === "custodian" ? "Sent files and pending sends" : "Files shared with you"}</h2>
+      <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="text-lg font-semibold">{role === "custodian" ? "Sent files and pending sends" : "Files shared with you"}</h2>{role === "analyst" && ready.length > 0 && <details className="text-xs text-black/60 dark:text-white/60"><summary className="cursor-pointer">Download help</summary><p className="mt-1 max-w-xs">Allow site downloads if blocked. {strict && "Reload clears the passphrase. "}Check Downloads to confirm saving.</p></details>}</div>
       {role === "analyst" && ready.some((item) => item.transfer_mode === "recipient_e2ee_v1") && backup && <label className="mt-3 block max-w-lg text-sm font-medium">Recovery passphrase
         <input type="password" value={passphrase} autoComplete="current-password" disabled={downloading.length > 0} onChange={(event) => setPassphrase(event.target.value)} className={control}/>
-        <span className="mt-2 block text-xs font-normal text-black/60 dark:text-white/60">Enter once to enable downloads on this page. Re-enter after a reload.</span></label>}
+        </label>}
       {role === "analyst" && strict && backup && ready.length > 0 && passphrase && <button type="button" disabled={downloading.length > 0} className="mt-2 text-sm underline disabled:opacity-50" onClick={() => setPassphrase("")}>Clear passphrase</button>}
-      {role === "analyst" && ready.length > 0 && <details className="mt-3 text-xs text-black/60 dark:text-white/60"><summary className="cursor-pointer">Download help</summary><p className="mt-2">If your browser blocks saving, allow downloads for this site and retry. Verified means the file passed integrity checks; check your Downloads folder to confirm it was saved.</p></details>}
       {!own.length ? <p className="mt-2 text-sm">No files yet.</p> : <ul className="mt-3 divide-y divide-black/10 dark:divide-white/15">{own.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
         <div className="min-w-0 flex-1 text-sm"><p className="break-all font-medium">{item.filename}</p>
           <p className="text-xs text-black/60 dark:text-white/60">{item.abandoned_at ? "Abandoned — operator cleanup" : item.state} · {item.plaintext_byte_length.toLocaleString()} bytes · {new Date(item.created_at).toLocaleString()}{role === "custodian" ? ` · recipient ${item.recipient_id.slice(0, 8)}…` : ""}</p></div>

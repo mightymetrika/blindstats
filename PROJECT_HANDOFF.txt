@@ -1,3 +1,31 @@
+# December 1, 2026 - v47 minimal UI corrections validated
+
+- Removed redundant include-without-relabeling checkbox.
+- Unselected datasets are automatically included unchanged.
+- At least one variable per package must be selected.
+- Removed redundant helper text.
+- Targeted component tests: 14/14 passed.
+- TypeScript, ESLint and Next.js build passed.
+- No core engine, migration or dependency changes.
+- Previous full application suite: 294/294 passed.
+- Previous live Development integration suite: 13/13 passed.
+
+UI DESIGN PRINCIPLES FOR FUTURE DEVELOPMENT:
+- Prefer intuitive controls and sensible defaults over instructions.
+- Avoid requiring explicit actions to achieve default behavior.
+- Minimize persistent explanatory text.
+- Use contextual help and actionable validation errors.
+- Reuse established interface components and visual conventions.
+- Manual browser acceptance primarily evaluates usability.
+- Automate functional correctness and security validation.
+
+NEXT: deploy protected Preview, briefly inspect revised selection
+interface, and close v47 Development acceptance.
+No repeated full browser acceptance workflow.
+Production requires explicit authorization.
+
+------------------------------------------------------------
+
 # December 1, 2026 - v47 final usability corrections validated
 
 - Application tests: 294/294 across 48 test files.

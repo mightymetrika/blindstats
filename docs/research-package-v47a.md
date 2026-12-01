@@ -5,8 +5,10 @@ historical CSV creation option below. New registered Study workflows use the
 v0.5 package workspace. Historical v0.3/v0.4 receipts, existing Studies,
 transfer paths and analysis-lock/release code remain supported.
 
-Each dataset must have at least one selected variable or explicit inclusion
-without relabeling; the entire package must have at least one mapping group.
+In the workspace, datasets with no selected variables are included without
+relabeling automatically. The entire package must have at least one mapping
+group. The UI derives the existing core includeWithoutBlinding flag from the
+selection; no extra checkbox or protocol change is needed.
 The unselected dataset is regenerated through the restricted format adapter,
 round-trip verified, and included in the same manifest and file verification.
 Values are preserved, not original byte layout or workbook metadata. An empty

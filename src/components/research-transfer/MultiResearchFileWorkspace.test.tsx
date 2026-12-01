@@ -31,7 +31,7 @@ describe("multi-file research delivery workspace", () => {
     await user.upload(screen.getByLabelText("Choose supporting files"),[file("protocol.txt"),file("codebook.txt")]);
     const send = screen.getByRole("button",{name:"Send files securely"}); expect(send).toBeDisabled();
     await user.click(screen.getByLabelText(/I checked that these files/)); await user.click(send);
-    await screen.findByText(/Other successful files remain available/);
+    await screen.findByText(/Successful files remain available/);
     expect(sendResearchFile).toHaveBeenCalledTimes(2);
     expect(screen.getByText(/protocol.txt/,{selector:"strong"}).parentElement).toHaveTextContent("sent");
     expect(screen.getByText(/codebook.txt/,{selector:"strong"}).parentElement).toHaveTextContent("failed: Synthetic upload failure");
@@ -82,6 +82,8 @@ describe("multi-file research delivery workspace", () => {
     try {
       render(<MultiResearchFileWorkspace {...common} fileProtection="recipient_e2ee_v1" userId="analyst" role="analyst" backup={backup} transfers={[record("first"),record("second")]}/>);
       const password = screen.getByLabelText(/Recovery passphrase/);
+      expect(screen.queryByText(/Enter once to enable downloads/)).not.toBeInTheDocument();
+      expect(screen.getByText("Download help").closest("details")).not.toHaveAttribute("open");
       expect(screen.getAllByRole("button",{name:"Download file"})[0]).toBeDisabled();
       await user.type(password,"synthetic passphrase");
       await user.click(screen.getAllByRole("button",{name:"Download file"})[0]);
