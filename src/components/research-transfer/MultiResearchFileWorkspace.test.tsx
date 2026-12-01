@@ -66,8 +66,34 @@ describe("multi-file research delivery workspace", () => {
       expect(screen.getByRole("button",{name:"Downloading…"})).toBeDisabled();
       expect(screen.getByRole("button",{name:"Download file"})).toBeEnabled();
       finish(content);
-      expect(await screen.findByText("Downloaded and verified")).toBeInTheDocument();
+      expect(await screen.findByText("Verified; download requested")).toBeInTheDocument();
       expect(screen.getAllByRole("button",{name:"Download file"})).toHaveLength(2);
+    } finally { vi.unstubAllGlobals(); click.mockRestore(); }
+  });
+  it("retains an encrypted download passphrase for the current page and allows explicit clearing", async () => {
+    const user = userEvent.setup();
+    const record = (id:string):ResearchFileRecord => ({id,filename:`${id}.txt`,sender_id:"custodian",recipient_id:"analyst",state:"ready",file_purpose:"supporting",artifact_id:null,plaintext_sha256:"0".repeat(64),plaintext_byte_length:content.length,ciphertext_sha256:null,ciphertext_byte_length:null,envelope:null,transfer_mode:"recipient_e2ee_v1",created_at:"2026-11-26T00:00:00Z",ready_at:"2026-11-26T00:00:00Z",abandoned_at:null});
+    const backup = {wrappedPrivateKey:"synthetic",salt:"synthetic",iv:"synthetic"};
+    vi.mocked(retrieveResearchFile).mockResolvedValue(content);
+    const OriginalURL = URL;
+    class TestURL extends OriginalURL { static createObjectURL = vi.fn(() => "blob:synthetic"); static revokeObjectURL = vi.fn(); }
+    vi.stubGlobal("URL", TestURL);
+    const click = vi.spyOn(HTMLAnchorElement.prototype,"click").mockImplementation(()=>{});
+    try {
+      render(<MultiResearchFileWorkspace {...common} fileProtection="recipient_e2ee_v1" userId="analyst" role="analyst" backup={backup} transfers={[record("first"),record("second")]}/>);
+      const password = screen.getByLabelText(/Recovery passphrase/);
+      expect(screen.getAllByRole("button",{name:"Download file"})[0]).toBeDisabled();
+      await user.type(password,"synthetic passphrase");
+      await user.click(screen.getAllByRole("button",{name:"Download file"})[0]);
+      await screen.findByText("Verified; download requested");
+      expect(password).toHaveValue("synthetic passphrase");
+      expect(screen.getAllByRole("button",{name:"Download file"})[1]).toBeEnabled();
+      await user.click(screen.getAllByRole("button",{name:"Download file"})[1]);
+      await waitFor(()=>expect(retrieveResearchFile).toHaveBeenCalledTimes(2));
+      await waitFor(()=>expect(screen.getByRole("button",{name:"Clear passphrase"})).toBeEnabled());
+      await user.click(screen.getByRole("button",{name:"Clear passphrase"}));
+      expect(password).toHaveValue("");
+      expect(screen.getAllByRole("button",{name:"Download file"})[1]).toBeDisabled();
     } finally { vi.unstubAllGlobals(); click.mockRestore(); }
   });
   it("requires a recipient key for strict Studies and does not offer downgrade", async () => {

@@ -56,6 +56,7 @@ describe("registered multi-dataset workflow UI", () => {
     expect(Array.from(form.keys()).sort()).toEqual(["acknowledgeCustody","publicReceiptBase64","studyId","workflowId"]);
     const receipt = await parsePackageReceipt(decode(form.get("publicReceiptBase64")));
     expect(receipt.manifest.datasets).toHaveLength(2);
+    expect(receipt.manifest.datasets.map(d=>d.blinded.filename)).toEqual(["baseline_blinded.csv","followup_blinded.tsv"]);
     expect(receipt.manifest.mappingGroups).toEqual([{groupId:"g1",categoryCount:2,members:[{datasetId:"d1",variableId:"v1"},{datasetId:"d2",variableId:"v1"}]}]);
     expect(router.replace).toHaveBeenCalledWith("/studies/study/blinding/workflow/transfer");
   });
@@ -70,6 +71,24 @@ describe("registered multi-dataset workflow UI", () => {
     await user.click(screen.getByLabelText(/The output is safe to share/));
     await user.click(screen.getByRole("button", {name:"Generate package"}));
     expect(await screen.findByText("Package generated")).toBeInTheDocument();
+  });
+  it("previews editable names, blocks duplicates and labels unchanged files", async () => {
+    const user = userEvent.setup();
+    render(<ResearchPackageWorkspace/>);
+    await user.upload(screen.getByLabelText("Research datasets (CSV, TSV, XLSX)"),[file("baseline.csv",source),file("demographics.csv",source)]);
+    await user.click((await screen.findAllByRole("checkbox",{name:"arm"}))[0]);
+    await user.click(screen.getAllByLabelText("Include without relabeling")[1]);
+    const names=screen.getAllByLabelText("Output filename");
+    expect(names[0]).toHaveValue("baseline_blinded.csv");
+    expect(names[1]).toHaveValue("demographics_unchanged.csv");
+    await user.clear(names[1]); await user.type(names[1],"baseline_blinded.csv");
+    expect(screen.getAllByText("Output filenames must be unique.")).toHaveLength(2);
+    await user.click(screen.getByLabelText(/The output is safe to share/));
+    expect(screen.getByRole("button",{name:"Generate package"})).toBeDisabled();
+    await user.clear(names[1]); await user.type(names[1],"neutral.csv");
+    await user.click(screen.getByLabelText(/The output is safe to share/));
+    await user.click(screen.getByRole("button",{name:"Generate package"}));
+    expect(await screen.findByRole("button",{name:"neutral.csv"})).toBeInTheDocument();
   });
   it("shows a category-count error before attempting generation", async () => {
     const user = userEvent.setup();

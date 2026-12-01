@@ -59,16 +59,19 @@ export function MultiResearchFileWorkspace({ studyId, userId, role, fileProtecti
     setBusy(true); setError(""); setNotice(""); setResults([]);
     const delivery = { studyId, recipientId, protection: fileProtection, packageDelivery };
     const completed: FileResult[] = [];
+    const sentIdentities = new Set<string>();
     try {
       const supabase = createClient();
       for (const file of files) {
         try {
           if (!file.size || file.size > MAX_TRANSFER_OBJECT_BYTES - (strict ? 16 : 0)) throw new Error("File is empty or exceeds the 4 MiB stored-object limit.");
           const prepared = await prepareResearchFile(file.name, new Uint8Array(await file.arrayBuffer()), purpose, fileProtection, packageDelivery);
-          if (selectedRecipientReady.some((item) => item.filename === prepared.filename && item.plaintext_sha256 === prepared.sha256 && item.artifact_id === prepared.artifactId)) {
+          const identity = JSON.stringify([prepared.artifactId, prepared.filename, prepared.sha256]);
+          if (sentIdentities.has(identity) || selectedRecipientReady.some((item) => item.filename === prepared.filename && item.plaintext_sha256 === prepared.sha256 && item.artifact_id === prepared.artifactId)) {
             completed.push({ filename: file.name, status: "already sent" });
           } else {
             await sendResearchFile(supabase, delivery, prepared, recipient.publicJwk);
+            sentIdentities.add(identity);
             completed.push({ filename: file.name, status: "sent" });
           }
         } catch (caught) { completed.push({ filename: file.name, status: "failed", detail: messageOf(caught) }); }
@@ -105,13 +108,12 @@ export function MultiResearchFileWorkspace({ studyId, userId, role, fileProtecti
       const bytes = await retrieveResearchFile(createClient(), record,
         { studyId, recipientId: userId, protection: fileProtection, packageDelivery }, backup, passphrase);
       saveFile(bytes, record.filename);
-      setDownloadFeedback(old => ({...old, [record.id]: {ok:true, text:"Downloaded and verified"}}));
+      setDownloadFeedback(old => ({...old, [record.id]: {ok:true, text:"Verified; download requested"}}));
     } catch (caught) {
       setDownloadFeedback(old => ({...old, [record.id]: {ok:false, text:messageOf(caught)}}));
     } finally {
       activeDownloads.current.delete(record.id);
       setDownloading([...activeDownloads.current]);
-      if (!activeDownloads.current.size) setPassphrase("");
       router.refresh();
     }
   }
@@ -151,7 +153,10 @@ export function MultiResearchFileWorkspace({ studyId, userId, role, fileProtecti
     <section className={panel}>
       <h2 className="text-lg font-semibold">{role === "custodian" ? "Sent files and pending sends" : "Files shared with you"}</h2>
       {role === "analyst" && ready.some((item) => item.transfer_mode === "recipient_e2ee_v1") && backup && <label className="mt-3 block max-w-lg text-sm font-medium">Recovery passphrase
-        <input type="password" value={passphrase} autoComplete="current-password" disabled={downloading.length > 0} onChange={(event) => setPassphrase(event.target.value)} className={control}/></label>}
+        <input type="password" value={passphrase} autoComplete="current-password" disabled={downloading.length > 0} onChange={(event) => setPassphrase(event.target.value)} className={control}/>
+        <span className="mt-2 block text-xs font-normal text-black/60 dark:text-white/60">Enter once to enable downloads on this page. Re-enter after a reload.</span></label>}
+      {role === "analyst" && strict && backup && ready.length > 0 && passphrase && <button type="button" disabled={downloading.length > 0} className="mt-2 text-sm underline disabled:opacity-50" onClick={() => setPassphrase("")}>Clear passphrase</button>}
+      {role === "analyst" && ready.length > 0 && <details className="mt-3 text-xs text-black/60 dark:text-white/60"><summary className="cursor-pointer">Download help</summary><p className="mt-2">If your browser blocks saving, allow downloads for this site and retry. Verified means the file passed integrity checks; check your Downloads folder to confirm it was saved.</p></details>}
       {!own.length ? <p className="mt-2 text-sm">No files yet.</p> : <ul className="mt-3 divide-y divide-black/10 dark:divide-white/15">{own.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
         <div className="min-w-0 flex-1 text-sm"><p className="break-all font-medium">{item.filename}</p>
           <p className="text-xs text-black/60 dark:text-white/60">{item.abandoned_at ? "Abandoned — operator cleanup" : item.state} · {item.plaintext_byte_length.toLocaleString()} bytes · {new Date(item.created_at).toLocaleString()}{role === "custodian" ? ` · recipient ${item.recipient_id.slice(0, 8)}…` : ""}</p></div>

@@ -4,16 +4,23 @@ import { sha256Hex } from "../hashing";
 import { createTransformationIdentity } from "../identity";
 import { generateNeutralLabels } from "../labels";
 import { artifact, canonicalBytes, describeFile, fromHex, hex } from "./artifacts";
+import { validatePackageFilename } from "./filenames";
 import { blindDatasets, type Category, type MappingGroupInput, type ReleasedGroup } from "./mappings";
 import { PACKAGE_AAD, PACKAGE_VERSION, mappingAad, packageHeader, parsePackageReceipt, parsePackageSecret, type ManifestDataset, type PackageHeader, type PackageReceipt, type PackageSecret } from "./receipt";
 
-export type DatasetInput = { datasetId: string; bytes: Uint8Array; adapter: DatasetFormatAdapter; includeWithoutBlinding?: boolean };
+export type DatasetInput = { datasetId: string; bytes: Uint8Array; adapter: DatasetFormatAdapter; includeWithoutBlinding?: boolean; outputFilename?: string };
 function buffer(bytes: Uint8Array): ArrayBuffer { return Uint8Array.from(bytes).buffer; }
 
 /** Local operation only. No storage, network, or Study authorization implied. */
 export async function createDatasetPackage(inputs: readonly DatasetInput[], groups: readonly MappingGroupInput[], createdAt = new Date()) {
   const identity = createTransformationIdentity(createdAt);
-  const sources = inputs.map(({ datasetId, bytes, adapter, includeWithoutBlinding }) => ({ datasetId, bytes: new Uint8Array(bytes), adapter, includeWithoutBlinding }));
+  const sources = inputs.map(({ datasetId, bytes, adapter, includeWithoutBlinding, outputFilename }) => ({ datasetId, bytes: new Uint8Array(bytes), adapter, includeWithoutBlinding, outputFilename }));
+  const filenames = sources.map((source, i) => {
+    const name = source.outputFilename ?? `blinded-dataset-${i + 1}.${source.adapter.extension}`;
+    validatePackageFilename(name, source.adapter.extension);
+    return name;
+  });
+  if (new Set(filenames.map(name => name.toLowerCase())).size !== filenames.length) throw new Error("Output filenames must be unique.");
   const selection = groups.map(({ members }) => ({ members: members.map(({ datasetId, variableId }) => ({ datasetId, variableId })) }));
   const parsed = await Promise.all(sources.map(async ({ datasetId, bytes, adapter, includeWithoutBlinding }) => {
     if (!bytes.byteLength || !/^[a-z0-9]+$/.test(adapter.format) || !/^[a-z0-9]+$/.test(adapter.extension)) throw new Error("Dataset bytes and valid format are required.");
@@ -33,7 +40,7 @@ export async function createDatasetPackage(inputs: readonly DatasetInput[], grou
     validateDataset(roundtrip);
     if (JSON.stringify(roundtrip.variables.map((v) => v.name)) !== JSON.stringify(output.variables.map((v) => v.name)) ||
         JSON.stringify(roundtrip.rows) !== JSON.stringify(output.rows)) throw new Error("Output adapter did not preserve the transformed dataset exactly.");
-    const file = { datasetId: source.datasetId, filename: `blinded-dataset-${i + 1}.${source.adapter.extension}`, bytes };
+    const file = { datasetId: source.datasetId, filename: filenames[i], bytes };
     files.push(file);
     datasets.push({
       datasetId: source.datasetId, format: source.adapter.format,

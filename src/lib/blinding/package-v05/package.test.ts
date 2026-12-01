@@ -3,6 +3,7 @@ import type { DatasetFormatAdapter, ResearchDataset } from "../../datasets/types
 import { sha256Hex } from "../hashing";
 import { artifact, canonicalBytes } from "./artifacts";
 import { blindDatasets, inspectMappingGroup } from "./mappings";
+import { suggestPackageFilenames } from "./filenames";
 import { createDatasetPackage, openDatasetPackageMapping } from "./package";
 import { parsePackageReceipt, verifyBlindedPackage } from "./receipt";
 import { createPackageAnalysisLock, packageBlindingReference, parsePackageAnalysisLock, verifyLockedArtifacts } from "./analysis-lock";
@@ -88,6 +89,28 @@ describe("v0.5 local multi-dataset protocol", () => {
     await expect(verifyBlindedPackage(p.receiptArtifact.bytes, [p.files[0], p.files[0]])).rejects.toThrow(/unique/);
     const changed = new Uint8Array(p.files[1].bytes); changed[0] ^= 1;
     await expect(verifyBlindedPackage(p.receiptArtifact.bytes, [p.files[0], { ...p.files[1], bytes: changed }])).rejects.toThrow(/integrity/);
+  });
+  it("suggests readable portable unique names and commits editable output names", async () => {
+    expect(suggestPackageFilenames([
+      {filename:"baseline.CSV",extension:"csv",unchanged:false},
+      {filename:"Baseline.csv",extension:"csv",unchanged:false},
+      {filename:"démographics.csv",extension:"csv",unchanged:true},
+    ])).toEqual(["baseline_blinded.csv","Baseline_blinded_2.csv","demographics_unchanged.csv"]);
+    const [first,second] = inputs();
+    const p = await createDatasetPackage([{...first,outputFilename:"baseline_blinded.json"},{...second,outputFilename:"followup_blinded.json"}],[group]);
+    expect(p.files.map(f=>f.filename)).toEqual(["baseline_blinded.json","followup_blinded.json"]);
+    expect(p.receipt.manifest.datasets.map(d=>d.blinded.filename)).toEqual(p.files.map(f=>f.filename));
+    await expect(createDatasetPackage([{...first,outputFilename:"../unsafe.json"},second],[group])).rejects.toThrow(/safe filename/);
+    await expect(createDatasetPackage([{...first,outputFilename:"same.json"},{...second,outputFilename:"Same.json"}],[group])).rejects.toThrow(/unique/);
+    await expect(createDatasetPackage([{...first,outputFilename:"wrong.csv"},second],[group])).rejects.toThrow(/safe filename/);
+  });
+  it("verifies browser duplicate suffixes without accepting wrong bytes or duplicate identities", async () => {
+    const p = await generate();
+    const renamed = {...p.files[0],filename:p.files[0].filename.replace(".json"," (2).json")};
+    await expect(verifyBlindedPackage(p.receiptArtifact.bytes,[renamed,p.files[1]])).resolves.toEqual(p.receipt);
+    await expect(verifyBlindedPackage(p.receiptArtifact.bytes,[p.files[0],renamed])).rejects.toThrow(/unique/);
+    await expect(verifyBlindedPackage(p.receiptArtifact.bytes,[{...renamed,bytes:bytes("wrong")},p.files[1]])).rejects.toThrow(/integrity/);
+    await expect(verifyBlindedPackage(p.receiptArtifact.bytes,[{...renamed,filename:"arbitrary.json"},p.files[1]])).rejects.toThrow(/integrity/);
   });
   it("authenticates manifest and rejects a different secret even after manifest rehash", async () => {
     const p = await generate(); const other = await generate();

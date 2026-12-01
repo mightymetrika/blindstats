@@ -110,7 +110,7 @@ export async function StudyFileDeliveryPage({ studyId, workflowId }: { studyId: 
       </header>
       {workflowId && <div className="mb-5 flex flex-wrap gap-4 text-sm"><Link className="underline" href={`/studies/${studyId}/files`}>Supporting research files</Link><Link className="underline" href={`/studies/${studyId}/blinding/${workflowId}?view=blinding`}>Verify package</Link><Link className="underline" href={`/studies/${studyId}/blinding/${workflowId}?view=analysis`}>Analysis lock</Link></div>}
       {!workflowId || packageReceipt ? (
-        <MultiResearchFileWorkspace studyId={studyId} userId={userId} role={custodian ? "custodian" : "analyst"}
+        <MultiResearchFileWorkspace key={`${studyId}:${userId}:${packageReceipt?.transformationId ?? "supporting"}`} studyId={studyId} userId={userId} role={custodian ? "custodian" : "analyst"}
           fileProtection={studyResult.data.file_protection === "recipient_e2ee_v1" ? "recipient_e2ee_v1" : "managed_at_rest_v1"}
           packageDelivery={workflowId && packageReceipt ? { workflowId, transformationId: packageReceipt.transformationId,
             datasets: packageReceipt.manifest.datasets.map(({ datasetId, blinded }) => ({ datasetId, blinded })) } : null}

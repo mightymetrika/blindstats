@@ -1,3 +1,66 @@
+# December 1, 2026 - v47 final usability corrections validated
+
+- Application tests: 294/294 across 48 test files.
+- TypeScript, ESLint and Next.js build passed.
+- Recognizable, editable dataset output filenames.
+- Browser-added duplicate suffixes supported with exact byte verification.
+- Recipient recovery passphrase retained in workspace memory only.
+- Explicit passphrase clearing available.
+- Download feedback distinguishes verification from browser saving.
+- Both protection policies exercised in hosted browser workflows.
+- Synthetic browser artifacts independently verified.
+- No migration or dependency changes.
+- Previous live integration and storage acceptance retained.
+
+NEXT: commit development, deploy protected Preview, inspect only
+the three corrected usability behaviors and close v47.
+Do not repeat the complete manual acceptance workflow.
+Production deployment requires explicit authorization.
+
+------------------------------------------------------------
+
+# December 1, 2026 - v47 final filename/download usability correction (VALIDATION PENDING)
+
+BASELINE: development 124cb55ca7b976c7fd98290c92b6a12f8428d841,
+committed/pushed; protected Preview blindstats-b1e4au3oo-blindstats.vercel.app.
+289/289 application tests, 13/13 live integration tests, TypeScript/lint/build,
+29/29 Development migrations and prior operator acceptance passed.
+Production remains v46 (25 migrations); OpenPayables unchanged.
+
+Recipient-only browser acceptance: synthetic Study successfully reached
+local mapping release with a three-dataset package (two linked treatment
+variables, one unselected demographics dataset) and two analysis artifacts.
+All three dataset byte lengths/hashes, four receipt/secret artifact identities,
+manifest commitment and referenced receipt/secret hashes checked independently.
+The browser-added duplicate suffix file was byte-identical. Persistent
+completion registration is not independently confirmed. No secret included.
+User reported generic numbered filenames, browser duplicate-name rejection,
+and disabled encrypted download buttons after refresh/blocked browser saving.
+
+Correction: new package UI suggests original basename + _blinded (or
+_unchanged), editable before generation with filename disclosure review.
+Portable names/collisions checked locally; canonical names committed in the
+existing manifest. Accept standard browser duplicate suffix locally only
+if exact name-derived registered identity, hash and length match; canonical
+name remains mandatory in RPC, encryption context and persisted record.
+Reject duplicate dataset identities in verification; avoid double sends.
+No change to historical receipt contents or analysis-lock filename rules.
+Retain recovery passphrase in current workspace memory across sequential
+retrievals; clear explicitly or on reload/unmount; scope to Study/user/package.
+Show verified/download requested instead of claiming browser disk save.
+
+No migration or dependency changes. Five added application tests; expected
+294 tests across 48 files. Strict core TypeScript with temporary external
+API declarations, six independent Node smoke checks including actual
+synthetic duplicate and encrypted retrieval, and syntax checks passed.
+Full app tests/lint/build remain pending. After validation, commit only the
+focused correction and deploy protected Preview. Inspect just corrected
+controls and existing encrypted retrieval; no full browser rerun needed.
+If persistent completion needs confirmation, inspect existing Study history.
+Production release requires explicit authorization.
+
+------------------------------------------------------------
+
 # December 1, 2026 - v47 consolidated UI refinement ACCEPTED
 
 - Application tests: 289/289 across 48 test files.

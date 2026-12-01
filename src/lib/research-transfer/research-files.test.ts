@@ -38,6 +38,19 @@ describe("v47 per-file delivery", () => {
     }
     await expect(prepareResearchFile(file.filename, bytes, "package_dataset", delivery.protection, null)).rejects.toThrow();
   });
+  it("canonicalizes browser-added suffixes only when the exact registered bytes match", async () => {
+    const {delivery,file,record} = await fixture();
+    const alias = "blinded-dataset-1 (2).csv";
+    const prepared = await prepareResearchFile(alias,bytes,"package_dataset",delivery.protection,delivery.packageDelivery);
+    expect(prepared.filename).toBe(file.filename); expect(prepared.artifactId).toBe("d1");
+    await expect(prepareResearchFile(alias,new Uint8Array(bytes.length),"package_dataset",delivery.protection,delivery.packageDelivery)).rejects.toThrow(/integrity/);
+    await expect(verifyDeliveredResearchFile({...record,filename:alias},delivery,bytes,null,"")).rejects.toThrow(/identity/);
+    const rpc = vi.fn().mockResolvedValueOnce({data:transferId,error:null}).mockResolvedValueOnce({data:null,error:null});
+    const upload = vi.fn().mockResolvedValue({error:null});
+    const client = {rpc,storage:{from:vi.fn(()=>({upload}))}} as unknown as SupabaseClient;
+    await sendResearchFile(client,delivery,prepared,null);
+    expect(rpc.mock.calls[0][1]).toMatchObject({p_filename:file.filename,p_artifact_id:"d1"});
+  });
   it("accepts arbitrary supported document bytes independently of a transformation", async () => {
     const document = new Uint8Array([80, 75, 3, 4, 0, 255]);
     const file = await prepareResearchFile("protocol.docx", document, "supporting", "managed_at_rest_v1", null);

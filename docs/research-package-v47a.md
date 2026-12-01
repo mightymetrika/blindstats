@@ -310,3 +310,18 @@ launcher requires the exact Development URL and two existing test accounts;
 it uses synthetic Studies and files and may leave test audit/storage records.
 Do not run against Production. Actual npm suite and SQL execution/lint remain
 pending in the user's environment. No npm dependency or Production changes.
+
+### December 1 final filename usability correction
+
+New package creation suggests portable source-derived names (`baseline_blinded.csv`,
+`demographics_unchanged.csv`) and permits editing before generation. Review names
+for disclosure of assignments or other protected information. Generated names
+are case-insensitively unique, at most 160 characters, and retain the format
+extension. The public manifest commits the chosen output names, not a separate
+original filename. Previously registered numbered names remain valid.
+
+For package dataset verification and upload, a browser duplicate suffix such as
+` (2)` before the extension may be resolved to the exact canonical manifest
+name only when hash and length agree. Arbitrarily renamed, modified, omitted or
+duplicate dataset identities remain invalid. The canonical name is used in
+transfer registration and encryption; no change to analysis-lock verification.

@@ -1,6 +1,7 @@
 import { parseJsonArtifactBytes, requireArray, requireCanonicalTimestamp, requireExactKeys, requireNonblankString, requireRecord, requireSha256 } from "../artifact-validation";
 import { sha256Hex } from "../hashing";
-import { canonicalBytes, parseFileReference, requireHex, safeInteger, unique, verifyFiles, type FileInput, type FileReference } from "./artifacts";
+import { canonicalBytes, parseFileReference, requireHex, safeInteger, unique, type FileInput, type FileReference } from "./artifacts";
+import { matchPackageFile } from "./filenames";
 import type { MappingGroup } from "./mappings";
 
 export const PACKAGE_VERSION = "0.5" as const;
@@ -120,6 +121,9 @@ export function parsePackageSecret(bytes: Uint8Array): PackageSecret {
 }
 export async function verifyBlindedPackage(receiptBytes: Uint8Array, files: readonly FileInput[]) {
   const receipt = await parsePackageReceipt(receiptBytes);
-  await verifyFiles(receipt.manifest.datasets.map((d) => d.blinded), files);
+  const expected = receipt.manifest.datasets.map(d => d.blinded);
+  if (files.length !== expected.length) throw new Error("File set does not match the manifest.");
+  const matched = await Promise.all(files.map(async file => matchPackageFile(expected, file.filename, await sha256Hex(file.bytes), file.bytes.byteLength)));
+  unique(matched.map(file => file.filename), "Matched dataset filenames");
   return receipt;
 }

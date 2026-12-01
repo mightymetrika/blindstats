@@ -125,3 +125,14 @@ After passing local and Development validation, review the synthetic abandoned
 file fixture(s) using the existing operator cleanup CLI, verify ready files are
 excluded, and complete the consolidated authenticated Preview/browser acceptance
 before release. Production remains untouched until expressly authorized.
+
+### December 1 final download usability correction
+
+Recipient-only file downloads retain the typed recovery passphrase only in the
+current page component's memory so successive files can be retrieved without
+retyping. Clear passphrase explicitly to disable downloads; a full reload or
+workspace unmount clears it. Workspace identity is scoped to Study, user and
+package. No storage of the passphrase in browser persistence is introduced.
+The verified/download-requested status describes successful cryptographic
+verification and a requested browser save, not confirmed disk persistence. If
+the browser blocks downloads, permit saving and retry the same file.

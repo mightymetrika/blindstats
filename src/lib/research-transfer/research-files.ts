@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sha256Hex } from "@/lib/blinding/hashing";
+import { matchPackageFile } from "@/lib/blinding/package-v05/filenames";
 import type { ManifestDataset } from "@/lib/blinding/package-v05/receipt";
 import { decryptResearchFile, encryptResearchFile, RESEARCH_FILE_ALGORITHM,
   type AnalystKeyBackup, type PublicKeyJwk, type ResearchFileContext, type ResearchFileEnvelope } from "./crypto";
@@ -65,11 +66,9 @@ export async function prepareResearchFile(filename: string, bytes: Uint8Array, p
   const sha256 = await sha256Hex(stable);
   let artifactId: string | null = null;
   if (purpose === "package_dataset") {
-    const dataset = packageDelivery?.datasets.find((item) => item.blinded.filename === filename);
-    if (!dataset || dataset.blinded.sha256 !== sha256 || dataset.blinded.byteLength !== stable.length) {
-      throw new Error("Filename, hash and size must match a registered blinded dataset.");
-    }
-    artifactId = dataset.datasetId;
+    const matched = matchPackageFile(packageDelivery?.datasets.map(item => ({ ...item.blinded, datasetId: item.datasetId })) ?? [], filename, sha256, stable.length);
+    filename = matched.filename;
+    artifactId = matched.datasetId;
   } else if (purpose === "supporting") {
     if (!safeSupportingFilename(filename)) throw new Error("Choose a supported safe research filename; secret and released-mapping files are not allowed.");
     rejectKnownSecret(stable);
@@ -93,7 +92,7 @@ export async function sendResearchFile(supabase: SupabaseClient, delivery: FileD
   if (delivery.protection === "recipient_e2ee_v1" && !recipientKey) throw new Error("Analyst Study encryption key is required.");
   // Recheck at the upload boundary, even for a prepared file supplied by another caller.
   const validated = await prepareResearchFile(file.filename, file.bytes, file.purpose, delivery.protection, delivery.packageDelivery);
-  if (validated.sha256 !== file.sha256 || validated.artifactId !== file.artifactId) throw new Error("Prepared file identity changed.");
+  if (validated.filename !== file.filename || validated.sha256 !== file.sha256 || validated.artifactId !== file.artifactId) throw new Error("Prepared file identity changed.");
   const initiated = await supabase.rpc("initiate_research_file", {
     p_study_id: delivery.studyId, p_workflow_id: file.purpose === "package_dataset" ? delivery.packageDelivery!.workflowId : null,
     p_recipient_id: delivery.recipientId, p_file_purpose: file.purpose, p_artifact_id: file.artifactId,
@@ -133,7 +132,7 @@ export async function verifyDeliveredResearchFile(record: ResearchFileRecord, de
     plaintext = await decryptResearchFile(stored, record.ciphertext_sha256, record.envelope, context, backup, delivery.recipientId, passphrase);
   } else if (record.envelope?.version !== MANAGED_FILE_VERSION) throw new Error("Invalid managed file envelope.");
   const validated = await prepareResearchFile(record.filename, plaintext, record.file_purpose, record.transfer_mode, delivery.packageDelivery);
-  if (validated.sha256 !== record.plaintext_sha256 || validated.bytes.length !== record.plaintext_byte_length || validated.artifactId !== record.artifact_id) {
+  if (validated.filename !== record.filename || validated.sha256 !== record.plaintext_sha256 || validated.bytes.length !== record.plaintext_byte_length || validated.artifactId !== record.artifact_id) {
     throw new Error("Downloaded plaintext does not match registered file identity.");
   }
   return validated.bytes;
