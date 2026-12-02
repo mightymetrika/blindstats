@@ -1,3 +1,64 @@
+# December 2, 2026 - v48 PREVIEW ACCEPTED; STATUS BADGE REFINEMENT CANDIDATE
+
+CURRENT USER-CONFIRMED CHECKPOINT (supersedes older candidate sections below)
+- Development and origin/development at 6d54f71; working tree clean before this
+  refinement. 19 files, 2562 insertions from baseline 68e5b90. All four refs were
+  synchronized at the baseline before v48; main/origin/main last known 68e5b90.
+- Production last known deployed source 8978e8a, 29 migrations. No Production
+  changes authorized or performed during v48. DEV kfrfemqoalzxwzecyjjf;
+  PROD nafujgfnylnvmmhpbpot. Development linked locally.
+- Implementation 03 accepted: 373/373 native application tests across 52 files
+  (79 new randomization tests), full tsc, ESLint, Next.js 16.4.6 build, git diff
+  --check, 31/31 DEV migrations and DB lint (no schema errors), 5/5 new live
+  randomization scenarios. Release regression: 13/13 existing live authorization,
+  multi-variable and research-transfer tests, 7/7 cleanup tests. 398 total passed
+  across these distinct suites. Benign CRLF and Vercel npm warnings; no changes needed.
+- Protected Preview deployed from 6d54f71 using Vercel CLI 65.14.0:
+  https://blindstats-i3jt1nxif-blindstats.vercel.app
+  Inspect: https://vercel.com/blindstats/blindstats/8Eg5pXGpncPZWrFBiAWi2NF7wj7R
+  Deployment ready with Vercel Authentication enabled. User completed one focused
+  two-account browser acceptance; reported overall very good usability. Hosted
+  database project configuration not independently verified by assistant.
+- Synthetic Study: v48 Randomization Acceptance. MBR(2), six assigned, three
+  authorized and revealed. Downloaded assignment/revelation JSON compared against
+  each other: exact study/workflow/plan/engine/schema/method/commitment agreement,
+  correct assignment event links and timestamps, no outcomes in assignment
+  certificate, only requested units in revelation certificate. Assignment
+  22:20:33.712096 UTC; authorization 22:22:27.732234 UTC; revelation
+  22:26:27.865813 UTC (2026-12-02). Internal consistency only, not independent
+  verification of the concealed commitment preimage. Printable presentation not
+  separately confirmed in the returned material. No reported print issue.
+- Browser acceptance passed subject to the status badge refinement below. Keep
+  operational controls above histories; existing Use batch for disclosure already
+  populates and scrolls to the form. No layout, certificate or workflow changes.
+
+STATUS BADGE REFINEMENT CANDIDATE (not yet accepted)
+- Study page reuses exact Blinding badge styling: Not started before plan activation,
+  Active after activation, Archived for an activated archived Study. A failed status
+  read is Status unavailable, not a false Not started. Existing card access unchanged.
+- One new additive migration 20261202223000_randomization_activation_status.sql:
+  read-only boolean RPC, authenticated and capability-checked, including permission
+  managers without randomization capabilities. No plan, allocation, position, event,
+  commitment, user identity or history returned. No new grants to private tables.
+  Historical migrations, randomization engine, workspace, and existing UI untouched.
+- Six new native Study page tests and one new live status authorization scenario.
+  Assistant ran 6/6 standalone render-tree checks with mocked Supabase/JSX and
+  transpilation syntax checks on three TS/TSX files; native framework dependencies
+  and PostgreSQL unavailable, so native Vitest, tsc, lint, build, migration execution
+  and live integration remain pending. No remote operations performed by assistant.
+- Next: apply patch to clean development 6d54f71, run six targeted page tests, tsc,
+  lint and build. Verify sole pending migration, apply to DEV only, confirm 32/32
+  migrations and DB lint, run six live randomization scenarios. Commit/push and
+  redeploy protected Preview. Inspect the badge on the existing synthetic Study;
+  optionally inspect an unactivated Study without repeating randomization. Do not
+  repeat the full manual acceptance. Production only with explicit authorization.
+- Scope Discipline: preserve existing UI, layouts, styling and interactions unless
+  necessary or requested. Reuse established components and conventions. Preserve
+  accepted source; deliver surgical path-preserving ZIPs with SHA-256, guarded
+  PowerShell 5.1 commands and clear actual/pending validation distinctions.
+
+-------------------------------------------------------------------------------
+
 # December 2, 2026 - v48 IMPLEMENTATION 03 CANDIDATE (STUDY RANDOMIZATION UI)
 
 USER-CONFIRMED IMPLEMENTATION 02 ACCEPTANCE

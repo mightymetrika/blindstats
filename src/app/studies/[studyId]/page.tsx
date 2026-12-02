@@ -99,6 +99,17 @@ export default async function StudyPage({ params }: StudyPageProps) {
   const capabilitySet = new Set(
     (currentCapabilities ?? []).map((entry) => entry.capability),
   );
+  const canOpenRandomization = (capabilitySet.has("membership.manage") && capabilitySet.has("capability.manage")) ||
+    [...capabilitySet].some(capability => capability.startsWith("randomization."));
+  let randomizationStatus = "Status unavailable";
+  if (canOpenRandomization) {
+    const { data, error } = await supabase.rpc("get_randomization_activation_status_v1", {
+      p_study_id: studyId,
+    });
+    if (!error && typeof data === "boolean") {
+      randomizationStatus = data ? (study.lifecycle === "archived" ? "Archived" : "Active") : "Not started";
+    }
+  }
   const canConfigureBlinding = capabilitySet.has("blinding.configure");
   const canCreateBlinding = capabilitySet.has("blinding.create");
   const canLockAnalysis = capabilitySet.has("analysis.lock");
@@ -247,13 +258,19 @@ export default async function StudyPage({ params }: StudyPageProps) {
             </p>
           )}
         </article>
-        {(capabilitySet.has("membership.manage") && capabilitySet.has("capability.manage") ||
-          [...capabilitySet].some(capability => capability.startsWith("randomization."))) && (
+        {canOpenRandomization && (
           <article className="mt-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
-            <h3 className="text-lg font-semibold">Random assignment</h3>
-            <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-              Auditable random assignment and allocation revelation.
-            </p>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-semibold">Random assignment</h3>
+                <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+                  Auditable random assignment and allocation revelation.
+                </p>
+              </div>
+              <span className="rounded-full border border-black/10 px-2.5 py-1 text-xs font-medium text-black/60 dark:border-white/15 dark:text-white/60">
+                {randomizationStatus}
+              </span>
+            </div>
             <Link className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/randomization`}>
               Open workflow
             </Link>

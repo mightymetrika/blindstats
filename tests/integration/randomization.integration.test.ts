@@ -254,4 +254,30 @@ describe("Development randomization governance", () => {
     expect(checked(await b.rpc("list_randomization_members_v1", args), "No eligible recipients").data).toEqual([]);
   });
 
+  it("returns only activation status to eligible Study card users, including managers without randomization capabilities", async () => {
+    const studyId = await newStudy();
+    const otherStudyId = await newStudy();
+    const args = { p_study_id: studyId };
+    const rpc = "get_randomization_activation_status_v1";
+    expect((await anon.rpc(rpc, args)).error).not.toBeNull();
+    expect((await b.rpc(rpc, args)).error).not.toBeNull();
+    checked(await a.rpc("set_randomization_capabilities_v1", setup(studyId, aEmail, [])), "Manager without randomization capabilities");
+    expect(checked(await a.rpc(rpc, args), "Manager unactivated status").data).toBe(false);
+    expect((await a.rpc("get_randomization_workflow_v1", args)).error).not.toBeNull();
+    checked(await a.rpc("set_randomization_capabilities_v1", setup(studyId, aEmail, caps)), "Restore configuration access");
+    await activate(studyId);
+    checked(await a.rpc("set_randomization_capabilities_v1", setup(studyId, aEmail, [])), "Manager status only");
+    expect(checked(await a.rpc(rpc, args), "Manager activated status").data).toBe(true);
+    expect((await a.rpc("get_randomization_workflow_v1", args)).error).not.toBeNull();
+    for (const cap of caps) {
+      checked(await a.rpc("set_randomization_capabilities_v1", setup(studyId, bEmail, [cap])), "Provision one randomization capability");
+      expect(checked(await b.rpc(rpc, args), "Randomization member status").data).toBe(true);
+      expect((await b.rpc(rpc, { p_study_id: otherStudyId })).error).not.toBeNull();
+    }
+    checked(await a.rpc("set_randomization_capabilities_v1", setup(studyId, bEmail, [])), "Remove randomization capabilities");
+    expect((await b.rpc(rpc, args)).error).not.toBeNull();
+    checked(await a.from("studies").update({ lifecycle: "archived" }).eq("id", studyId), "Archive Study");
+    expect(checked(await a.rpc(rpc, args), "Archived activated status").data).toBe(true);
+  });
+
 });

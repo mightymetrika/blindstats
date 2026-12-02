@@ -1,0 +1,69 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createClient } from "@/lib/supabase/server";
+import StudyPage from "./page";
+
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/components/research-transfer/StudyEncryptionSetup", () => ({ StudyEncryptionSetup: () => null }));
+vi.mock("@/components/SignOutButton", () => ({ SignOutButton: () => null }));
+vi.mock("./blinding/actions", () => ({ createBlindingWorkflow: vi.fn() }));
+
+const studyId = "11111111-1111-4111-8111-111111111111";
+const manager = ["membership.manage", "capability.manage", "blinding.configure"];
+function setup(capabilities: string[], data: unknown, error: unknown = null, lifecycle = "active") {
+  const study = { id: studyId, name: "Synthetic Study", description: null, lifecycle, created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-02T00:00:00Z", file_protection: "managed_at_rest_v1" };
+  const from = vi.fn((table: string) => {
+    const result = { data: table === "studies" ? study : table === "blinding_workflows" ? null : capabilities.map(capability => ({ capability })), error: null };
+    const query = { select: vi.fn(), eq: vi.fn(), order: vi.fn(), limit: vi.fn(), maybeSingle: vi.fn().mockResolvedValue(result), then: (resolve: (value: typeof result) => unknown) => Promise.resolve(result).then(resolve) };
+    query.select.mockReturnValue(query); query.eq.mockReturnValue(query); query.order.mockReturnValue(query); query.limit.mockReturnValue(query);
+    return query;
+  });
+  const rpc = vi.fn().mockResolvedValue({ data, error });
+  vi.mocked(createClient).mockResolvedValue({ auth: { getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: "actor" } }, error: null }) }, from, rpc } as unknown as Awaited<ReturnType<typeof createClient>>);
+  return rpc;
+}
+async function show() { render(await StudyPage({ params: Promise.resolve({ studyId }) })); }
+function card() {
+  const article = screen.getByRole("heading", { name: "Random assignment" }).closest("article");
+  if (!article) throw new Error("Randomization card missing");
+  return within(article);
+}
+afterEach(() => { cleanup(); vi.resetAllMocks(); });
+
+describe("Study randomization status badge", () => {
+  it("shows Not started to a permission manager before activation, using the status-only RPC", async () => {
+    const rpc = setup(manager, false);
+    await show();
+    expect(card().getByText("Not started")).toBeInTheDocument();
+    expect(card().getByRole("link", { name: "Open workflow" })).toHaveAttribute("href", `/studies/${studyId}/randomization`);
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("get_randomization_activation_status_v1", { p_study_id: studyId });
+    const blinding = screen.getByRole("heading", { name: "Blinding" }).closest("article");
+    expect(blinding).not.toBeNull();
+    expect(within(blinding!).getByText("Not started")).toBeInTheDocument();
+  });
+  it("shows Active to a permission manager without additional randomization capabilities", async () => {
+    setup(manager, true); await show();
+    expect(card().getByText("Active")).toBeInTheDocument();
+  });
+  it("shows Active to a randomization recipient", async () => {
+    setup(["randomization.reveal"], true); await show();
+    expect(card().getByText("Active")).toBeInTheDocument();
+  });
+  it("does not request status or show the card to a member without access", async () => {
+    const rpc = setup(["analysis.lock"], true); await show();
+    expect(screen.queryByRole("heading", { name: "Random assignment" })).not.toBeInTheDocument();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("does not mislabel a failed lookup as Not started or break the Study page", async () => {
+    setup(manager, null, { message: "private diagnostic" }); await show();
+    expect(card().getByText("Status unavailable")).toBeInTheDocument();
+    expect(screen.queryByText("private diagnostic")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Blinding" })).toBeInTheDocument();
+  });
+  it("shows Archived rather than Active for an activated archived Study", async () => {
+    setup(manager, true, null, "archived"); await show();
+    expect(card().getByText("Archived")).toBeInTheDocument();
+  });
+});
