@@ -1,3 +1,75 @@
+# December 1, 2026 - v47 DEVELOPMENT ACCEPTANCE CLOSED
+
+RELEASE STATUS
+- All planned v47 MVP functionality implemented and accepted.
+- Final accepted application source: 98fb72d306dd7bb82344c276187a144a8c6e7789
+- Protected Preview:
+  https://blindstats-96mtyof03-blindstats.vercel.app
+- Vercel Authentication enabled.
+- Production remains at v46.
+- Production deployment requires explicit authorization.
+
+DELIVERED CAPABILITIES
+- Coordinated multi-dataset blinding.
+- CSV, TSV and restricted XLSX adapters.
+- Explicitly linked cross-dataset mapping groups.
+- Automatic inclusion of datasets without selected variables.
+- Recognizable and editable output filenames.
+- Versioned package manifests and exact integrity verification.
+- Multi-artifact analysis locks.
+- Independent supporting research file delivery.
+- Managed and recipient-only encrypted file delivery.
+- Authorization-gated unblinding and secret delivery.
+- Interrupted-transfer recovery and audited operator cleanup.
+- Historical transformation and receipt compatibility.
+
+VALIDATION
+- Full application suite: 294/294 passed before minimal UI patch.
+- Final targeted component tests: 14/14 passed.
+- Final TypeScript, ESLint and Next.js build passed.
+- Final protected Vercel Preview deployment passed.
+- Live Development integration suite: 13/13 previously passed.
+- Development migrations: 29/29 synchronized.
+- Database lint: no schema errors.
+- Storage cleanup unit tests: 7/7 previously passed.
+- Both dependency audits: zero vulnerabilities.
+- Independent storage verification:
+  8/8 retained objects matched registered hashes and sizes.
+  2/2 abandoned objects confirmed absent.
+  Cleanup audit records retained.
+- Both Study protection policies exercised in hosted browser workflows.
+- Synthetic browser artifacts independently verified.
+- Final simplified dataset-selection interface visually accepted.
+
+VALIDATION QUALIFICATIONS
+- Final UI patch received targeted rather than full regression testing.
+- Live integration suite was not repeated after final usability patches.
+- Browser-renamed file handling has automated regression coverage.
+- Persistent browser completion registration was not independently
+  confirmed; registration is covered by automated tests.
+- No outstanding release-blocking defects identified.
+
+UI AND DEVELOPMENT PRINCIPLES
+- Technical discussions should inform interface behavior rather
+  than become additional user-facing text.
+- Prefer intuitive controls, sensible defaults and contextual help.
+- Avoid requiring actions to achieve default behavior.
+- Use actionable validation errors instead of persistent instructions.
+- Maintain visual consistency with established components.
+- Automate functional correctness and security validation.
+- Manual browser acceptance should primarily evaluate usability.
+- Avoid unnecessary repeated testing and prolonged refinement.
+- Stop development when the agreed MVP is usable and validated.
+
+NEXT
+- Commit and push this documentation-only closeout.
+- Production release upon explicit authorization.
+- Production currently has 25 migrations; v47 requires 29.
+- Do not reopen v47 feature development without a material defect.
+- OpenPayables remains outside this milestone.
+
+------------------------------------------------------------
+
 # December 1, 2026 - v47 minimal UI corrections validated
 
 - Removed redundant include-without-relabeling checkbox.
