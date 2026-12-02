@@ -1,3 +1,165 @@
+# December 2, 2026 - v48 IMPLEMENTATION 03 CANDIDATE (STUDY RANDOMIZATION UI)
+
+USER-CONFIRMED IMPLEMENTATION 02 ACCEPTANCE
+- User terminal: V48 IMPLEMENTATION 02 LIVE VALIDATION PASSED. Node 24.19.0,
+  native Vitest 58/58 (46 engine + 12 route), full tsc, ESLint, git diff --check passed.
+  Line-ending notice only, no whitespace errors.
+- Development migration 20261202180000 applied after sole-pending dry-run; 30/30
+  migrations synchronized, db lint no schema errors; live governance suite 4/4 passed.
+  Production untouched by these commands; last known deployed source 8978e8a,
+  29 migrations. DEV kfrfemqoalzxwzecyjjf; PROD nafujgfnylnvmmhpbpot.
+- Accepted baseline HEAD 68e5b9035b60d70134fc5f3c238e51aee3645ee7 + uncommitted
+  Implementation 01 and 02 ZIP contents. Implementation 02 ZIP SHA-256:
+  9bd743d978d82fb853bf9db004e4ccc944e188c9f21a556a60bc9c2060d275e9.
+
+IMPLEMENTATION 03 CANDIDATE
+- New capability-gated Random assignment card in existing Study page; all existing
+  cards, layout, styling and interactions unchanged. New workspace uses existing
+  auth, styling, server activation route, authenticated RPCs and database constraints.
+- Managers explicitly provision existing accounts by email (including self); edit only
+  randomization capabilities. New additive migration 20261202183000 creates a
+  Study-scoped directory for permission managers and release-authorized members.
+  Manager sees Study member emails and randomization capabilities; releaser sees
+  only eligible recipients with no other capabilities exposed. No allocation access
+  or service role introduced by the directory. Historical migration is unchanged.
+- Plan editor supports four engine methods, literal integer ratios, fixed/variable
+  block sizes, explicit per-stratum capacities or fixed counts, and multiple arms.
+  Default MBR and A/B, 1:1; no default recruitment capacity. No persisted draft.
+  Activation confirms immutable configuration. Warn about fixed-count zero arms.
+- Individual and batch assignment (one ID per line; optional tab-separated stratum),
+  separate recipient-specific authorization and revelation, selectable subsets,
+  revocation, independent paginated histories, immutable certificate retrieval.
+- JSON download plus human-readable print/save PDF; first revelation timestamps and
+  recipient retained. No auto-reveal, no automatic self-authorization, no report
+  of actual human receipt or external notification. Certificate display is transient.
+- Same request UUID reused for identical in-page retries after an ambiguous failure;
+  check history after a full reload before creating another disclosure event.
+- Existing engine, activation route, historical migration, dependencies, OpenPayables,
+  blinding and file transfer code unchanged. No new broad UI or styling changes.
+
+CANDIDATE VALIDATION
+- 11/11 new framework-free workspace tests passed in standalone Node harness with
+  Vitest assertion substitute; strict TypeScript compilation of plan/workspace helpers.
+  Seven affected TS/TSX files transpiled with no syntax diagnostics. Native component
+  tests (10 cases), full project tsc/ESLint/build, new SQL migration and live directory
+  test remain pending in user's environment. No database execution or remote actions
+  performed here. Original 4 live cases are retained; add 1 directory case.
+- Acceptance: full application tests (79 targeted randomization tests included), tsc,
+  ESLint, build, migration list/dry-run (only 20261202183000 pending), apply to DEV,
+  verify 31/31 and db lint, then 5 live randomization tests. Run full existing live
+  regression suites during release acceptance as needed; one focused Preview usability
+  pass after automation. Production only after explicit authorization.
+
+NEXT
+- Validate Implementation 03 locally and in Development; resolve only material defects.
+- Commit accepted source on development and deploy protected Preview; conduct one
+  targeted usability acceptance with manager/recipient test accounts, including
+  certificate print/JSON and separate assign/authorize/reveal. Then release authorization.
+- Scope Discipline remains an enduring requirement; no unrelated changes.
+
+-------------------------------------------------------------------------------
+
+# December 2, 2026 - v48 IMPLEMENTATION 02 CANDIDATE (PERSISTENCE AND GOVERNANCE)
+
+USER-CONFIRMED IMPLEMENTATION 01 ACCEPTANCE
+- Accepted against development HEAD 68e5b9035b60d70134fc5f3c238e51aee3645ee7.
+- User terminal: V48 IMPLEMENTATION 01 VALIDATION PASSED, Node v24.19.0;
+  46/46 native Vitest tests, full repository tsc --noEmit, ESLint and git diff --check passed.
+- Exact accepted Implementation 01 ZIP SHA-256:
+  67299fab4c6ca4de1ad8f76b9e490a05d63f5c6292bfc40ebddcd65c2ebf2c7b.
+- Accepted changes remain uncommitted; source baseline + Implementation 01 are authoritative.
+- Production 8978e8a unchanged. DEV kfrfemqoalzxwzecyjjf; PROD nafujgfnylnvmmhpbpot.
+
+IMPLEMENTATION 02 CANDIDATE
+- New forward migration 20261202180000_create_randomization_workflows.sql (30th).
+- Private schema, immutable version-1 plan/sequence + salted commitment, atomic ordered
+  individual/batch assignment, five Study capabilities, explicit recipient grants,
+  append-only revocations and revelations, per-recipient and global first timestamps.
+- Service-only activation RPC reachable via authenticated server CSPRNG route; other
+  operations use signed-in research accounts. No future allocations in public payloads.
+- Outcome-free assignment certificates and recipient-specific revelation certificates;
+  redacted paginated history. No actual-human-receipt or participant-notification claim.
+- No silent capability grants. Role provisioning replaces only randomization caps;
+  legacy exact analyst replacement now rejects targets with randomization responsibilities
+  or recorded disclosure rather than silently stripping permissions. Narrow blinded
+  analysts cannot receive randomization outcomes in v48; later integration is deferred.
+- One activated workflow per Study; fixed capacities; 1–1000 units per event; uncommitted
+  draft held in UI in 03. No amendments, capacity extensions or full participant registry.
+- Capability removal/regrant does not restore old disclosure grants; use a new grant.
+- Existing UI, previous migrations, engine, dependencies, OpenPayables unchanged.
+- See docs/randomization-v48.md for RPC contract, limits, concealment boundary and tests.
+
+VALIDATION (CANDIDATE, NOT YET USER-ACCEPTED)
+- 12/12 standalone activation smoke checks passed using real engine and mocked clients;
+  seven TypeScript files transpiled without syntax diagnostics. This is not native
+  Vitest or full TypeScript typechecking. PostgreSQL was unavailable; no SQL execution,
+  Supabase changes or live integration testing performed in assistant environment.
+- Native activation tests + tsc + ESLint, DEV migration list/dry-run, application of
+  only migration 20261202180000, db lint and four live randomization test scenarios pending.
+- Launcher scripts/run-development-randomization-test.ps1 uses existing ignored DEV
+  .env.local server secret only for activation and prompts for the two existing DEV
+  accounts. Synthetic Studies archived; no real data, no Production changes.
+
+NEXT
+- Apply candidate ZIP after exact accepted source and DEV guards; run local checks.
+- Verify and apply only the 30th migration to DEV; execute the live integration suite.
+- Resolve any acceptance defects before Implementation 03, the Study UI integration.
+  Preserve Scope Discipline and avoid unnecessary browser acceptance rounds.
+
+-------------------------------------------------------------------------------
+
+# December 2, 2026 - v48 IMPLEMENTATION 01 CANDIDATE (RANDOMIZATION ENGINE)
+
+BASELINE
+- Authoritative source archive: 68e5b9035b60d70134fc5f3c238e51aee3645ee7.
+- Production remains deployed at 8978e8a; do not modify without explicit authorization.
+- Development Supabase kfrfemqoalzxwzecyjjf; Production nafujgfnylnvmmhpbpot.
+- No migrations or dependencies changed; both databases last confirmed at 29 migrations.
+
+SCOPE DISCIPLINE (ENDURING REQUIREMENT)
+- Preserve existing UI elements, layouts, styling and interactions unless necessary for
+  the current task or explicitly requested. Reuse existing components and conventions.
+- Keep changes to established functionality surgical; avoid unrelated differences that
+  complicate development and validation.
+
+IMPLEMENTATION 01
+- Versioned, independently testable statistical engine in src/lib/randomization/.
+- Fixed-count complete, independent weighted, fixed/variable permuted-block and
+  merged-block randomization; independent prespecified strata and capacities.
+- Runtime plan validation, finite resource limits and Node cryptographic generation.
+- MBR independently implements the paper's procedure; no GPL source copied.
+- No UI, permissions, database, dependencies, OpenPayables or deployment modifications.
+- See docs/randomization-v48.md for design contract and reference validation.
+
+REVISED APPROVED WORKFLOW DIRECTION
+- Separate assignment, authorization and revelation; support individual and batch events.
+- One immutable allocation per unit; multiple recipient-specific disclosures possible.
+- Assignment certificates without outcomes; revelation certificates scoped to disclosure
+  events. Distinguish timestamps; no claims of actual human receipt or external notice.
+- Use prespecified capacity as MVP default; defer extensions. Restricted disclosure
+  by recipient; audit/review capability does not implicitly expose outcomes.
+- Keep Study as durable container; no generic workflow redesign.
+
+VALIDATION (CANDIDATE, NOT USER-ACCEPTED)
+- 46/46 tests passed in standalone Node 22.16.0 node:test harness using the exact test
+  bodies with only the Vitest import temporarily replaced outside the delivered repo.
+- New engine and test bodies compiled with global TypeScript 5.8.3 strict settings.
+- Published worked example, exact n=4 enumeration, deterministic statistical comparison
+  and mathematical invariants passed. Apparent typo in article n=4 support documented.
+- R reference package inspected, not executed. Project Vitest, full TypeScript, ESLint,
+  Next.js build and live database integration not run in this environment.
+- Await user validation on repository's Node 24 and installed project dependencies.
+
+NEXT
+- Apply Implementation 01 to guarded development baseline; run targeted tests, full
+  TypeScript check and lint. Review changes and commit only after acceptance.
+- Implementation 02: private sequence persistence, atomic assignment, per-recipient
+  authorization/revelation, certificates, audit, capability safeguards, live Dev tests.
+- Implementation 03: Study UI integration with focused browser usability acceptance.
+- Production changes only upon explicit authorization.
+
+------------------------------------------------------------
+
 # December 1, 2026 - v47 PRODUCTION RELEASE CLOSED
 
 RELEASE
