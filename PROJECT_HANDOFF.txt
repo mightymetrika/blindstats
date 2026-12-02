@@ -1,3 +1,49 @@
+# December 1, 2026 - v47 PRODUCTION RELEASE CLOSED
+
+RELEASE
+- Production URL: https://blindstats.com
+- Accepted application source: 98fb72d
+- Deployed commit: 8978e8ad29767b8ac89691b82b3d89ebe0edab8a
+- Deployment: blindstats-3z8sgf0ij-blindstats.vercel.app
+- Vercel inspection ID: 6svBFSitZFqB6HTVgbGSE53bqYgZ
+- Production release explicitly authorized.
+- Production deployment and domain alias confirmed.
+
+DATABASE
+- Production project: nafujgfnylnvmmhpbpot
+- Development project: kfrfemqoalzxwzecyjjf
+- Four v47 Production migrations applied successfully.
+- Production and Development: 29 migrations each.
+- Production database lint: no schema errors.
+
+PRODUCTION SMOKE CHECKS
+- Login endpoint: HTTP 200.
+- Unauthorized research download: HTTP 401.
+- Unauthorized secret download: HTTP 401.
+- Development-only workspace: HTTP 404.
+- Authenticated login and existing Studies page confirmed.
+
+VALIDATION QUALIFICATIONS
+- Development acceptance qualifications remain documented below.
+- Production smoke checks did not repeat authenticated file delivery
+  or the full research workflow.
+- Production backup availability was not independently verified.
+- Deployment does not establish regulatory compliance.
+
+CLOSEOUT
+- Development and main synchronized.
+- Development Supabase link restored.
+- OpenPayables unchanged.
+- No outstanding release-blocking defects identified.
+- v47 milestone CLOSED.
+
+NEXT
+- Resume future development from the clean development branch.
+- Do not reopen v47 without a material defect.
+- Retain the established UI and testing principles.
+
+------------------------------------------------------------
+
 # December 1, 2026 - v47 DEVELOPMENT ACCEPTANCE CLOSED
 
 RELEASE STATUS
