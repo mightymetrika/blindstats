@@ -1,3 +1,154 @@
+# December 2, 2026 - v48 PRODUCTION RELEASE ACCEPTED; DOCUMENTATION CLOSEOUT
+
+CURRENT CHECKPOINT (supersedes all historical candidate/next-step sections below)
+- BlindStats v48 is live at https://blindstats.com. Production release explicitly
+  authorized by user on December 2, 2026. All planned v48 implementation and
+  release acceptance work is complete; no outstanding release-blocking defect
+  identified. Only documentation commit and Git synchronization remain pending
+  at the time this section was prepared.
+- Accepted/deployed application source: d51c6ce (status badge refinement).
+  Local development and origin/development verified synchronized at d51c6ce,
+  working tree clean before documentation closeout. main/origin/main last
+  verified at 68e5b9035b60d70134fc5f3c238e51aee3645ee7 before release.
+  Earlier v48 implementation source: 6d54f71. Do not confuse a later docs-only
+  HEAD with the deployed application source. No additional Vercel deployment
+  is required for this documentation-only closeout.
+- Production deployment URL:
+  https://blindstats-amr3j6r0m-blindstats.vercel.app
+  Inspect: https://vercel.com/blindstats/blindstats/6QF4fTvKZK2kttQEjd5D3bvKr8aF
+  User terminal: V48 PRODUCTION DEPLOYMENT PASSED; Ready and alias
+  https://blindstats.com confirmed. Vercel CLI 65.14.0, Next.js 16.4.6.
+- Final protected Preview (source d51c6ce):
+  https://blindstats-ey3ha8lyo-blindstats.vercel.app
+  Inspect: https://vercel.com/blindstats/blindstats/4QurRAahn6TJ1thtUnzirrknyoiV
+  Vercel Authentication enabled; final status badge visually accepted.
+
+DATABASE / ENVIRONMENTS
+- Development: kfrfemqoalzxwzecyjjf; Production: nafujgfnylnvmmhpbpot.
+- Both databases now have 32 synchronized migrations. Production preflight
+  identified exactly the three expected forward migrations, all applied:
+    20261202180000_create_randomization_workflows.sql
+    20261202183000_randomization_member_directory.sql
+    20261202223000_randomization_activation_status.sql
+- Production and Development database lint: no schema errors. Historical
+  migrations remain immutable; future fixes must be additive migrations.
+- Local Supabase link restored to Development and verified by user.
+- Production Vercel environment listing confirmed presence of the existing
+  NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, and
+  SUPABASE_SERVICE_ROLE_KEY. No new environment variables required. Actual
+  secret values and hosted URL were not independently inspected; successful
+  authenticated Production activation exercises the deployed credential path.
+- Production backup/recovery arrangements were not independently verified.
+
+FINAL AUTOMATED ACCEPTANCE (CUMULATIVE, NOT ONE FINAL-COMMIT TEST RUN)
+- Native application regression: 373/373 across 52 files at Implementation 03;
+  79 of these are new randomization tests (46 engine, 12 activation route,
+  11 workspace helper, 10 component tests). Final badge refinement added six
+  targeted Study-page tests, all passed. Cumulative application: 379/379.
+- Live Development randomization suite: final 6/6 passed (activation,
+  concealment, concurrency and rollback, recipient grants/revelation, analyst
+  role boundary, member directory, status-only RPC across six scenarios).
+- Existing live Development regression: 13/13 passed before final badge change.
+  Cumulative distinct live scenarios: 19/19.
+- Storage cleanup: 7/7 passed before final badge change.
+- Total cumulative distinct automated tests: 405/405. Full TypeScript, ESLint,
+  Next.js build, staged whitespace validation passed; final targeted page tests,
+  full tsc/lint/build and six live randomization scenarios passed after the
+  badge refinement. No full regression rerun after that isolated change.
+- Benign CRLF and Vercel npm warnings; no related changes needed.
+- Published MBR worked example, exact enumeration and seeded simulations
+  validated. GPL reference R package inspected, not executed or copied.
+
+BROWSER AND PRODUCTION SMOKE ACCEPTANCE
+- Protected Preview: one focused two-account synthetic randomization workflow.
+  Six units assigned; three authorized, then revealed to account B. Certificates
+  internally consistent: study/workflow/plan/engine/schema/method/commitment,
+  original event links, separate timestamps and authorized subset. No allocation
+  outcomes in assignment certificate. Does not independently verify commitment
+  preimage or prove human reading. Printable rendering not separately confirmed.
+- Final badge screenshot confirms Blinding Not started and Random assignment
+  Active with consistent UI styling. Keep authorization controls above history;
+  Use batch for disclosure already populates and scrolls to the form. No other
+  changes requested or necessary.
+- Production HTTP checks: /login 200; unauthenticated POST to randomization
+  activation, research-transfer download and secret-transfer download each 401;
+  /development/research-package 404. All five passed.
+- User performed authenticated synthetic Production smoke test: v48 Production
+  Smoke Test, MBR plan activated, TEST-001 assigned, outcome-free JSON assignment
+  certificate downloaded and inspected, Active status badge shown.
+  Certificate event: 18dd040f-01fb-453a-aef3-bd5a342592a3;
+  Study: 6a6b7811-b0c8-4de9-ab72-542ba161cc62;
+  assignment timestamp: 2026-12-02T23:10:14.693196+00:00.
+  Synthetic Study remains active: archiving is implemented at database level
+  but no Archive Study UI control exists. Do not delete or mutate audit history;
+  lifecycle UI is deferred. No real participant data in the smoke fixture.
+- Production smoke did not repeat the two-account revelation flow or full
+  authenticated existing file-delivery/blinding workflows. Existing Study access
+  was not separately documented in the returned smoke evidence. No new defects
+  were reported. No further browser tests required for this release.
+
+DELIVERED CAPABILITIES / SCIENTIFIC AND SECURITY BOUNDARIES
+- Study remains durable container; random assignment independent of analyst
+  blinding and research file delivery. One activated randomization plan per
+  Study in current implementation. No generic workflow framework.
+- Four method families: fixed-count complete, independent weighted,
+  fixed/variable permuted-block, merged-block. Multiple arms, integer ratios,
+  prespecified stratum capacities, no extension after activation. Operational
+  batches do not restart statistical sequences. MBR(2) 1:1 prefix imbalance
+  <= 2 within each stratum; no promise of exact final balance. Unequal ratio
+  and multi-arm designs do not inherit the two-person guarantee.
+- Independently implemented published method; versioned engine, server CSPRNG,
+  immutable activated plan, concealed sequences and salted SHA-256 commitment.
+  Concealment from ordinary research users, NOT privileged infrastructure
+  operators. Study file protection policy does not imply end-to-end encryption
+  of randomization records. Commitment is not a digital signature or regulatory
+  certification; predictable allocations remain possible under restricted designs.
+- Separate assignment, disclosure authorization and revelation, each individual
+  or batch. One immutable assignment per unit; concurrency-safe consumption,
+  idempotent retries, duplicate prevention and atomic rollback. Recipient-specific
+  grants, revocations and first revelation timestamps. Disclosure never consumes
+  another allocation. Assignment alone does not disclose outcomes.
+- Five capabilities: configure, assign, release, reveal, review. Outcome-free
+  review does not imply revelation. Managers explicitly grant capabilities;
+  existing analyst-blinding role boundary preserved, no silent removal of
+  randomization responsibilities. Restoring a capability does not restore
+  old disclosure grants. No retrospective erasure of revealed information.
+- Persisted versioned JSON certificates and human-readable print views; document
+  system-recorded events, not human reading, external notification or trial
+  conduct. No independent claim about WWC attrition start or regulatory compliance.
+- Status-only RPC exposes activation Boolean to eligible Study-card users,
+  including managers without randomization capabilities. No allocation outcomes,
+  plan details or event history exposed. Badge states Not started, Active,
+  Archived (activated archived Study), Status unavailable on lookup failure.
+- See docs/randomization-v48.md for implementation contract and methodological
+  detail. OpenPayables, existing blinding and file delivery otherwise unchanged.
+
+DEFERRED / NEXT SESSION
+- Do not reopen v48 without a material defect or explicit new scope.
+- Future candidates (not commitments): Study lifecycle UI (archive/restore/filter),
+  plan extensions/amendments, combined immediate revelation, scheduled releases,
+  analyst-lock integration, external notification tracking, attrition calculation,
+  richer participant management and data collection. No data collection in v48.
+- Move decisively toward a validated MVP; avoid speculative architecture,
+  excessive milestones or repetitive manual testing. Scope Discipline: preserve
+  existing UI, layout, styling and interactions unless required or requested;
+  reuse components and conventions. Technical discussion is not automatic UI copy.
+- Source authority: current repo ZIP/export plus accepted path-preserving patches.
+  Windows PowerShell 5.1; guarded commands, SHA-256 ZIP checksums, complete files,
+  no unrelated configuration overwrites. Separate Development and Production;
+  Production changes only with explicit authorization. Keep this handoff in repo.
+- Immediate closeout: commit/push this documentation-only update on development,
+  fast-forward main to development and push; verify HEAD/main/development and
+  both remote refs agree, working tree clean, return to development, confirm
+  Development Supabase link. No further migration, tests or Vercel deploy needed
+  for docs-only changes. New closeout commit hash cannot be recorded in advance;
+  use git log and git branch -vv to verify the actual synchronized checkpoint.
+- Next session: start from the clean synchronized development branch after user
+  confirms closeout. Use a fresh source snapshot and this handoff. Preserve
+  historical sections as history, not instructions to repeat accepted work.
+
+-------------------------------------------------------------------------------
+
 # December 2, 2026 - v48 PREVIEW ACCEPTED; STATUS BADGE REFINEMENT CANDIDATE
 
 CURRENT USER-CONFIRMED CHECKPOINT (supersedes older candidate sections below)
