@@ -1,3 +1,103 @@
+# December 3, 2026 - v49 IMPLEMENTATION 02 SANDBOX BILLING ACCEPTANCE
+
+CURRENT CHECKPOINT (supersedes historical candidate instructions below)
+- User-confirmed Development billing lifecycle passed on Dec 3, 2026, against
+  baseline 39ef768 plus Implementation 02 and Fix1. Final regression and Git
+  commit/push are pending at preparation of this documentation-only patch.
+- Initial full application regression: 393/393 across 56 files before Fix1;
+  post-Fix1 targeted billing tests: 12/12; TypeScript, ESLint and Next build
+  passed. Stripe SDK 23.2.0 installed. Existing ESLint transitive cross-spawn
+  upgraded 7.0.6 -> 7.1.2; full and production npm audits reported zero findings.
+  Re-run full application checks after dependency update before commit.
+- Development kfrfemqoalzxwzecyjjf: 34/34 migrations synchronized, schema lint
+  no errors, billing rollback SQL command exited successfully (no separate
+  internal notice shown). Production nafujgfnylnvmmhpbpot remains untouched.
+- Dedicated BlindStats sandbox acct_1UiRw5DhKReV3uLf, product
+  prod_Vk8Kx7B8oxPSba, price price_1Uie47DhKReV3uLfecRdYRjP, USD 10/month.
+  Guard actual credential owner and mode via /v1/account and /v1/balance;
+  never rely on CLI banner/default profile. No persistent global credential
+  changes. OpenPayables and existing Mightymetrika LIVE Connect unchanged.
+- Actual Stripe Managed Payments Checkout completed with synthetic card and
+  paid USD 10 invoice. Stripe active subscription and database Pro entitlement
+  through 2027-01-03 19:28:01 UTC matched. Checkout billing email differed from
+  the authenticated research account; correct user upgraded. Initial attempts
+  with disposable email failed at hosted Checkout; changing to an example.com
+  address succeeded, but root cause was not established.
+- Actual CLI-forwarded invoice.paid returned HTTP 200; two simultaneous events
+  returned 503. Locally signed replay of authentic retrieved Stripe events
+  recovered both; duplicate replays returned HTTP 200. Three unique ledger
+  rows, original processing timestamp unchanged, Pro expiry unchanged,
+  no outstanding lease or review flag. Cause of the original 503s not proven.
+- Authenticated duplicate Checkout returned HTTP 409; Stripe catalog query
+  confirmed one Checkout session and one subscription for this test customer.
+  Scheduled cancellation via sandbox operator API and local event replay
+  retained Pro until paid-period end. Immediate termination and replay of
+  customer.subscription.deleted returned HTTP 200 and restored Free (both
+  stored/effective plan), canceled billing status, null entitlement, cancellation
+  date and lease; review flag false. Synthetic subscription no longer active.
+  Earlier CLI DELETE confirmation prompt and unsupported Supabase --sql flag
+  were test-script errors, corrected without application changes.
+- Local CLI signing secret inadvertently disclosed during testing; replaced in
+  .env.local with fresh random local-replay-only secret; server bound to loopback.
+  Old CLI signing secret is NOT revoked by this replacement and must not be
+  reused. Do not restart old listener against new config. Synthetic browser
+  auth cookies also included in output; sign out/revoke test session as needed.
+  Never include secrets or cookies in logs, source exports or commits.
+- Release qualifications: cancellation/recovery replays used real Stripe event
+  payloads with local signatures, not direct Stripe delivery. Hosted endpoint
+  delivery and retry configuration must be verified with a distinct endpoint
+  signing secret in Preview. Real Link self-service cannot be verified in this
+  sandbox; check with separately authorized live acceptance. Renewal grace and
+  other risk transitions have fixture coverage, not actual sandbox renewals.
+  LIVE billing remains fail-closed until dedicated account verified/allowlisted.
+- Next: finish full regression checks, commit/push only development, confirm
+  clean local/remote refs, export tracked source if needed. Implementation 03:
+  membership/usage UI, upgrade/manage Link entry, return feedback, archive/restore
+  controls, preserve existing research UI and OpenPayables. One targeted Preview
+  acceptance and explicit authorization before Production. See docs/billing-v49.md.
+
+# December 3, 2026 - v49 IMPLEMENTATION 02 BILLING CANDIDATE (NOT ACCEPTED)
+
+CURRENT CHECKPOINT (supersedes historical next steps below)
+- Implementation 01 and Fix1 accepted, committed and pushed at 39ef768.
+  382/382 application tests; TypeScript, ESLint and Next build passed;
+  33/33 Development migrations and database lint passed. SQL regression
+  command exited successfully (CLI did not show the internal rollback notice).
+  Live membership tests 2/2 passed using separate synthetic accounts, including
+  actual Storage access, atomic quota enforcement and concurrent requests.
+  Development kfrfemqoalzxwzecyjjf linked. Production nafujgfnylnvmmhpbpot
+  remains v48 source d51c6ce; no Production changes authorized.
+- User created dedicated BlindStats Stripe account under Mightymetrika LLC,
+  selected Managed Payments (merchant of record) to reduce indirect-tax and
+  transaction administration overhead, flat-rate subscription and hosted
+  Checkout. OpenPayables remains independent and unchanged. Sandbox account
+  acct_1UiRw5DhKReV3uLf; CLI 1.55.14 with blindstats-dev authorization;
+  verified mode test and own API identity. Product prod_Vk8Kx7B8oxPSba,
+  price price_1Uie47DhKReV3uLfecRdYRjP: USD 10/month tax-exclusive SaaS
+  business use txcd_10103001. User created restricted test application key
+  with 11 explicit permissions (9 read, 2 write), verified account/mode/
+  product/price and stored securely in ignored .env.local. Never share key.
+- 02 candidate: one new migration 20261203180000_create_stripe_billing.sql,
+  private customer, subscription-state and event records; fenced leases and
+  service-only mutation RPCs; authenticated Checkout endpoint and verified
+  webhook endpoint, state projection, bounded seven-day renewal grace and
+  risk review flag. Membership expiry updates use existing account lock.
+  No new research access or UI changes. Stripe SDK 23.2.0 / API
+  2026-11-18.endive must be installed by user locally; network access to npm
+  unavailable in authoring environment, so lockfile generation is local.
+- Managed Payments uses Link for subscription management; Stripe documents
+  that sandbox purchases do not appear in Link, so real Link self-service
+  verification requires separate authorized release acceptance. No separate
+  conventional Customer Portal configured. Do not imply eligibility or legal
+  protection beyond documented coverage. See docs/billing-v49.md.
+- Next: apply 02 ZIP against 39ef768, install pinned SDK, local tests/tsc/lint/
+  build, linked Development migration dry run. Then Development push of only
+  new migration (34 total), lint, rollback SQL, webhook configuration and
+  actual sandbox Checkout/lifecycle tests. No browser UI redesign; 03 adds
+  membership UI, management link and archive/restore controls. Production
+  release requires explicit approval and remains deferred. No external writes
+  were performed by author; syntax checks and pure state checks only.
+
 # December 2, 2026 - v49 IMPLEMENTATION 01 CANDIDATE (NOT YET ACCEPTED)
 
 CURRENT WORKING CHECKPOINT (supersedes prior next-step instructions)
@@ -3676,3 +3776,23 @@ END OF HANDOFF
 --------------
 2026-11-16 (US Pacific): Production and DEV feedback live validation passed.
 Production code 4916340; docs-only v37 prepared for checkpoint push.
+
+Concurrent Stripe development safeguard (Implementation 02 Fix1):
+- BlindStats Development: acct_1UiRw5DhKReV3uLf (TEST).
+- OpenPayables Development: acct_1Ucqb8PGvHvd36JR (TEST).
+- Mightymetrika existing Connect: acct_1R72guAS9QZRyQE2 (LIVE).
+- User reported a misleading shared Stripe CLI context banner during
+  OpenPayables acceptance. Do not trust the banner or default CLI profile.
+  Use project-specific credentials, reject unexpected environment overrides,
+  verify the actual credential owner via GET /v1/account and mode via
+  GET /v1/balance before billing work; never change persistent global credentials.
+  Keep listener credentials and signing secrets isolated.
+- SDK 23.2.0 requires accounts.retrieve(null) for the credential owner's
+  account. Do not substitute an expected account ID in this lookup.
+- LIVE billing is fail-closed until a dedicated BlindStats LIVE account ID is
+  explicitly verified and allowlisted in an authorized release patch.
+- User-confirmed Implementation 02 initial results: SDK installed; 393/393
+  app tests passed; tsc failed on missing fixture NODE_ENV and account retrieval
+  argument. Fix1 addresses both and adds account-isolation coverage. Full
+  validation and migration remain pending. npm reported one critical audit
+  finding; identify and assess before release, no blind npm audit fix.

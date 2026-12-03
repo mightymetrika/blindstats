@@ -1,8 +1,10 @@
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
+  // Stripe authenticates with a signature, not a Supabase browser session.
+  if (request.nextUrl.pathname === "/api/billing/webhook") return NextResponse.next();
   return await updateSession(request);
 }
 
