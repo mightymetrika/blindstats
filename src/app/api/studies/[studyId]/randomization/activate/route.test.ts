@@ -70,6 +70,29 @@ describe("server-controlled randomization activation", () => {
     });
     expect(rpc.mock.calls[0][1].p_sequences[0].armIds).toHaveLength(6);
   });
+  it("checks total sponsored plan capacity before sequence generation or privileged calls", async () => {
+    const rpc = auth();
+    rpc.mockResolvedValueOnce({ data: true, error: null }).mockResolvedValueOnce({ data: false, error: null });
+    const result = await POST(request(), ctx);
+    expect(result.status).toBe(409);
+    expect(await result.text()).toContain("Study sponsor membership");
+    expect(rpc).toHaveBeenCalledWith("check_randomization_capacity_v1", { p_study_id: studyId, p_workflow_id: workflowId, p_plan: plan });
+    expect(admin).not.toHaveBeenCalled();
+  });
+  it("fails closed when the allowance cannot be checked", async () => {
+    const rpc = auth();
+    rpc.mockResolvedValueOnce({ data: true, error: null }).mockResolvedValueOnce({ data: null, error: { message: "private detail" } });
+    const result = await POST(request(), ctx);
+    expect(result.status).toBe(503);
+    expect(await result.text()).not.toContain("private detail");
+    expect(admin).not.toHaveBeenCalled();
+  });
+  it("handles a quota change between preflight and activation", async () => {
+    auth(); activate(null, { code: "BS001", message: "private detail" });
+    const result = await POST(request(), ctx);
+    expect(result.status).toBe(409);
+    expect(await result.text()).toContain("Study sponsor membership");
+  });
   it("does not return raw database errors", async () => {
     auth(); activate(null, { code: "23505", message: "private sequence" });
     const result = await POST(request(), ctx);

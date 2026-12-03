@@ -1,3 +1,55 @@
+# December 2, 2026 - v49 IMPLEMENTATION 01 CANDIDATE (NOT YET ACCEPTED)
+
+CURRENT WORKING CHECKPOINT (supersedes prior next-step instructions)
+- User-confirmed final v48 repo baseline: 952bdea2361177866b9b9d88429cfd9020af3c4a;
+  all four local/remote branch refs synchronized, clean working tree on development.
+  Production application source remains d51c6ce; 32 migrations in both environments.
+  Development kfrfemqoalzxwzecyjjf is linked; Production nafujgfnylnvmmhpbpot
+  must not be modified without explicit authorization.
+- v49 objective: working individual-account membership and Stripe Billing MVP;
+  separate BlindStats Stripe account under Mightymetrika LLC, isolated sandbox/LIVE.
+  Existing Mightymetrika Stripe Connect/OpenPayables pilot remains unchanged.
+  No automatic contributor compensation funding, organizations, seats, metered
+  billing, data collection or AI in this release.
+- Agreed commercial principles: Free and paid users should almost always have the
+  same core scientific workflows; paid plans principally add resource capacity.
+  Add tiers only as actual needs arise. Preserve a basic Free path where practical,
+  even if future services must omit persistent hosting or AI/API use. Central plan
+  definitions support adding tiers without scattered conditional logic.
+- Agreed initial allowances: Free/Pro 3/20 active sponsored Studies, 100 MiB/1 GiB
+  pooled research file storage, 1,000/10,000 units per new randomization plan.
+  Pro $10 monthly proposed/accepted; configure price in Stripe slice, not 01.
+  Failed renewal: non-extending seven-day grace; scheduled cancellation retains
+  paid entitlements through paid period. No automatic research data deletion or
+  archival. Existing permissions, essential research access and certificates persist.
+- Implementation 01 candidate includes one additive migration
+  20261203000000_create_membership_entitlements.sql: private plan/account/sponsorship
+  records and backfill, account-row serialized quota gates for direct Study creation
+  and restoration, all legacy/current research-file initiation paths, and new
+  randomization activation; exact retry and previously reserved transfers preserved.
+  Existing secret delivery is exempt. Storage reservations conservatively hold 4 MiB
+  per pending transfer until verified completion; archive does not release file
+  storage. Extra Storage INSERT policy locks transfer row against abandonment.
+  No plan restriction on existing scientific workflow operations. Paid assignment
+  not exposed; next slice writes verified billing-derived expiry to account row.
+- Versioned own membership RPC and authorized randomization preflight implemented;
+  private schema has no application role grants. Randomization route validates and
+  checks capacity before sequence generation; definitive enforcement in DB. Existing
+  UI and OpenPayables untouched. Archive/restore UI and membership UI in slice 03.
+- Added rollback-only SQL fixtures and live Development integration tests with
+  guarded PowerShell launcher. See docs/membership-v49.md for contract/validation.
+  TypeScript syntax transpilation only in authoring container; SQL and all native/
+  hosted suites pending user execution. No external accounts accessed, no hosted
+  writes, no migration applied, no deployment. Keep candidate uncommitted until
+  validated; do not advance to Stripe integration until 01 acceptance.
+- Next: apply ZIP against exact baseline, local test/tsc/lint/build, linked DEV
+  migration dry-run then apply one migration (33 total), DEV db lint, rollback SQL
+  fixtures and live membership suite. Return terminal results. If old synthetic
+  accounts lack capacity use suitable synthetic accounts; never remove real data.
+  Then configure dedicated Stripe account/sandbox and implement Checkout, Portal,
+  verified idempotent webhooks and billing reconciliation (02); UI (03); one
+  targeted Preview browser acceptance and explicit-authorized Production release.
+
 # December 2, 2026 - v48 PRODUCTION RELEASE ACCEPTED; DOCUMENTATION CLOSEOUT
 
 CURRENT CHECKPOINT (supersedes all historical candidate/next-step sections below)

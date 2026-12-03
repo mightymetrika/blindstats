@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
+import { validateRandomizationPlan } from "@/lib/randomization/plan";
 import { generateSecureRandomization } from "@/lib/randomization/server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
@@ -46,19 +47,32 @@ export async function POST(request: Request, { params }: { params: Promise<{ stu
   } catch {
     return response({ error: "Invalid activation request." }, 400);
   }
-  let generated: ReturnType<typeof generateSecureRandomization>;
+  let plan: ReturnType<typeof validateRandomizationPlan>;
   try {
-    generated = generateSecureRandomization(body.plan);
+    plan = validateRandomizationPlan(body.plan);
   } catch {
     return response({ error: "Invalid randomization plan." }, 400);
   }
+  const quotaError = "The Study sponsor membership does not cover this randomization plan capacity.";
+  const sponsorshipError = "This Study has no sponsoring account. Contact support before adding resources.";
   try {
+    const { data: withinLimit, error: quotaCheckError } = await user.rpc("check_randomization_capacity_v1", {
+      p_study_id: studyId, p_workflow_id: body.workflowId,
+      p_plan: plan,
+    });
+    if (quotaCheckError?.code === "42501") return response({ error: "Randomization activation not authorized." }, 403);
+    if (quotaCheckError?.code === "BS002") return response({ error: sponsorshipError }, 409);
+    if (quotaCheckError || typeof withinLimit !== "boolean") return response({ error: "Unable to check the Study resource allowance. Try again." }, 503);
+    if (!withinLimit) return response({ error: quotaError }, 409);
+    const generated = generateSecureRandomization(plan);
     const { url } = getSupabaseConfig();
     const admin = createAdminClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data, error } = await admin.rpc("activate_randomization_v1", {
       p_study_id: studyId, p_actor_id: actor, p_workflow_id: body.workflowId,
       p_plan: generated.plan, p_sequences: generated.sequences, p_salt: randomBytes(32).toString("hex"),
     });
+    if (error?.code === "BS001") return response({ error: quotaError }, 409);
+    if (error?.code === "BS002") return response({ error: sponsorshipError }, 409);
     if (error?.code === "42501") return response({ error: "Randomization activation not authorized." }, 403);
     if (error || !data || typeof data !== "object" || data.workflowId !== body.workflowId.toLowerCase() ||
         data.planVersion !== 1 || typeof data.activatedAt !== "string" || typeof data.commitment !== "string" || !HASH.test(data.commitment)) {
