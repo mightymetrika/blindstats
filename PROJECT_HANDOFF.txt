@@ -1,3 +1,58 @@
+# December 3, 2026 - v49 IMPLEMENTATION 03 ACCEPTANCE / RELEASE PREPARATION
+
+CURRENT CHECKPOINT (supersedes all earlier candidate and next-step instructions)
+- Implementation 01 and 02 are accepted and committed. Development HEAD and
+  origin/development last confirmed at 3a7504be27b945f2ae085c29cbf79b8d5533ba54;
+  main/origin/main remain 952bdea (v48 closeout). Implementation 03 + Fix1 are
+  applied locally and accepted; documentation closeout and Development commit
+  are pending. No Production or OpenPayables changes authorized.
+- User-confirmed final local validation: targeted Study creation retry test 1/1,
+  full suite 422/422 in 63 files, tsc, ESLint, Next build, git diff --check,
+  Development migration list 34/34 synchronized. Fix1 preserves file-protection
+  selection and the Study draft after a rejected creation. No new dependencies,
+  migrations or billing server changes. Local browser acceptance passed: Free,
+  canceled billing status, correct plan comparison/upgrade affordance, active
+  sponsored Study usage 0 -> 1 -> 0 after restore/archive, stored bytes retained.
+  The new upgrade button was not used to complete another Checkout locally;
+  actual hosted Checkout is reserved for the Preview acceptance. No repeated
+  scientific workflow browser acceptance is planned absent relevant changes.
+- User explicitly confirmed retaining current membership settings for release:
+  Free $0, 3 active sponsored Studies, 100 MiB pooled research-file storage,
+  1,000 units/new randomization plan; Pro $10 USD/month plus applicable tax,
+  20 active sponsored Studies, 1 GiB pooled research-file storage, 10,000 units.
+  No lifetime Study cap, participation cap, organization tier or mandatory ID
+  verification in v49. Same core research workflows on both plans. Archive
+  releases a Study slot but not file quota. Downgrades preserve existing research
+  records and authorized access subject to existing lifecycle rules.
+- Business direction: maintain meaningful Free access, let higher resource
+  usage and future services support costs, consider institutional membership
+  and sponsorship if demand warrants. Revisit allowances/pricing with actual
+  usage, bandwidth, spend and conversions, especially before data collection
+  and AI. Storage-only cost estimates are NOT total operating costs. Current
+  quota excludes bandwidth, general DB records and unblinding-secret storage.
+  Accounts are not verified unique natural persons; no claim of human identity
+  separation. MFA and anti-abuse improvements are future scoped work unless
+  the pre-release configuration review reveals a concrete blocker.
+- Next: commit/push Implementation 03 to development only, then read-only
+  hosted preflight and bounded configuration review (Supabase hosted email
+  confirmation, anonymous sign-in and auth rate limits; Vercel/Supabase spend
+  monitoring and notifications; existing protection, redirects and backups).
+  Do not assume local supabase/config.toml reflects hosted settings. Prefer
+  alerts and targeted abuse controls over interruption of legitimate research.
+  Do not add speculative features, ID checks, lifetime quotas or new tiers.
+- Preview: use verified Development Supabase, dedicated BlindStats TEST account
+  acct_1UiRw5DhKReV3uLf, verified sandbox price, restricted credentials and
+  a fresh real endpoint signing secret (never the CLI/local replay secret).
+  Use a trusted stable Preview origin, retain deployment protection, restrict
+  any required webhook bypass to the intended mechanism, and verify actual
+  hosted Stripe delivery/retry/reconciliation with a synthetic Checkout.
+  No real payments until separate explicit authorization. Actual LIVE Link
+  self-service is not proven by sandbox; dedicated LIVE account verification,
+  approved live allowlist/configuration, billing/retention/support obligations,
+  Production migration/deploy authorization and live acceptance remain gates.
+  See docs/billing-v49.md and docs/membership-v49.md. No Production promotion
+  as part of Implementation 03 closeout.
+
 # December 3, 2026 - v49 IMPLEMENTATION 02 SANDBOX BILLING ACCEPTANCE
 
 CURRENT CHECKPOINT (supersedes historical candidate instructions below)
@@ -3796,3 +3851,45 @@ Concurrent Stripe development safeguard (Implementation 02 Fix1):
   argument. Fix1 addresses both and adds account-isolation coverage. Full
   validation and migration remain pending. npm reported one critical audit
   finding; identify and assess before release, no blind npm audit fix.
+
+## v49 Implementation 03 — membership interface candidate (2026-12-03)
+
+Authoritative source: git archive commit 3a7504be27b945f2ae085c29cbf79b8d5533ba54.
+Implementation 02 accepted at that commit: 394/394 tests, 56 files; tsc,
+ESLint, Next build, full/production npm audits (zero findings), 34 Development
+migrations, full sandbox payment/upgrade/duplicate-event/cancellation lifecycle.
+Development and origin/development synchronized; main/origin/main remain
+952bdea (v48 closeout). This patch has no migration, dependency or Stripe
+server implementation changes. OpenPayables is unchanged.
+
+Implementation 03 adds /membership via Studies header. Self-scoped membership
+and billing RPCs provide effective plan, usage, limits, payment/grace/cancel
+status. No redirect parameter grants access. Checkout uses the existing guarded
+POST endpoint, no submitted price/customer/return URL, validates hosted origin
+and prevents repeated clicks. Unavailable/malformed RPCs fail closed without
+inventing a Free plan or allowing purchases. Link self-service uses
+https://app.link.com/ with the Checkout email; sandbox purchases do not appear
+there. No conventional Stripe Customer Portal. Current limits come from the
+RPC; fixed v49 comparison copy mirrors the two configured plan rows.
+
+Study detail adds explicit confirmation for archive/restore only for study.manage
+holders. Server action verifies claims and capability then uses session RLS,
+expected old lifecycle, and the existing authoritative sponsor-quota trigger.
+No research data/capabilities are changed; archive releases active Study slot,
+not hosted bytes, and may prevent active-only workflow operations. Restore may
+fail at sponsor limit. Creation quota errors retain draft fields and file
+protection; legacy and multi-file initiation show sponsor-aware storage guidance.
+No changes to scientific methods or randomization capacity enforcement.
+
+Validation: focused unit/component/action tests added. Authoring environment
+has no installed application dependencies; syntax transpilation and pure
+presentation checks only. Run full npm test, tsc, lint, build and migration list
+against Development. No DB push needed. Then one targeted browser pass on
+synthetic account: current Free usage, over-limit error, archive/restore and
+usage refresh, Pro upgrade button and Checkout redirect, membership return
+status; check Link navigation (sandbox cannot verify subscription management).
+Use protected Preview with actual Stripe endpoint and separate signing secret
+for hosted delivery/retry acceptance. Do not reuse local replay-only secret.
+LIVE billing remains fail-closed pending dedicated account verification,
+explicit release authorization and outstanding release qualifications. Do not
+repeat the already accepted sandbox lifecycle unless behavior changes.

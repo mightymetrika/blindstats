@@ -1,16 +1,38 @@
-# v49 membership — Implementation 01 contract
+# v49 membership — accepted Development implementation
 
-This slice is a Development candidate, not a billing release. No Stripe dependency,
-account configuration, subscription checkout, portal, or webhook is present yet.
-The next slice reconciles verified Stripe state into the private membership row.
+Implementation 01 and 02 are committed on Development at `3a7504b`.
+Implementation 03 + Fix1 passed 422/422 application tests (63 files), TypeScript,
+ESLint, Next build and 34/34 synchronized Development migrations. The user
+accepted the local interface, archive/restore usage refresh (0 -> 1 -> 0), and
+current Free/Pro settings. Commit and hosted release acceptance remain pending.
+The original foundation contract and validation sequence below are historical
+implementation records, not instructions to reapply migrations or rerun tests.
+
+## Release pricing decision (December 3, 2026)
+
+Retain the current allowances: Free $0 / 3 active sponsored Studies / 100 MiB /
+1,000 units per new randomization plan; Pro $10 USD/month plus applicable tax /
+20 active sponsored Studies / 1 GiB / 10,000 units. No lifetime Study or
+participation limits. Do not require identity verification for commercial quota
+purposes in v49. Account identity is not verified human identity. MFA and
+anti-abuse controls are candidates for a later scoped security release.
+
+Measure actual resource consumption, egress, spend and conversion before
+changing allowances. Storage quota is not a global cost cap. Before release,
+review hosted authentication settings and infrastructure spending alerts; keep
+research continuity and existing authorization intact. Future hosted data
+collection and AI require separate unit economics and explicit resource limits.
+Institutional membership and sponsorship remain possible future options, not
+v49 features. No direct per-user external database connector is implemented;
+file-mediated research workflows can use externally held data.
 
 ## Plans and sponsorship
 
 - Free: 3 active sponsored Studies, 100 MiB pooled hosted research storage,
   1,000 units per newly activated randomization plan.
 - Pro: 20 active sponsored Studies, 1 GiB pooled hosted research storage,
-  10,000 units per newly activated randomization plan. Proposed $10/month is
-  not configured until Billing. All existing scientific methods remain available.
+  10,000 units per newly activated randomization plan. $10/month is configured
+  in the accepted sandbox billing integration. All existing scientific methods remain available.
 - Plans are data rows, not TypeScript tier switches. New tiers can be introduced
   by controlled configuration without rewriting quota checks. Add a specific
   resource metric when the underlying service is introduced, not beforehand.
@@ -99,3 +121,45 @@ No Stripe or hosted environment access was used to prepare this patch. TypeScrip
 syntax transpilation was run in the authoring container; full type checking,
 application tests, SQL execution, lint/build, and hosted integration are pending
 on the user's Development environment. No browser acceptance is needed yet.
+
+
+## Implementation 03 interface
+
+Open Membership from Studies. The current membership and resource usage are
+loaded from `get_my_membership_v1()`; payment state comes from
+`get_my_billing_v1()`. Both use the authenticated session, not a client-supplied
+account identifier. The usage bars cap visually at 100% but retain actual
+over-limit counts; pending storage reservations are included. The plan comparison
+reflects the two v49 plan rows and verified $10 monthly price, excluding tax.
+
+The upgrade button invokes the existing Checkout route; a returned URL is
+accepted only at the HTTPS Stripe Checkout origin. The return message on Studies
+is informational and does not grant membership. Nonterminal subscriptions,
+review flags or unavailable membership/billing configuration do not show a
+new purchase control. A subscriber manages billing in Link's Recurring section
+(https://app.link.com/) using the Checkout email. See
+https://support.link.com/questions/how-do-i-manage-a-subscription-through-link.
+Sandbox purchases do not appear in Link; live self-service is a release gate.
+
+Study detail exposes archive and restore with confirmation only to Study
+managers. Session RLS and the existing restore quota trigger remain authoritative.
+The action compares the expected prior lifecycle, and a missing updated row
+is not treated as success. Archiving is not deletion or storage reclamation;
+active-only operations may be unavailable until restored. Creation retains form
+fields after a quota error. Research file initiation errors identify the sponsor
+resource allowance. Existing randomization capacity guidance remains unchanged.
+
+No new migrations, dependencies, Stripe mutations or OpenPayables changes.
+Run full application regression and a single targeted synthetic browser pass;
+verify 34/34 Development migrations without a push. The new interface is not
+production acceptance.
+
+## Implementation 03 acceptance and remaining gates
+
+Fix1 preserves all draft values, including the immutable file protection policy,
+after a returned error; the retry test asserts the selected policy in both
+submissions. The final full regression and local browser usability acceptance
+passed. The upgrade button was observed but a new Checkout was deferred to the
+protected Preview hosted-webhook test. No new migration, dependency or research
+workflow change is needed. Production and actual LIVE Link acceptance remain
+pending.

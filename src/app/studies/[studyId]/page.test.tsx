@@ -8,6 +8,7 @@ import StudyPage from "./page";
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/components/research-transfer/StudyEncryptionSetup", () => ({ StudyEncryptionSetup: () => null }));
 vi.mock("@/components/SignOutButton", () => ({ SignOutButton: () => null }));
+vi.mock("@/app/studies/lifecycle-actions", () => ({ changeStudyLifecycle: vi.fn() }));
 vi.mock("./blinding/actions", () => ({ createBlindingWorkflow: vi.fn() }));
 
 const studyId = "11111111-1111-4111-8111-111111111111";
@@ -65,5 +66,20 @@ describe("Study randomization status badge", () => {
   it("shows Archived rather than Active for an activated archived Study", async () => {
     setup(manager, true, null, "archived"); await show();
     expect(card().getByText("Archived")).toBeInTheDocument();
+  });
+});
+
+describe("Study lifecycle controls", () => {
+  it("offers archive only to a Study manager", async () => {
+    setup(["study.manage"], null); await show();
+    expect(screen.getByRole("button", { name: "Archive Study" })).toBeInTheDocument();
+  });
+  it("offers restore for an archived Study manager", async () => {
+    setup(["study.manage"], null, null, "archived"); await show();
+    expect(screen.getByRole("button", { name: "Restore Study" })).toBeInTheDocument();
+  });
+  it("does not show lifecycle controls to ordinary participants", async () => {
+    setup(["analysis.lock"], null); await show();
+    expect(screen.queryByRole("heading", { name: "Study management" })).not.toBeInTheDocument();
   });
 });

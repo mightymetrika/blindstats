@@ -108,4 +108,14 @@ describe("v47 per-file delivery", () => {
     await expect(sendResearchFile(client, delivery, file, null)).rejects.toThrow(/pending file/);
     expect(rpc).toHaveBeenCalledTimes(1);
   });
+  it("reports sponsor quota failure before uploading or completing anything", async () => {
+    const { delivery, file } = await fixture();
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { code: "BS001", message: "private diagnostic" } });
+    const storage = { from: vi.fn() };
+    const client = { rpc, storage } as unknown as SupabaseClient;
+    await expect(sendResearchFile(client, delivery, file, null)).rejects.toThrow(/Study sponsor.*Archiving alone does not release stored-file quota/);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(storage.from).not.toHaveBeenCalled();
+  });
+
 });

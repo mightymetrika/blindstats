@@ -1,3 +1,4 @@
+import { storageQuotaError } from "@/lib/membership/presentation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sha256Hex } from "@/lib/blinding/hashing";
 import { matchPackageFile } from "@/lib/blinding/package-v05/filenames";
@@ -99,7 +100,7 @@ export async function sendResearchFile(supabase: SupabaseClient, delivery: FileD
     p_filename: file.filename, p_plaintext_sha256: file.sha256, p_plaintext_byte_length: validated.bytes.length,
     p_transfer_mode: delivery.protection,
   });
-  if (initiated.error || typeof initiated.data !== "string") throw new Error(initiated.error?.message ?? "Unable to initiate research file.");
+  if (initiated.error || typeof initiated.data !== "string") throw new Error(storageQuotaError(initiated.error?.code) ?? initiated.error?.message ?? "Unable to initiate research file.");
   const id = initiated.data;
   const context = researchFileContext(delivery, id, file, validated.bytes.length);
   try {

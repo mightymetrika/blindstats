@@ -12,6 +12,7 @@ import { createStudy } from "./actions";
 type StudiesPageProps = {
   searchParams: Promise<{
     create?: string;
+    billing?: string;
   }>;
 };
 
@@ -29,7 +30,7 @@ function hasDistinctDescription(
 export default async function StudiesPage({
   searchParams,
 }: StudiesPageProps) {
-  const { create } = await searchParams;
+  const { create, billing } = await searchParams;
   const supabase = await createClient();
   const { data: claimsData, error: claimsError } =
     await supabase.auth.getClaims();
@@ -93,7 +94,8 @@ export default async function StudiesPage({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/membership" className="rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20">Membership</Link>
           {pilotAccess ? <Link href="/openpayables" className="rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20">OpenPayables</Link> : null}
           {studies.length > 0 && !showCreateForm ? (
             <Link
@@ -107,6 +109,13 @@ export default async function StudiesPage({
           <SignOutButton />
         </div>
       </header>
+
+      {billing === "returned" || billing === "canceled" ? (
+        <section role="status" className="mt-6 rounded-xl border border-black/15 p-4 text-sm dark:border-white/20">
+          {billing === "returned" ? "Returned from Checkout. Membership changes appear after payment verification; refresh Membership if the update is not yet visible." : "Checkout was not completed here. Check Membership for your current access."}{" "}
+          <Link href="/membership" className="font-medium underline underline-offset-4">View membership</Link>
+        </section>
+      ) : null}
 
       {showCreateForm ? (
         <section className="mt-10 rounded-2xl border border-black/10 p-6 dark:border-white/15">

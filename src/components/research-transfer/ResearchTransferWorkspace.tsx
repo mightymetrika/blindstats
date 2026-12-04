@@ -1,5 +1,6 @@
 "use client";
 
+import { storageQuotaError } from "@/lib/membership/presentation";
 import { StudyEncryptionSetup } from "./StudyEncryptionSetup";
 import { StudyFilesChevron, studyFilesPanel, studyFilesSummary } from "./StudyFilesDisclosure";
 
@@ -112,6 +113,8 @@ export function ResearchTransferWorkspace({
         },
       );
       if (initiationError || typeof transferId !== "string") {
+        const quotaMessage = storageQuotaError(initiationError?.code);
+        if (quotaMessage) throw new Error(quotaMessage);
         throw initiationError ?? new Error("Unable to initiate file transfer.");
       }
       uploadStarted = true;

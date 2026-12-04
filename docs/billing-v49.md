@@ -1,4 +1,4 @@
-# v49 Implementation 02 — sandbox billing accepted; final regression pending
+# v49 billing — Development implementation accepted
 
 Baseline: `39ef768` (Implementation 01 + Fix1 accepted, local/remote development
 synchronized; 33 Development migrations). Production remains v48. The user
@@ -25,7 +25,8 @@ and lease are null, review flag is false. No real payments or Production changes
 SDK 23.2.0 installed; initial 393 tests passed, Fix1 billing tests 12/12,
 TypeScript/lint/build passed. cross-spawn updated to 7.1.2; both npm audits
 reported zero findings. Development 34/34 migrations, schema lint and rollback
-SQL command passed. Final full regression and Git checkpoint pending.
+SQL command passed. Final regression passed (394 tests in 56 files, TypeScript,
+ESLint, build and both audits); committed/pushed as `3a7504b`.
 
 The local signing secret is now a fresh replay-only secret, NOT the old CLI
 listener secret. Keep loopback-only for local replay; do not reuse the exposed
@@ -66,7 +67,7 @@ Renewal grace and risk transitions have fixture coverage, not live renewal tests
 Origin; accepts no client-selected price, customer, return URL or account ID.
 Returns a hosted Stripe Checkout URL. Explicit Managed Payments enabled; never
 falls back to ordinary Billing. The redirect back to Studies is not evidence
-of entitlement. Membership interface is deferred to Implementation 03.
+of entitlement. The accepted Implementation 03 membership interface consumes this endpoint.
 
 `POST /api/billing/webhook` verifies the raw body with the Stripe SDK, account
 and mode, and retrieves current Stripe state after taking a per-customer lease.
@@ -180,3 +181,28 @@ Concurrent Stripe development safeguard (Implementation 02 Fix1):
   argument. Fix1 addresses both and adds account-isolation coverage. Full
   validation and migration remain pending. npm reported one critical audit
   finding; identify and assess before release, no blind npm audit fix.
+
+## Implementation 03 interface
+
+The `/membership` interface consumes the existing self-only membership and billing
+RPCs and the unchanged Checkout endpoint. The Studies return message is not proof
+of payment. Link self-service uses https://app.link.com/ with the Checkout email.
+No Stripe server code, configuration, dependencies or migrations changed.
+Hosted delivery/retry and LIVE acceptance remain outstanding.
+
+## Implementation 03 acceptance / release preparation
+
+The user confirmed the current $10/month Pro price and unchanged Free/Pro
+allowances. Implementation 03 + Fix1 passed 422/422 tests, TypeScript, ESLint,
+Next build, and 34/34 Development migration synchronization. The local browser
+showed Free/canceled, accurate usage, archive/restore count updates, plan
+comparison and the upgrade control. No new Checkout was initiated locally;
+combine the upgrade interaction with actual hosted Preview webhook acceptance.
+No billing server logic, dependency or migration changed.
+
+Before release, review hosted authentication and infrastructure spending alerts,
+then verify Preview TEST account/configuration, actual endpoint delivery and
+retry/recovery. Retain Preview protection; do not reuse or publish local signing
+secrets or disable all deployment protection for webhooks. Production and
+actual LIVE Link self-service remain unaccepted and require explicit authority.
+Historical setup steps above describe prior work, not instructions to repeat it.

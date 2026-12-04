@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { StudyEncryptionSetup } from "@/components/research-transfer/StudyEncryptionSetup";
+import { StudyLifecycleControl } from "@/components/studies/StudyLifecycleControl";
 import { SignOutButton } from "@/components/SignOutButton";
 import { createClient } from "@/lib/supabase/server";
 
@@ -277,6 +278,10 @@ export default async function StudyPage({ params }: StudyPageProps) {
           </article>
         )}
       </section>
+
+      {capabilitySet.has("study.manage") && (study.lifecycle === "active" || study.lifecycle === "archived") && (
+        <StudyLifecycleControl studyId={studyId} lifecycle={study.lifecycle} key={`${studyId}:${study.lifecycle}`} />
+      )}
 
       <details className="mt-8 rounded-2xl border border-black/10 p-5 text-sm dark:border-white/15">
         <summary className="cursor-pointer font-medium">Study details</summary>

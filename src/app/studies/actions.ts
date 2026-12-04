@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { studyChangeError } from "@/lib/membership/presentation";
 import { createClient } from "@/lib/supabase/server";
 
 function getRequiredStudyName(formData: FormData) {
@@ -36,7 +37,8 @@ function getStudyDescription(formData: FormData) {
   return description || null;
 }
 
-export async function createStudy(formData: FormData) {
+export async function createStudy(_previous: { error: string } | null, formData: FormData): Promise<{ error: string } | null> {
+  void _previous;
   const supabase = await createClient();
   const { data: claimsData, error: claimsError } =
     await supabase.auth.getClaims();
@@ -46,24 +48,22 @@ export async function createStudy(formData: FormData) {
     redirect("/login");
   }
 
-  const name = getRequiredStudyName(formData);
-  const description = getStudyDescription(formData);
+  let name: string;
+  let description: string | null;
+  try {
+    name = getRequiredStudyName(formData);
+    description = getStudyDescription(formData);
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Invalid Study details." };
+  }
   const fileProtection = formData.get("fileProtection");
   if (fileProtection !== "managed_at_rest_v1" && fileProtection !== "recipient_e2ee_v1") {
-    throw new Error("Select a valid Study file protection policy.");
+    return { error: "Select a valid Study file protection policy." };
   }
 
-const { error } = await supabase
-  .from("studies")
-  .insert({
-    name,
-    description,
-    file_protection: fileProtection,
+  const { error } = await supabase.from("studies").insert({
+    name, description, file_protection: fileProtection,
   });
-
-if (error) {
-  throw new Error(`Unable to create Study: ${error.message}`);
-}
-
-redirect("/studies");
+  if (error) return { error: studyChangeError(error.code) };
+  redirect("/studies");
 }
