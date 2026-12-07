@@ -24,6 +24,7 @@ describe("Membership page", () => {
     expect(mocks.rpc.mock.calls).toEqual([["get_my_membership_v1"], ["get_my_billing_v1"]]);
     expect(screen.getByRole("heading", { name: "Membership" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Upgrade to Pro" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "About, pricing, terms and privacy policy" })).toHaveAttribute("href", "/policies");
     expect(document.body.textContent).not.toContain("server-only-test-marker");
   });
   it("requires an authenticated account before loading private usage", async () => {

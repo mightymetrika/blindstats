@@ -51,6 +51,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <button className="flex-1 rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20" formAction={signup}>Create account</button>
           </div>
         </form>
+
+        <p className="mt-5 text-sm text-black/60 dark:text-white/60">
+          <Link className="font-medium underline underline-offset-4" href="/policies">
+            About, pricing, terms and privacy policy
+          </Link>
+        </p>
       </section>
     </main>
   );
