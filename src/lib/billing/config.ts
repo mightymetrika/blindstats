@@ -3,9 +3,9 @@ export const STRIPE_API_VERSION = "2026-11-18.endive" as const;
 const DEV_PROJECT = "kfrfemqoalzxwzecyjjf";
 const PROD_PROJECT = "nafujgfnylnvmmhpbpot";
 const DEV_ACCOUNT = "acct_1UiRw5DhKReV3uLf";
-// No BlindStats LIVE account has been verified or authorized yet.
-// Populate this allowlist entry only in the explicitly approved release patch.
-const APPROVED_LIVE_ACCOUNT: string | null = null;
+// Dedicated BlindStats LIVE account, independently verified via the Stripe API.
+// Production deployment remains a separately authorized release operation.
+const APPROVED_LIVE_ACCOUNT = "acct_1Uid8sDRJZvmAJeB";
 export type BillingConfig = {
   key: string; webhookSecret: string; account: string; live: boolean;
   price: string; origin: string; supabaseUrl: string; serviceKey: string;
