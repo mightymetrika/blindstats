@@ -15,6 +15,12 @@ describe("Membership overview", () => {
     expect(screen.getByText(/Stored: 1 MiB/)).toHaveTextContent("Pending reservations: 4 MiB");
     expect(screen.getByRole("button", { name: "Upgrade to Pro" })).toBeEnabled();
   });
+  it("shows the finite sponsor-wide continuity reserve independently of ordinary usage", () => {
+    render(<MembershipOverview membership={free} billing={none} checkoutAvailable collectionUsage={{ usedBytes: 30*1048576, limitBytes: 25*1048576, continuityUsedBytes: 5*1048576, continuityLimitBytes: 10*1048576 }} />);
+    expect(screen.getByText("30 MiB / 25 MiB")).toBeInTheDocument();
+    expect(screen.getByText("Collection continuity reserve")).toBeInTheDocument();
+    expect(screen.getByText("5 MiB / 10 MiB")).toBeInTheDocument();
+  });
   it("keeps paid access and management separate from a scheduled cancellation", () => {
     render(<MembershipOverview membership={{ ...free, planCode: "pro", planLabel: "Pro", entitledUntil: "2027-01-03T19:28:01Z" }} billing={{ ...none, status: "active", hasCustomer: true, cancelAt: "2027-01-03T19:28:01Z" }} checkoutAvailable />);
     expect(screen.getByText(/Scheduled cancellation:/)).toBeInTheDocument();

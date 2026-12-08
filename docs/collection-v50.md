@@ -316,3 +316,154 @@ CSV safety and linkage, TS/TSX syntax checked, and prior migrations compared
 byte-for-byte. The container does not have the repository dependencies, Node 24
 or PostgreSQL; full application, migration, actual concurrency, hosted and
 browser validation remain pending.
+
+## Implementation 04 — final planned feature candidate (December 8, 2026)
+
+Implementation 03 local acceptance: `0c383ad409bb9c44c407e5b99f46094af8fba6aa`,
+460/460 tests across 69 files, TypeScript, ESLint and Next build passed. Clean
+local development, three commits ahead of last-known origin/development.
+Development still last verified at 35 migrations; Implementation 02 and 03
+migrations and hosted tests are pending. This candidate adds one migration.
+
+### Optional instrument assistance
+
+Manual instruments, JSON import, saving, publication and collection remain
+available to both plans. An active Pro **actor** who holds all three collection
+administrator capabilities in an active managed Study may request assistance.
+The actor's entitlement, not the Study sponsor's plan, controls AI. The server
+verifies session claims and the service-only reservation RPC checks the Study,
+current grants and effective membership transactionally. No anonymous calls,
+scoped-collector AI access, encrypted-Study AI or direct browser reservation.
+
+The editor discloses OpenAI processing before an explicit per-request consent.
+Only the entered synthetic instruction (maximum 2,000 characters) and optional
+current instrument definition are sent; maximum request body 24,000 UTF-8 bytes.
+No collection responses, allocation records, Study/account IDs, authentication
+credentials, or provider tools are automatically included in the provider body.
+The instruction and instrument text are researcher-supplied: the application
+cannot reliably detect all sensitive text pasted into them. Never enter real
+participant information, confidential content, allocation information or secrets.
+The provider key is used only for server-to-provider authentication.
+
+GPT-6 Luna, Chat Completions, standard service, no tools, no automatic retries,
+store=false, one completion, max 4,096 output tokens. Strict JSON schema on the
+wire, with nullable options normalized to the existing version-1 definition,
+then independent local validation. AI suggestions are limited to 20 items and
+10 options per item; larger or more complicated instruments remain manual.
+No suggestion is persisted automatically. Inspect every item and option; accept
+explicitly to replace the unsaved editor draft, or discard. A changed editor
+blocks applying a stale suggestion. Existing review, save/publish concurrency,
+and historical type/code safeguards remain authoritative. AI is not a validated
+scale or a substitute for methodological/ethical review.
+
+### Cost and failure policy
+
+Private `blindstats_ai` ledger and singleton settings row. Migration inserts
+`enabled=false`. Both this database switch and explicit server configuration
+must be enabled before paid use. Proposed initial ceiling: USD 1 per requesting
+Pro account and USD 10 total per UTC calendar month per deployment/database;
+settings can be lowered, not increased above these ceilings without a reviewed
+migration. No new tier, paid add-on, or direct charge to the member.
+
+Current model documentation (checked December 8, 2026):
+https://developers.openai.com/api/docs/models/gpt-6-luna
+https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=chat
+https://developers.openai.com/api/docs/pricing
+The model lists a 1,050,000-token context and standard text rates $0.10/$0.50
+per million input/output tokens, with higher long-context/cache-write rates.
+Accounting uses conservative $0.30/$1.00 per million input/output, without
+credit for discounts. Reserve 350,000 integer USD millionths ($0.35) before
+any dispatch, covering 1,050,000 input and 4,096 output at these rates. Settle
+only when trusted usage is valid and the expected model/tier is returned:
+ceil(0.30 * input tokens) + output tokens in USD millionths. Invalid/truncated
+content with verifiable usage is charged; no valid proposal is returned.
+A timeout, unknown provider result, missing/unverifiable usage, or failed
+settlement keeps the entire reservation. Never automatically retry or refund
+an ambiguous request. Pending reservations from prior months continue to count
+until reconciled; settled requests are attributed to their reservation month.
+The singleton row is updated in every reservation/settlement transaction, so
+simultaneous requests cannot race past the application limits. Actor account
+lock serializes with entitlement changes. No raw prompt/output is in the ledger.
+These are hard **application accounting** ceilings under the reviewed pricing
+and model bounds, not guarantees about external billing (price changes, taxes,
+other traffic on the provider project or billing timing). Use dedicated isolated
+provider projects/keys; verify actual usage and rates before enabling and monitor
+provider charges independently. Do not rely on a provider alert as a hard stop.
+
+### Operator configuration — deliberately not performed in this patch
+
+- `BLINDSTATS_AI_ENABLED=true` is server-only; omit/false to keep disabled.
+- Separate `OPENAI_API_KEY` and `OPENAI_PROJECT_ID` for Development/Production.
+  Project ID is explicitly sent as the OpenAI-Project header. No key in source,
+  NEXT_PUBLIC settings, browser, logs or chat. Verify the project/key and standard
+  model access before enabling; use an appropriately restricted project key.
+- `BLINDSTATS_AI_PRICE_REVIEW_UNTIL=YYYY-MM-DD` (UTC end of day) must be in the
+  future, no more than 31 days ahead; verify model context, output cap and all
+  applicable input/output rates against the conservative bounds first. Expiry
+  disables AI until renewed by the operator. Never enable if rates exceed bounds.
+- Existing `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and
+  `BLINDSTATS_APP_URL` must agree with Development/Production routing. Vercel
+  deployment mode is checked when present. Browser requests require exact origin.
+- The private `blindstats_ai.settings.enabled` is a second operator kill switch.
+  Keep false until the rollback-only SQL tests and pricing/config review pass.
+  Development alone may then be enabled for a bounded synthetic provider smoke
+  and concurrency acceptance; Production configuration/release needs separate
+  explicit authorization. Disable after testing if not continuing.
+- Inspect the ledger privately for pending/settled counts and sums, not prompts.
+  Uncertain reservations require operator review against actual provider evidence;
+  no automatic expiry. Do not change accounting rows without verified evidence.
+
+### Collection continuity
+
+Both plans retain existing normal allowances (25/250 MiB). An additional
+cumulative 10 MiB logical-byte reserve **per sponsoring account**, not per Study,
+can cover only responses/corrections to existing scheduled tasks when ordinary
+capacity is insufficient. Every response still counts in total logical usage;
+only the part above ordinary remaining capacity consumes reserve. Reserve usage
+never resets on a plan change, archive, or calendar boundary. It also works
+if a downgrade leaves ordinary usage above the current plan allowance. The
+same sponsor account lock protects ordinary and reserve accounting; exact retries
+remain free and stale/unauthorized/archived writes remain denied. No new units,
+instruments, tasks, drafts, grants, or enrollment decisions may draw reserve.
+At exhaustion, reads and exports remain available; contact sponsor/support.
+This is finite continuity protection, not a guarantee that all future entries
+or corrections fit. Keep independent copies and plan capacity. Membership and
+public policy describe the separate reserve and optional provider processing.
+
+### Validation and release freeze
+
+1. Apply on clean `0c383ad` and verify exact ZIP inventory; full local application
+   tests, installed tsc, ESLint, build and whitespace check. No dependencies added.
+2. Once connected, verify intended GitHub account/remote and Development project.
+   Validate pending migrations in order (36, 37, then 38) and run linked DB lint.
+   New migration `20261208200000_add_instrument_ai_and_continuity.sql`.
+   Run all four rollback-only collection SQL tests, explicitly confirming markers.
+   `tests/sql/collection-ai-continuity.sql` covers ordinary quota denial, initial
+   entry/correction reserve, exact retries, exhaustion, read preservation, service
+   privileges, disabled/Free/nonmember/encrypted denial, per-account/global
+   reservation caps, prior-month holds, and idempotent usage settlement.
+   Run it while Development AI remains disabled. It rolls back settings/fixtures.
+3. Run the previously added real two-session randomization integration suite.
+   Also test simultaneous AI reservations against a deliberately bounded
+   Development account/platform budget before enabling real requests; SQL
+   regression is single-session, so concurrent execution is still a release gate.
+   No provider expenditure for reservation-only tests. Reconcile synthetic test
+   reservations based on known test activity, not speculative refunds.
+4. Review actual provider pricing, project-specific credentials and configuration,
+   then explicitly authorize one bounded synthetic Development call and verify
+   reserve/settle, output parsing, no secret disclosure, and manual fallback.
+   If the provider contract or usage differs, remain disabled and correct only
+   the failing boundary. Do not set Production AI configuration yet.
+5. One consolidated browser usability pass covering independent collection,
+   linkage, scoped collector, exports and the AI review/fallback. Keep synthetic
+   data only. Freeze new features; correct validation defects, not unrelated UI.
+   Production release requires separate explicit approval. AI may remain disabled
+   at release if live-provider qualification is not completed.
+
+Authoring validation: authoritative archive checksum matched; three pure
+TypeScript modules compiled in strict mode; 17 direct Node assertions passed;
+13 changed/new TS/TSX files transpiled with no syntax diagnostics. Full
+application tests, lint, Next build, database execution and actual provider
+acceptance cannot be claimed in the authoring environment (project dependencies,
+Node 24 and PostgreSQL are not installed). Expected suite count: 473 tests in
+72 files. No provider calls or hosted changes were made.

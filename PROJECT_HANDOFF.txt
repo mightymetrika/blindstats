@@ -1,3 +1,41 @@
+# December 8, 2026 — v50 Implementation 04 final feature candidate
+
+Implementation 03 LOCAL CLOSEOUT PASSED at
+0c383ad409bb9c44c407e5b99f46094af8fba6aa. 460/460 tests across 69 files,
+TypeScript, ESLint and Next build passed. Clean local development, three commits
+ahead of last-known origin/development 260ad9a; remote tracking refs stale while
+offline. Mightymetrika identity verified. Authoritative archive SHA256:
+d3db57c9272d397fad3b3c5b8dfae9e8143c1d44aa942cb88f431217b04b8e9d.
+Development last confirmed 35 migrations; 02 and 03 migrations pending. Main
+and Production unchanged. Preserve dual GitHub account routing; no global
+credential, network, Stripe, or OpenPayables changes.
+
+Implementation 04 candidate: optional Pro-only AI instrument drafting and
+revision using GPT-6 Luna strict structured outputs, explicit consent/review,
+server-only reservation/settlement with conservative integer micro-USD costs,
+USD 1/account and USD 10/platform UTC monthly ceilings, fail-closed unknown
+costs and disabled-by-default environment and DB switches. No automatically
+retrieved responses or allocations sent. Existing manual workflow unchanged.
+One-time sponsor-wide 10 MiB logical collection reserve for recording/correcting
+existing assessments; no new setup funded from reserve. Existing quota and
+membership pricing unchanged. Updated membership reporting and public policy.
+New migration 20261208200000_add_instrument_ai_and_continuity.sql.
+See docs/collection-v50.md for pricing assumptions, configuration, safeguards,
+limitations and acceptance. No provider calls, credentials or hosted operations
+performed. All 37 previous migrations unchanged. This is a candidate, not
+hosted acceptance or a release authorization.
+
+Next: apply on clean 0c383ad, local full tests/tsc/lint/build, commit locally if
+offline. Once connected verify GitHub routing and Development project, apply
+pending migrations in order, run all four rollback-only SQL regressions and
+real cross-session tests; explicit provider/config review and bounded synthetic
+Development smoke before enabling AI. Keep AI disabled until then. Freeze
+feature scope after this candidate; correct validation failures, one consolidated
+browser acceptance, explicit Production release authorization. See docs for
+remaining validation gates. Preserve strict change discipline.
+
+PRIOR IMPLEMENTATION 03 HISTORICAL CANDIDATE RECORD FOLLOWS.
+
 # December 8, 2026 — v50 Implementation 03 candidate
 
 Implementation 02 LOCAL CLOSEOUT PASSED at

@@ -19,8 +19,8 @@ export default function PoliciesPage() {
           <Link className={`text-sm ${linkStyle}`} href="/login">Sign in or create an account</Link>
         </div>
         <h1 className="mt-6 text-3xl font-semibold">About BlindStats</h1>
-        <p className="mt-3 text-sm leading-relaxed">BlindStats is open-source research software developed and operated by Mightymetrika LLC. The hosted service supports auditable analyst blinding, analysis locking, authorized unblinding, governed research-file delivery, random assignment and allocation concealment.</p>
-        <p className="mt-3 text-sm text-black/60 dark:text-white/60">Policy version: December 7, 2026; effective upon publication.</p>
+        <p className="mt-3 text-sm leading-relaxed">BlindStats is open-source research software developed and operated by Mightymetrika LLC. The hosted service supports auditable analyst blinding, analysis locking, authorized unblinding, governed research-file delivery, random assignment, allocation concealment and synthetic data collection.</p>
+        <p className="mt-3 text-sm text-black/60 dark:text-white/60">Policy version: December 8, 2026; effective upon publication.</p>
         <nav aria-label="Page sections" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <a href="#membership" className={linkStyle}>Membership</a>
           <a href="#terms" className={linkStyle}>Terms of use</a>
@@ -43,15 +43,16 @@ export default function PoliciesPage() {
             <article className={sectionStyle}>
               <h3 className="text-lg font-semibold">Free</h3>
               <p className="mt-2 text-2xl font-semibold">$0</p>
-              <ul className="mt-4 space-y-2"><li>3 active sponsored Studies</li><li>100 MiB hosted research storage</li><li>1,000 units per new randomization plan</li></ul>
+              <ul className="mt-4 space-y-2"><li>3 active sponsored Studies</li><li>100 MiB hosted research storage</li><li>1,000 units per new randomization plan</li><li>25 MiB hosted collection data</li></ul>
             </article>
             <article className={sectionStyle}>
               <h3 className="text-lg font-semibold">Pro</h3>
               <p className="mt-2 text-2xl font-semibold">$10 <span className="text-sm font-normal">USD/month + applicable tax</span></p>
-              <ul className="mt-4 space-y-2"><li>20 active sponsored Studies</li><li>1 GiB hosted research storage</li><li>10,000 units per new randomization plan</li></ul>
+              <ul className="mt-4 space-y-2"><li>20 active sponsored Studies</li><li>1 GiB hosted research storage</li><li>10,000 units per new randomization plan</li><li>250 MiB hosted collection data</li></ul>
             </article>
           </div>
-          <p className="mt-4">Allowances apply to Studies you sponsor, not every Study you participate in. Archiving frees an active Study slot but does not release hosted storage usage. Existing research and authorized Study access are not automatically removed when membership changes. New operations may be limited by the current allowance.</p>
+          <p className="mt-4">Allowances apply to Studies you sponsor, not every Study you participate in. Archiving frees an active Study slot but does not release hosted storage usage. Existing research and authorized Study access are not automatically removed when membership changes. New operations may be limited by the current allowance. Both plans have a finite 10 MiB cumulative sponsor-wide reserve for responses and corrections to already scheduled assessments when ordinary collection capacity is insufficient. The reserve does not guarantee completion of every assessment.</p>
+          <p className="mt-3">Optional AI instrument assistance may be available to Pro members when enabled and within account and service spending limits. Manual instrument editing remains available to both plans.</p>
           <p className="mt-3">Pro renews monthly until canceled. Paid access is made available after payment and subscription verification; it is not granted merely by returning from Checkout. The final payable amount and currency, including applicable taxes, are shown at Checkout. No physical goods are shipped.</p>
         </section>
 
@@ -75,6 +76,7 @@ export default function PoliciesPage() {
             <p>Certain file operations take place locally in your browser. Persistent workflows register governance records and selected artifacts. Optional hosted delivery stores research materials in private storage. Managed delivery and recipient-only encrypted delivery have different custody and access properties; managed delivery is not end-to-end encryption. Authorized Study members receive information according to the workflow and their permissions. Privileged infrastructure access may be possible in managed mode. Do not submit real participant data or sensitive information in files, Study labels or feedback.</p>
             <h3 className="font-semibold">Service providers and disclosures</h3>
             <p>We use Supabase for authentication, databases and storage, Vercel for application hosting, Resend for authentication email, and Stripe and Link for payment and transaction services. These providers process information relevant to their services, which may involve processing outside your country. Information may also be disclosed to authorized collaborators, service providers assisting with support or security, or when required by law.</p>
+            <p>Optional instrument assistance sends the explicitly approved synthetic instruction and, if selected, instrument definition to OpenAI for processing. No collected responses or allocation records are automatically retrieved for this feature. Do not include personal, confidential or real research information. BlindStats records request identifiers, account and Study references and token-cost accounting; it does not store the prompt or suggestion in the AI ledger. OpenAI handles submitted material under its API data terms and retention policies. Suggestions are not saved or published unless you choose to do so.</p>
             <p>Payment details are entered on Stripe-hosted Checkout, not on BlindStats pages. BlindStats receives billing references and subscription information needed to administer membership. Stripe and Link handle payment information under their own privacy terms.</p>
             <h3 className="font-semibold">Cookies and technical information</h3>
             <p>The application uses authentication session cookies. Hosting, authentication and payment providers may collect technical and security information. The BlindStats application does not implement cross-site advertising tracking or a separate response to browser Do Not Track signals. External sites such as Checkout and Link have their own privacy practices.</p>

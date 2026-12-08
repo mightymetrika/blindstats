@@ -74,8 +74,8 @@ export function approvedCheckoutUrl(value: unknown): string | null {
   } catch { return null; }
 }
 
-export type CollectionUsage = { usedBytes: number; limitBytes: number };
+export type CollectionUsage = { usedBytes: number; limitBytes: number; continuityUsedBytes?: number; continuityLimitBytes?: number };
 export function parseCollectionUsage(value: unknown): CollectionUsage {
   const u = object(value);
-  return { usedBytes: count(u.usedBytes), limitBytes: count(u.limitBytes) };
+  return { usedBytes: count(u.usedBytes), limitBytes: count(u.limitBytes), ...(u.continuityUsedBytes !== undefined || u.continuityLimitBytes !== undefined ? { continuityUsedBytes: count(u.continuityUsedBytes), continuityLimitBytes: count(u.continuityLimitBytes) } : {}) };
 }

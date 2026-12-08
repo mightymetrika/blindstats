@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { SignOutButton } from "@/components/SignOutButton";
 import { CollectionWorkspace } from "@/components/collection/CollectionWorkspace";
 import { canEnterCollection, canManageCollection, type Lists, type SavedDraft } from "@/lib/collection/model";
+import { aiConfig } from "@/lib/collection/ai";
+import { parseMembership } from "@/lib/membership/presentation";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function CollectionPage({ params }: { params: Promise<{ studyId: string }> }) {
@@ -20,6 +22,10 @@ export default async function CollectionPage({ params }: { params: Promise<{ stu
   const admin = canManageCollection(caps);
   if (!study.data || (!admin && !canEnterCollection(caps))) notFound();
   const supported = study.data.file_protection === "managed_at_rest_v1";
+  let aiAvailable = false;
+  if (supported && admin && study.data.lifecycle === "active" && aiConfig()) {
+    try { const membership = await client.rpc("get_my_membership_v1"); aiAvailable = !membership.error && parseMembership(membership.data).planCode === "pro"; } catch { /* Manual editing remains available. */ }
+  }
   let initial: Lists | null = null;
   let drafts: SavedDraft[] = [];
   if (supported && admin) {
@@ -37,6 +43,6 @@ export default async function CollectionPage({ params }: { params: Promise<{ stu
   return <main className="mx-auto min-h-screen w-full max-w-5xl px-6 py-12">
     <div className="flex flex-wrap items-center justify-between gap-4"><Link className="text-sm font-medium text-black/60 underline underline-offset-4 dark:text-white/60" href={`/studies/${studyId}`}>Back to Study</Link><SignOutButton/></div>
     <header className="mt-6"><p className="text-sm text-black/60 dark:text-white/60">{study.data.name}</p><h1 className="mt-1 text-3xl font-semibold">Data collection</h1></header>
-    {initial ? <CollectionWorkspace key={`${studyId}:${userId}`} studyId={studyId} archived={study.data.lifecycle !== "active"} initial={initial} initialDrafts={drafts} admin={admin}/> : <p className="mt-6 text-sm">Hosted collection is unavailable for recipient-only encrypted Studies. Existing file protection remains unchanged.</p>}
+    {initial ? <CollectionWorkspace key={`${studyId}:${userId}`} studyId={studyId} archived={study.data.lifecycle !== "active"} initial={initial} initialDrafts={drafts} admin={admin} aiAvailable={aiAvailable}/> : <p className="mt-6 text-sm">Hosted collection is unavailable for recipient-only encrypted Studies. Existing file protection remains unchanged.</p>}
   </main>;
 }

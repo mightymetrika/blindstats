@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ITEM_TYPES, blankDefinition, isChoice, parseDefinition, validateDraft, type Definition, type Item, type ItemType, type Option } from "@/lib/collection/model";
+import { InstrumentAssistant } from "./InstrumentAssistant";
 import { ResponseFields } from "./ResponseFields";
 import type { Answers } from "@/lib/collection/model";
 
@@ -13,7 +14,7 @@ export function downloadJson(name: string, value: unknown) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2) + "\n"], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
 }
-export function InstrumentEditor({ initial, version, disabled, onPublish, onSave, onCancel }: { initial?: Definition; version: number; disabled: boolean; onPublish: (def: Definition) => Promise<boolean>; onSave: (def: Definition) => Promise<boolean>; onCancel: () => void }) {
+export function InstrumentEditor({ initial, version, disabled, onPublish, onSave, onCancel, aiStudyId }: { initial?: Definition; version: number; disabled: boolean; onPublish: (def: Definition) => Promise<boolean>; onSave: (def: Definition) => Promise<boolean>; onCancel: () => void; aiStudyId?: string }) {
   const [draft, setDraft] = useState<Definition>(() => initial ? structuredClone(initial) : blankDefinition());
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState<Definition | null>(null);
@@ -34,6 +35,7 @@ export function InstrumentEditor({ initial, version, disabled, onPublish, onSave
     <fieldset disabled={disabled} className="mt-4 grid gap-4">
       <label className="grid gap-1 text-sm">Instrument title<input className={field} value={draft.title} maxLength={200} onChange={e => update({ ...draft, title: e.target.value })}/></label>
       <label className="text-sm">Import instrument JSON<input className="mt-1 block text-sm" type="file" accept=".json,application/json" onChange={e => { void importFile(e.target.files?.[0]); e.target.value = ""; }}/></label>
+      {aiStudyId && <InstrumentAssistant studyId={aiStudyId} draft={draft} onAccept={update} field={field} secondary={secondary}/>}
       {draft.items.map((item, i) => <div key={i} className="grid gap-3 rounded-lg border border-black/10 p-3 dark:border-white/15">
         <div className="flex items-center justify-between"><h3 className="font-medium">Item {i + 1}</h3><button className={secondary} type="button" onClick={() => update({ ...draft, items: draft.items.filter((_, j) => j !== i) })} disabled={draft.items.length === 1}>Remove item</button></div>
         <label className="grid gap-1 text-sm">Variable identifier<input className={field} value={item.id} maxLength={64} onChange={e => patch(i, { ...item, id: e.target.value })}/></label>
