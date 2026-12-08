@@ -1,4 +1,135 @@
-# v49 billing — Development implementation accepted
+# v49 billing — Production released December 7, 2026
+
+## Current release checkpoint (supersedes historical setup/gate instructions)
+
+- Production release authorized by the user and passed on December 7, 2026.
+  Deployed application source: 8727df05e065525cd0cbcb90555ed2bd3d93a0ab.
+  Public domain https://blindstats.com; Vercel Production deployment
+  dpl_D4E7D7Cq3LuDM3gHhU1rMA3t5y9y, host
+  blindstats-6z33qztmb-blindstats.vercel.app. Previous v48 deployment:
+  dpl_6QF4fTvKZK2kttQEjd5D3bvKr8aF. The new deployment was staged before
+  promotion. Do not roll back the database or redeploy merely for closeout.
+- Final local acceptance: 428/428 tests across 65 files, TypeScript, ESLint,
+  Next.js 16.4.6 build, public page visual acceptance. Hosted production build
+  passed; public alias, login, /policies, Checkout origin/auth guards and
+  signed ignored-event webhook probe verified. The probe is synthetic and
+  does not demonstrate actual LIVE Stripe transaction reconciliation.
+- Supabase Development kfrfemqoalzxwzecyjjf and Production
+  nafujgfnylnvmmhpbpot both 34/34 synchronized after applying only
+  20261203000000_create_membership_entitlements.sql and
+  20261203180000_create_stripe_billing.sql to Production. Post-migration lint
+  passed; existing account/Study/storage identities preserved and Free
+  initialization verified. Development link restored. Before migration: two
+  accounts, two active Studies, no sponsor above Free limit, no hosted research
+  storage objects. These are historical snapshots, not limits on later usage.
+- Dedicated BlindStats LIVE Stripe account acct_1Uid8sDRJZvmAJeB, operator
+  CLI profile blindstats-live; TEST account acct_1UiRw5DhKReV3uLf, profile
+  blindstats-dev. LIVE product prod_VldLeYmSn9MK3g and price
+  price_1Uk64MDRJZvmAJeBym4rRkpy, USD 10/month plus applicable tax,
+  tax code txcd_10103001, product metadata membership_plan=pro. Managed Payments
+  ready; actual account owner and LIVE mode verified. Restricted app key
+  verified independently. Six billing variables persisted Production-only:
+  STRIPE_ACCOUNT_ID, STRIPE_EXPECTED_MODE, STRIPE_PRO_PRICE_ID,
+  BLINDSTATS_APP_URL, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET; last two
+  sensitive. LIVE endpoint we_1Uk721DRJZvmAJeBO2FUH53F enabled, destination
+  https://blindstats.com/api/billing/webhook, API 2026-11-18.endive.
+  No real purchase initiated by release. OpenPayables unchanged.
+- Hosted TEST acceptance Dec 4: actual Managed Payments Checkout and paid
+  invoice, genuine hosted Stripe events reconciled, Pro and subsequent Free
+  verified. Temporary Preview billing variables and alias removed; temporary
+  endpoints disabled, deployment protection restored, bypass removed. Old
+  protected Preview deployment retains a snapshot of a restricted TEST key;
+  review rotation/retirement separately without disrupting Development.
+- Initial resource policy: Free $0, 3 active sponsored Studies, 100 MiB hosted
+  research storage, 1,000 units/new randomization plan; Pro $10 USD/month plus
+  applicable tax, 20 Studies, 1 GiB, 10,000 units. Same scientific workflows.
+  Downgrade does not automatically remove research or authorized access.
+  Both plans remain synthetic-data-only early researcher preview.
+- Public page https://blindstats.com/policies; links on login and Membership.
+  Stripe public details and Checkout policy display configured: terms, privacy
+  and support URL point to /policies; support email contact@mightymetrika.com.
+  Verify actual customer-facing display on first genuine purchase. Policies
+  are initial operational disclosures, not formally legally reviewed.
+- Operational review closed: Supabase Pro organization Spend Cap enabled,
+  email confirmation on, anonymous sign-ins off, 30 email sends/hour/project,
+  30 sign-up/sign-in and token-verification requests/5 min/IP, 150 refreshes
+  per 5 min/IP, 60-second per-user email interval. Vercel $200 team budget
+  active, automatic pause off. Supabase daily physical backups available
+  (latest at review Dec 7 15:06 UTC); no restore exercise, storage files not
+  covered by database backup. Spend Cap applies to covered usage only; service
+  can be restricted at quotas. No claim of full abuse or cost protection.
+
+## Remaining operational acceptance and reconciliation
+
+The user accepted closing v49 without a LIVE transaction performed solely for
+payment-system testing. Do not use real payment methods for tests in LIVE mode;
+continue using the dedicated sandbox for testing. See Stripe testing guidance:
+https://docs.stripe.com/testing. No genuine LIVE transaction or Link
+self-service cancellation has been verified by this release. Managed Payments
+transaction activity remains unproven until a genuine customer purchase.
+
+For the first genuine customer transaction (no operator-initiated test charge):
+
+1. Verify actual Stripe credential owner using GET /v1/account and mode using
+   GET /v1/balance, with the dedicated blindstats-live operator profile and
+   explicit --live on API commands. Reject unexpected credential overrides.
+   Verify the destination, LIVE product/price and membership metadata. Do not
+   use the OpenPayables or shared Connect accounts. Never print keys, signing
+   secrets, customer emails, payment details or raw event bodies to chat.
+2. Inspect the genuine Managed Payments Checkout/subscription and paid invoice
+   in Stripe; confirm expected recurring price, payment status and account
+   mapping. Compare to the corresponding billing customer and effective plan
+   in Production using read-only, narrowly scoped queries and verified project
+   identity. The browser success redirect alone is not evidence of Pro access.
+3. Inspect genuine webhook delivery and reconciliation in Stripe Workbench and
+   the local event ledger; confirm the event was processed, paid-through date
+   matches, no unresolved lease or review flag, and no duplicate subscription.
+   If delivery fails, diagnose the actual error and use Stripe's supported
+   resend of the authentic event after resolving the cause. Verify convergence;
+   do not manually grant Pro or forge LIVE events. Escalate payment disputes,
+   refunds, fraud warnings or unmapped customers for operator review. No
+   automatic refund, transfer or payout is authorized by this runbook.
+4. Confirm actual Checkout legal/support links and customer receipt/Link access
+   if the customer voluntarily provides feedback. Never access their Link
+   account or request their payment credentials. When a genuine cancellation
+   occurs, verify cancel-at-period-end and retained paid access through the
+   verified paid period, then eventual Free entitlement and preserved research.
+   If no customer cancels, leave this acceptance item open; do not force one.
+5. Record sanitized results and any outstanding limitations in repository
+   documentation. Renewal grace, risk handling and genuine cancellation remain
+   distinct from fixture coverage. No automated periodic reconciliation job
+   is included. Check failed deliveries and review flags when operating billing.
+
+Account closure is individually handled through product support: verify
+subscription cancellation and applicable retention/shared-Study obligations
+before deletion; do not assume account deletion cancels billing. The private
+billing mapping retention contract described below still applies. Formal legal
+review, verified restore exercise, and comprehensive retention/closure workflow
+validation remain outstanding; do not broaden the synthetic-only preview based
+on this release. No further v49 feature development is planned.
+
+## Closeout and environment preservation
+
+The closeout script verifies the accepted deployment and LIVE endpoint, checks
+Production-only sensitive environment inventory and synchronizes the two
+branches with a documentation-only commit. It removes the two temporary local
+DPAPI credential copies only after Git and hosted state checks. The release
+journal and endpoint ID are retained. No hosted credential rotation, webhook
+mutation, payment, database write, deployment or OpenPayables action is part of
+closeout. Main promotion is a Git fast-forward, not a requested Vercel promotion.
+If Git integration triggers a deployment, verify its exact source and public
+alias before treating closeout as complete. Do not rerun a partially completed
+script blindly. Leave Development linked and keep local TEST credentials intact.
+
+---
+
+## Historical implementation and validation records
+
+The remaining text preserves earlier checkpoints for context. Past pending
+steps and release gates are superseded by the current checkpoint above; they
+are not instructions to repeat completed work.
+
+### Original Development implementation acceptance
 
 Baseline: `39ef768` (Implementation 01 + Fix1 accepted, local/remote development
 synchronized; 33 Development migrations). Production remains v48. The user

@@ -1,3 +1,86 @@
+# December 7, 2026 - v49 PRODUCTION RELEASE / DOCUMENTATION CLOSEOUT
+
+CURRENT CHECKPOINT (supersedes earlier candidate and next-step instructions)
+- Production release authorized by the user and passed on December 7, 2026.
+  Deployed application source: 8727df05e065525cd0cbcb90555ed2bd3d93a0ab.
+  Public domain https://blindstats.com; Vercel Production deployment
+  dpl_D4E7D7Cq3LuDM3gHhU1rMA3t5y9y, host
+  blindstats-6z33qztmb-blindstats.vercel.app. Previous v48 deployment:
+  dpl_6QF4fTvKZK2kttQEjd5D3bvKr8aF. The new deployment was staged before
+  promotion. Do not roll back the database or redeploy merely for closeout.
+- Final local acceptance: 428/428 tests across 65 files, TypeScript, ESLint,
+  Next.js 16.4.6 build, public page visual acceptance. Hosted production build
+  passed; public alias, login, /policies, Checkout origin/auth guards and
+  signed ignored-event webhook probe verified. The probe is synthetic and
+  does not demonstrate actual LIVE Stripe transaction reconciliation.
+- Supabase Development kfrfemqoalzxwzecyjjf and Production
+  nafujgfnylnvmmhpbpot both 34/34 synchronized after applying only
+  20261203000000_create_membership_entitlements.sql and
+  20261203180000_create_stripe_billing.sql to Production. Post-migration lint
+  passed; existing account/Study/storage identities preserved and Free
+  initialization verified. Development link restored. Before migration: two
+  accounts, two active Studies, no sponsor above Free limit, no hosted research
+  storage objects. These are historical snapshots, not limits on later usage.
+- Dedicated BlindStats LIVE Stripe account acct_1Uid8sDRJZvmAJeB, operator
+  CLI profile blindstats-live; TEST account acct_1UiRw5DhKReV3uLf, profile
+  blindstats-dev. LIVE product prod_VldLeYmSn9MK3g and price
+  price_1Uk64MDRJZvmAJeBym4rRkpy, USD 10/month plus applicable tax,
+  tax code txcd_10103001, product metadata membership_plan=pro. Managed Payments
+  ready; actual account owner and LIVE mode verified. Restricted app key
+  verified independently. Six billing variables persisted Production-only:
+  STRIPE_ACCOUNT_ID, STRIPE_EXPECTED_MODE, STRIPE_PRO_PRICE_ID,
+  BLINDSTATS_APP_URL, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET; last two
+  sensitive. LIVE endpoint we_1Uk721DRJZvmAJeBO2FUH53F enabled, destination
+  https://blindstats.com/api/billing/webhook, API 2026-11-18.endive.
+  No real purchase initiated by release. OpenPayables unchanged.
+- Hosted TEST acceptance Dec 4: actual Managed Payments Checkout and paid
+  invoice, genuine hosted Stripe events reconciled, Pro and subsequent Free
+  verified. Temporary Preview billing variables and alias removed; temporary
+  endpoints disabled, deployment protection restored, bypass removed. Old
+  protected Preview deployment retains a snapshot of a restricted TEST key;
+  review rotation/retirement separately without disrupting Development.
+- Initial resource policy: Free $0, 3 active sponsored Studies, 100 MiB hosted
+  research storage, 1,000 units/new randomization plan; Pro $10 USD/month plus
+  applicable tax, 20 Studies, 1 GiB, 10,000 units. Same scientific workflows.
+  Downgrade does not automatically remove research or authorized access.
+  Both plans remain synthetic-data-only early researcher preview.
+- Public page https://blindstats.com/policies; links on login and Membership.
+  Stripe public details and Checkout policy display configured: terms, privacy
+  and support URL point to /policies; support email contact@mightymetrika.com.
+  Verify actual customer-facing display on first genuine purchase. Policies
+  are initial operational disclosures, not formally legally reviewed.
+- Operational review closed: Supabase Pro organization Spend Cap enabled,
+  email confirmation on, anonymous sign-ins off, 30 email sends/hour/project,
+  30 sign-up/sign-in and token-verification requests/5 min/IP, 150 refreshes
+  per 5 min/IP, 60-second per-user email interval. Vercel $200 team budget
+  active, automatic pause off. Supabase daily physical backups available
+  (latest at review Dec 7 15:06 UTC); no restore exercise, storage files not
+  covered by database backup. Spend Cap applies to covered usage only; service
+  can be restricted at quotas. No claim of full abuse or cost protection.
+- User agreed to close v49 without a self-purchase made solely to test LIVE
+  payments. Genuine customer Checkout, actual LIVE event reconciliation, Pro
+  entitlement, Link cancellation and eventual downgrade remain operational
+  acceptance items. No fabricated transaction, refund, cancellation or manual
+  entitlement grant to satisfy acceptance. See docs/billing-v49.md for runbook.
+- This documentation-only closeout is based on accepted development 8727df0.
+  Closeout procedure: commit only PROJECT_HANDOFF.txt and docs/billing-v49.md,
+  push development, fast-forward main and push, verify both local and remote
+  refs match and working tree clean, return to development. No new deployment
+  or migration is requested. Actual closeout commit hash is established by
+  the operator's successful Git output; the deployed source remains 8727df0.
+- After verifying deployed alias, LIVE endpoint and hosted sensitive billing
+  variable inventory, delete only temporary local DPAPI copies of the LIVE
+  restricted key and webhook secret in %LOCALAPPDATA%\BlindStats\Release.
+  Preserve nonsecret endpoint ID and release journal; do not revoke hosted
+  credentials, alter .env.local, change Stripe CLI credentials or unlink Dev.
+- Next development milestone: user-directed only. v49 feature development is
+  closed; do not repeat sandbox or research acceptance without a concrete
+  reason. First genuine purchase follow-up is operational, not new development.
+  Maintain project-specific account/mode verification before Stripe actions,
+  synthetic-only research restriction and OpenPayables read-only isolation.
+
+HISTORICAL HANDOFF RECORDS FOLLOW (prior statuses and commands are not current).
+
 # December 3, 2026 - v49 IMPLEMENTATION 03 ACCEPTANCE / RELEASE PREPARATION
 
 CURRENT CHECKPOINT (supersedes all earlier candidate and next-step instructions)
