@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { SignOutButton } from "@/components/SignOutButton";
 import { CollectionWorkspace } from "@/components/collection/CollectionWorkspace";
-import { canManageCollection, type Lists } from "@/lib/collection/model";
+import { canEnterCollection, canManageCollection, type Lists, type SavedDraft } from "@/lib/collection/model";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function CollectionPage({ params }: { params: Promise<{ studyId: string }> }) {
@@ -16,17 +16,27 @@ export default async function CollectionPage({ params }: { params: Promise<{ stu
     client.from("study_capabilities").select("capability").eq("study_id", studyId).eq("user_id", userId),
   ]);
   if (study.error || capabilities.error) throw new Error("Unable to load collection access.");
-  if (!study.data || !canManageCollection(new Set((capabilities.data ?? []).map(x => x.capability)))) notFound();
+  const caps = new Set<string>((capabilities.data ?? []).map(x => x.capability));
+  const admin = canManageCollection(caps);
+  if (!study.data || (!admin && !canEnterCollection(caps))) notFound();
   const supported = study.data.file_protection === "managed_at_rest_v1";
   let initial: Lists | null = null;
-  if (supported) {
+  let drafts: SavedDraft[] = [];
+  if (supported && admin) {
     const result = await Promise.all((["units", "instruments", "occasions", "tasks"] as const).map(kind => client.rpc("collection_list_v1", { p_study_id: studyId, p_kind: kind, p_offset: 0 })));
     if (result.some(r => r.error || !Array.isArray(r.data))) throw new Error("Unable to load collection workspace. Refresh and try again.");
     initial = { units: result[0].data, instruments: result[1].data, occasions: result[2].data, tasks: result[3].data } as Lists;
+    const saved = await client.rpc("collection_list_drafts_v1", { p_study_id: studyId, p_offset: 0 });
+    if (saved.error || !Array.isArray(saved.data)) throw new Error("Unable to load saved drafts.");
+    drafts = saved.data as SavedDraft[];
+  } else if (supported) {
+    const tasks = await client.rpc("collection_my_tasks_v1", { p_study_id: studyId, p_offset: 0 });
+    if (tasks.error || !Array.isArray(tasks.data)) notFound();
+    initial = { units: [], instruments: [], occasions: [], tasks: tasks.data } as Lists;
   }
   return <main className="mx-auto min-h-screen w-full max-w-5xl px-6 py-12">
     <div className="flex flex-wrap items-center justify-between gap-4"><Link className="text-sm font-medium text-black/60 underline underline-offset-4 dark:text-white/60" href={`/studies/${studyId}`}>Back to Study</Link><SignOutButton/></div>
     <header className="mt-6"><p className="text-sm text-black/60 dark:text-white/60">{study.data.name}</p><h1 className="mt-1 text-3xl font-semibold">Data collection</h1></header>
-    {initial ? <CollectionWorkspace key={`${studyId}:${userId}`} studyId={studyId} archived={study.data.lifecycle !== "active"} initial={initial}/> : <p className="mt-6 text-sm">Hosted collection is unavailable for recipient-only encrypted Studies. Existing file protection remains unchanged.</p>}
+    {initial ? <CollectionWorkspace key={`${studyId}:${userId}`} studyId={studyId} archived={study.data.lifecycle !== "active"} initial={initial} initialDrafts={drafts} admin={admin}/> : <p className="mt-6 text-sm">Hosted collection is unavailable for recipient-only encrypted Studies. Existing file protection remains unchanged.</p>}
   </main>;
 }

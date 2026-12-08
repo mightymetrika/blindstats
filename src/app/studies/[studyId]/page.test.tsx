@@ -98,3 +98,12 @@ describe("Study collection navigation", () => {
     expect(screen.queryByRole("heading", { name: "Data collection" })).not.toBeInTheDocument();
   });
 });
+
+it("opens the collection workspace for dedicated task personnel without granting randomization access", async () => {
+  const rpc = setup(["collection.enter"], null);
+  await show();
+  const article = screen.getByRole("heading", { name: "Data collection" }).closest("article");
+  expect(within(article!).getByRole("link", { name: "Open workflow" })).toHaveAttribute("href", `/studies/${studyId}/collection`);
+  expect(screen.queryByRole("heading", { name: "Random assignment" })).not.toBeInTheDocument();
+  expect(rpc).not.toHaveBeenCalled();
+});

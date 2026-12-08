@@ -13,7 +13,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.getClaims.mockResolvedValue({ data: { claims: { sub: "actor" } }, error: null });
   mocks.createClient.mockResolvedValue({ auth: { getClaims: mocks.getClaims }, rpc: mocks.rpc });
-  mocks.rpc.mockImplementation(async (name: string) => ({ data: name === "get_my_membership_v1" ? membership : { status: "none", hasCustomer: false }, error: null }));
+  mocks.rpc.mockImplementation(async (name: string) => ({ data: name === "get_my_membership_v1" ? membership : name === "get_my_collection_usage_v1" ? { usedBytes: 0, limitBytes: 26214400 } : { status: "none", hasCustomer: false }, error: null }));
   mocks.billingConfig.mockReturnValue({ key: "server-only-test-marker" });
   mocks.redirect.mockImplementation((url: string): never => { throw new Error(`NEXT_REDIRECT:${url}`); });
 });
@@ -21,8 +21,9 @@ afterEach(cleanup);
 describe("Membership page", () => {
   it("uses only self-scoped RPCs and does not expose configuration", async () => {
     render(await MembershipPage());
-    expect(mocks.rpc.mock.calls).toEqual([["get_my_membership_v1"], ["get_my_billing_v1"]]);
+    expect(mocks.rpc.mock.calls).toEqual([["get_my_membership_v1"], ["get_my_billing_v1"], ["get_my_collection_usage_v1"]]);
     expect(screen.getByRole("heading", { name: "Membership" })).toBeInTheDocument();
+    expect(screen.getByText("Hosted collection data")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Upgrade to Pro" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "About, pricing, terms and privacy policy" })).toHaveAttribute("href", "/policies");
     expect(document.body.textContent).not.toContain("server-only-test-marker");

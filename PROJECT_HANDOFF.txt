@@ -1,3 +1,28 @@
+# December 8, 2026 — v50 Implementation 02 candidate
+
+Implementation 01 local closeout passed at
+556947fe98c0b4abc068f4f806bb9510024ab32f (442/442 tests; TypeScript, lint,
+build; Development 35/35 migrations, DB lint and explicit SQL regression
+BS998 confirmation). Local development clean, one commit ahead of last
+known origin/development 260ad9a; GitHub push deferred due to cafe network.
+Main/Production unchanged. The supplied source archive SHA256 is
+0d8923f7de3701b1a24616a3a23920cf278474a5f793fe0a74485a2d0812434c.
+
+Implementation 02 candidate adds durable drafts, task-scoped staff entry,
+revocation audit, version/occasion/prefix-filtered data CSV/codebook/exact
+JSON snapshots, and membership collection usage display. No randomization
+integration, hosted AI, dependency changes or Production actions. Preserve
+strict change discipline from the prior section, independent manual collection
+for Free/Pro, Pro-only AI later, and recipient-only custody protection.
+
+Next: apply on local development at 556947f. Validate application, then defer
+network operations until reliable connectivity. Development migration and
+rollback-only collection SQL tests must pass before acceptance; do not claim
+full concurrency/browser validation. See docs/collection-v50.md for scope and
+remaining limitations.
+
+PRIOR IMPLEMENTATION 01 HISTORICAL CANDIDATE RECORD FOLLOWS.
+
 # December 7, 2026 - v50 INITIAL STANDALONE COLLECTION CANDIDATE
 
 The user approved the v50 direction following accepted v49 closeout at

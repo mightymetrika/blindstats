@@ -5,7 +5,7 @@ import { StudyEncryptionSetup } from "@/components/research-transfer/StudyEncryp
 import { StudyLifecycleControl } from "@/components/studies/StudyLifecycleControl";
 import { SignOutButton } from "@/components/SignOutButton";
 import { createClient } from "@/lib/supabase/server";
-import { canManageCollection } from "@/lib/collection/model";
+import { canEnterCollection, canManageCollection } from "@/lib/collection/model";
 
 import { createBlindingWorkflow } from "./blinding/actions";
 
@@ -278,7 +278,7 @@ export default async function StudyPage({ params }: StudyPageProps) {
             </Link>
           </article>
         )}
-        {canManageCollection(capabilitySet) && (
+        {(canManageCollection(capabilitySet) || canEnterCollection(capabilitySet)) && (
           <article className="mt-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
             <h3 className="text-lg font-semibold">Data collection</h3>
             <p className="mt-1 text-sm text-black/60 dark:text-white/60">

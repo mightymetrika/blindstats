@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { canUpgrade, formatBytes, formatDate, usagePercent, type Billing, type Membership } from "@/lib/membership/presentation";
+import { canUpgrade, formatBytes, formatDate, usagePercent, type Billing, type Membership, type CollectionUsage } from "@/lib/membership/presentation";
 import { UpgradeButton } from "./UpgradeButton";
 
 const card = "rounded-2xl border border-black/10 p-6 dark:border-white/15";
@@ -12,7 +12,7 @@ function Resource({ label, used, limit, storage = false }: { label: string; used
   </div>;
 }
 const statusLabels: Record<string, string> = { none: "No subscription", active: "Active", past_due: "Payment overdue", incomplete: "Payment incomplete", incomplete_expired: "Checkout expired", trialing: "Trial", paused: "Paused", unpaid: "Unpaid", canceled: "Canceled" };
-export function MembershipOverview({ membership, billing, checkoutAvailable }: { membership: Membership; billing: Billing | null; checkoutAvailable: boolean }) {
+export function MembershipOverview({ membership, billing, checkoutAvailable, collectionUsage }: { membership: Membership; billing: Billing | null; checkoutAvailable: boolean; collectionUsage?: CollectionUsage | null }) {
   const { limits, usage } = membership;
   const upgrade = billing !== null && canUpgrade(membership, billing);
   return <>
@@ -23,6 +23,7 @@ export function MembershipOverview({ membership, billing, checkoutAvailable }: {
         <Resource label="Active sponsored Studies" used={usage.activeStudies} limit={limits.activeStudies} />
         <Resource label="Hosted research storage" used={usage.readyStorageBytes + usage.reservedStorageBytes} limit={limits.storageBytes} storage />
         <p className="-mt-3 text-sm text-black/60 dark:text-white/60">Stored: {formatBytes(usage.readyStorageBytes)} · Pending reservations: {formatBytes(usage.reservedStorageBytes)}</p>
+        {collectionUsage ? <><Resource label="Hosted collection data" used={collectionUsage.usedBytes} limit={collectionUsage.limitBytes} storage /><p className="-mt-3 text-sm text-black/60 dark:text-white/60">Logical collection bytes, separate from research-file storage; historical responses and archived records count.</p></> : collectionUsage === null ? <p className="text-sm">Collection usage temporarily unavailable.</p> : null}
         <p className="text-sm"><span className="font-medium">New randomization plan capacity:</span> {limits.randomizationCapacity.toLocaleString("en-US")} units per plan</p>
       </div>
       <p className="mt-5 text-sm text-black/60 dark:text-white/60">Allowances apply to Studies you sponsor, not all Studies you participate in. Archiving frees an active Study slot but does not release stored-file quota. Existing research and authorized access are not automatically removed when membership changes.</p>
@@ -44,8 +45,8 @@ export function MembershipOverview({ membership, billing, checkoutAvailable }: {
       <h2 className="text-xl font-semibold">Compare memberships</h2>
       <p className="mt-2 text-sm text-black/60 dark:text-white/60">Both plans include the same core research workflows. Pro increases the resource allowances.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <article className={card}><h3 className="text-lg font-semibold">Free</h3><p className="mt-2 text-2xl font-semibold">$0</p><ul className="mt-4 space-y-2 text-sm"><li>3 active sponsored Studies</li><li>100 MiB hosted research storage</li><li>1,000 units per new randomization plan</li></ul></article>
-        <article className={card}><h3 className="text-lg font-semibold">Pro</h3><p className="mt-2 text-2xl font-semibold">$10 <span className="text-sm font-normal">USD/month + applicable tax</span></p><ul className="mt-4 space-y-2 text-sm"><li>20 active sponsored Studies</li><li>1 GiB hosted research storage</li><li>10,000 units per new randomization plan</li></ul>
+        <article className={card}><h3 className="text-lg font-semibold">Free</h3><p className="mt-2 text-2xl font-semibold">$0</p><ul className="mt-4 space-y-2 text-sm"><li>3 active sponsored Studies</li><li>100 MiB hosted research storage</li><li>1,000 units per new randomization plan</li><li>25 MiB hosted collection data</li></ul></article>
+        <article className={card}><h3 className="text-lg font-semibold">Pro</h3><p className="mt-2 text-2xl font-semibold">$10 <span className="text-sm font-normal">USD/month + applicable tax</span></p><ul className="mt-4 space-y-2 text-sm"><li>20 active sponsored Studies</li><li>1 GiB hosted research storage</li><li>10,000 units per new randomization plan</li><li>250 MiB hosted collection data</li></ul>
           {upgrade && checkoutAvailable ? <UpgradeButton /> : upgrade ? <p className="mt-4 text-sm">Checkout is currently unavailable.</p> : membership.planCode === "pro" ? <p className="mt-4 text-sm font-medium">Your current plan</p> : null}
           <p className="mt-3 text-sm text-black/60 dark:text-white/60">Renews monthly until canceled. Manage payment details and cancellation through Link.</p>
         </article>

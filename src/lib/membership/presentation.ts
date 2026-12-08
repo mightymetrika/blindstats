@@ -73,3 +73,9 @@ export function approvedCheckoutUrl(value: unknown): string | null {
     return url.origin === "https://checkout.stripe.com" && !url.username && !url.password ? url.href : null;
   } catch { return null; }
 }
+
+export type CollectionUsage = { usedBytes: number; limitBytes: number };
+export function parseCollectionUsage(value: unknown): CollectionUsage {
+  const u = object(value);
+  return { usedBytes: count(u.usedBytes), limitBytes: count(u.limitBytes) };
+}

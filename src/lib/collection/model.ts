@@ -11,7 +11,7 @@ export type Unit = { id: string; research_id: string; unit_type: string; parent_
 export type Instrument = { instrument_id: string; version: number; title: string };
 export type Occasion = { id: string; label: string };
 export type Task = { id: string; research_id: string; occasion: string; title: string; instrument_version: number; revision: number };
-export type Response = { revision: number; answers: Answers; reason: string | null; entry_actor_id: string; recorded_at: string; entry_mode: "study_personnel" };
+export type Response = { revision: number; answers: Answers; reason?: string | null; entry_actor_id?: string; recorded_at: string; entry_mode: "study_personnel" };
 export type TaskDetail = { id: string; research_id: string; occasion: string; instrument_id: string; instrument_version: number; definition: Definition; latest_revision: number; response: Response | null };
 export type Lists = { units: Unit[]; instruments: Instrument[]; occasions: Occasion[]; tasks: Task[] };
 export const PAGE_SIZE = 50;
@@ -67,3 +67,14 @@ export function validateAnswers(def: Definition, answers: Answers): void {
   if (new TextEncoder().encode(JSON.stringify(answers)).length > 100000) throw new Error("Response is too large.");
 }
 export function blankDefinition(): Definition { return { schemaVersion: 1, title: "", items: [{ id: "item_1", label: "", type: "text" }] }; }
+
+export type SavedDraft = { instrument_id: string; base_version: number; revision: number; title: string };
+export type TaskGrant = { user_id: string; email: string | null; granted_at: string };
+export function canEnterCollection(caps: ReadonlySet<string>) {
+  return caps.has("collection.enter") && !["analysis.lock", "unblinding.request", "unblinded.receive"].some(c => caps.has(c));
+}
+// Durable drafts may contain blank wording, but not invalid identifiers/codes.
+export function validateDraft(d: Definition): void {
+  if (new TextEncoder().encode(JSON.stringify(d)).length > 100000) throw new Error("Instrument draft is too large.");
+  parseDefinition({ ...d, title: d.title.trim() ? d.title : "Draft", items: d.items.map(item => ({ ...item, label: item.label.trim() ? item.label : "Draft", ...(item.options ? { options: item.options.map(o => ({ ...o, label: o.label.trim() ? o.label : "Draft" })) } : {}) })) });
+}
