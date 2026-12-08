@@ -5,6 +5,7 @@ import { StudyEncryptionSetup } from "@/components/research-transfer/StudyEncryp
 import { StudyLifecycleControl } from "@/components/studies/StudyLifecycleControl";
 import { SignOutButton } from "@/components/SignOutButton";
 import { createClient } from "@/lib/supabase/server";
+import { canManageCollection } from "@/lib/collection/model";
 
 import { createBlindingWorkflow } from "./blinding/actions";
 
@@ -275,6 +276,19 @@ export default async function StudyPage({ params }: StudyPageProps) {
             <Link className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/randomization`}>
               Open workflow
             </Link>
+          </article>
+        )}
+        {canManageCollection(capabilitySet) && (
+          <article className="mt-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
+            <h3 className="text-lg font-semibold">Data collection</h3>
+            <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+              Study research units, instruments and repeated measurements.
+            </p>
+            {strictProtection ? <p className="mt-5 text-sm">Hosted collection unavailable with recipient-only encryption.</p> : (
+              <Link className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/collection`}>
+                Open workflow
+              </Link>
+            )}
           </article>
         )}
       </section>

@@ -83,3 +83,18 @@ describe("Study lifecycle controls", () => {
     expect(screen.queryByRole("heading", { name: "Study management" })).not.toBeInTheDocument();
   });
 });
+
+describe("Study collection navigation", () => {
+  it("shows a standalone collection link to Study administrators", async () => {
+    const rpc = setup(["study.manage", "membership.manage", "capability.manage"], false);
+    await show();
+    const article = screen.getByRole("heading", { name: "Data collection" }).closest("article");
+    expect(article).not.toBeNull();
+    expect(within(article!).getByRole("link", { name: "Open workflow" })).toHaveAttribute("href", `/studies/${studyId}/collection`);
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("get_randomization_activation_status_v1", { p_study_id: studyId });
+  });
+  it("does not expose collection to a blinded analyst", async () => {
+    setup(["analysis.lock"], null); await show();
+    expect(screen.queryByRole("heading", { name: "Data collection" })).not.toBeInTheDocument();
+  });
+});

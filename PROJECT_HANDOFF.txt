@@ -1,3 +1,46 @@
+# December 7, 2026 - v50 INITIAL STANDALONE COLLECTION CANDIDATE
+
+The user approved the v50 direction following accepted v49 closeout at
+260ad9afa1e77e3dd871498a60e86f15ea3ce271. This patch is a candidate only;
+no acceptance, Git commit, database migration or deployment has occurred.
+Development and Production were last confirmed 34/34 migrations at v49.
+
+Strict change discipline: Make only the changes necessary to accomplish the
+currently agreed task. Previously accepted UI interfaces, layouts, styling,
+wording, controls, navigation and interactions should be treated as established
+requirements, not opportunities for unsolicited improvement. Do not introduce
+unrelated refactoring, cosmetic changes, component restructuring or behavioral
+changes. If a potentially useful improvement lies outside scope, mention it
+separately rather than implementing it without approval. Every modified file
+must have a clear justification directly related to the agreed task.
+
+Accepted v50 product decisions: standalone data collection independent of
+random assignment; authenticated Study personnel initially, extensible to
+participant invitations/public forms later; Study-scoped research identities
+with parent-child relationships; managed hosted synthetic data only, no
+weakening recipient-only encryption; optional AI Pro-only initially with
+strict per-account and global spend limits. Free retains manual collection.
+
+Initial candidate adds private collection schema, immutable units/instruments/
+occasions/tasks/response revisions, bounded RPCs, sponsor-wide provisional
+25/250 MiB logical collection quotas, manual editor/preview/import/export,
+standalone admin data entry/correction and JSON record export. Only Study
+administrators may access this first slice. No allocation integration or
+provider credentials introduced. All existing scientific, billing and storage
+workflows remain unchanged. See docs/collection-v50.md for explicit deferred
+scope, validation and custody boundary. Scoped staff access, multi-record CSV
+and codebook export, integration, cost tests and Pro-only AI remain to do.
+
+Next action: apply candidate on development from clean 260ad9a; validate
+full app tests, TypeScript, lint, build and git diff --check. Verify linked
+Development kfrfemqoalzxwzecyjjf and inspect migration list/dry-run; only
+20261207183000_create_collection_foundation.sql may be pending. Apply to DEV
+only and run rollback-only tests/sql/collection-foundation.sql plus DB lint.
+No Production changes, no Stripe operations, no OpenPayables modifications.
+Do not declare this candidate accepted before user returns actual results.
+
+PRIOR ACCEPTED v49 CHECKPOINT FOLLOWS.
+
 # December 7, 2026 - v49 PRODUCTION RELEASE / DOCUMENTATION CLOSEOUT
 
 CURRENT CHECKPOINT (supersedes earlier candidate and next-step instructions)
