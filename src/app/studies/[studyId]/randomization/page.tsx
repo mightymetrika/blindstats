@@ -30,6 +30,10 @@ export default async function RandomizationPage({ params, searchParams }: {
     canManage || caps.includes("randomization.release") ? client.rpc("list_randomization_members_v1", { p_study_id: studyId }) : Promise.resolve({ data: [], error: null }),
   ]);
   if (workflow.error || members.error) throw new Error("Unable to load the randomization workflow. Refresh and try again.");
+  // Only assignment/revelation operators need the opt-in mode flag.
+  const mode = workflow.data && (caps.includes("randomization.assign") || caps.includes("randomization.reveal"))
+    ? await client.rpc("collection_assignment_mode_v1", { p_study_id: studyId }) : { data: false, error: null };
+  if (mode.error || typeof mode.data !== "boolean") throw new Error("Unable to verify enrollment linkage.");
   return <main className="mx-auto min-h-screen w-full max-w-5xl px-6 py-12">
     <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
       <Link className="text-sm font-medium text-black/60 underline underline-offset-4 dark:text-white/60" href={`/studies/${studyId}`}>Back to Study</Link>
@@ -39,6 +43,6 @@ export default async function RandomizationPage({ params, searchParams }: {
       <p className="text-sm text-black/60 dark:text-white/60">{study.data.name}</p>
       <h1 className="mt-1 text-3xl font-semibold">Random assignment</h1>
     </header>
-    <RandomizationWorkspace key={`${studyId}:${userId}`} studyId={studyId} studyName={study.data.name} userId={userId} archived={study.data.lifecycle !== "active"} capabilities={caps} canManage={canManage} workflow={workflow.data as Workflow | null} members={(members.data ?? []) as Member[]} offsets={offsets}/>
+    <RandomizationWorkspace key={`${studyId}:${userId}`} studyId={studyId} studyName={study.data.name} userId={userId} archived={study.data.lifecycle !== "active"} capabilities={caps} canManage={canManage} workflow={workflow.data as Workflow | null} members={(members.data ?? []) as Member[]} offsets={offsets} collectionIntegrated={mode.data}/>
   </main>;
 }

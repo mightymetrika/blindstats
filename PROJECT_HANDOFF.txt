@@ -1,3 +1,41 @@
+# December 8, 2026 — v50 Implementation 03 candidate
+
+Implementation 02 LOCAL CLOSEOUT PASSED at
+47c2cb42e58a9587309fba11cf66bc5f8796dc23. All 18 files verified, 454/454
+application tests across 68 files passed with temporary maxWorkers=2 and
+15-second test timeout (two earlier legacy blinding timeouts only; no source
+fix), TypeScript, ESLint and build passed. Working tree clean. Local development
+is two commits ahead of last known origin/development 260ad9a; remote tracking
+refs may be stale. Source archive SHA256:
+bc516b513dcdcc24c921f4d8f6c36f31c9abca528b337327a23ba0c67f09afe4.
+Mightymetrika commit identity verified. Cafe connectivity prevented GitHub
+operations; do not change global credentials, account routing or network
+settings. Last verified Development migration count 35/35 (Implementation 01).
+Implementation 02 migration 20261208180000 is pending; no Production changes.
+
+Implementation 03 candidate: opt-in enrollment linkage before first assignment,
+immutable eligibility/stratum decisions tied to exact saved response revision,
+explicit withdrawal/recommitment, transactional assignment guard and consumed
+commitment history, separate collection-only personnel in linked Studies,
+assignment-unit identity join key for individual/cluster data exports, and
+allocation CSV only from existing authorized revelation certificate. Existing
+standalone workflows and randomization engine remain intact. File-mediated
+blinding handoff; no automatic unblinded join. No AI, billing or dependency
+changes. New additive migration 20261208190000_link_collection_randomization.sql.
+See docs/collection-v50.md for limitations and acceptance tests. Local patch
+validation pending; both Implementation 02 and 03 hosted validation pending.
+
+Next: apply candidate to clean 47c2cb4, verify local tests/build, then commit
+locally if offline. When connectivity is reliable, verify intended GitHub
+account and remote refs; verify Development identity and validate pending
+migrations in order with rollback-only SQL tests and existing Development
+randomization integration script (new cross-session races). Do not authorize
+Production implicitly. Optional Pro-only AI with strict budget enforcement and
+over-quota collection/correction continuity remain to be completed before
+release. Preserve strict change discipline and independently usable collection.
+
+PRIOR IMPLEMENTATION 02 HISTORICAL CANDIDATE RECORD FOLLOWS.
+
 # December 8, 2026 — v50 Implementation 02 candidate
 
 Implementation 01 local closeout passed at

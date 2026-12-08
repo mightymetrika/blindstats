@@ -195,3 +195,124 @@ ten standalone Node assertion groups passed; syntax transpilation of all 14
 changed TS/TSX files passed. Full Vitest, full project type checking, ESLint,
 Next.js build and PostgreSQL execution are not available in the authoring
 environment. The new migration is statically reviewed, not DB-validated.
+
+## Implementation 03 — enrollment-linked randomization candidate
+
+Implementation 02 local closeout passed at `47c2cb42e58a9587309fba11cf66bc5f8796dc23`
+(454/454 application tests with temporary two-worker/15-second settings;
+TypeScript, lint and build passed). Implementation 02's migration and SQL
+regression are **not yet accepted on Development**. The last verified remote
+Development database has 35 migrations; the local source has 36. Local Git
+is two commits ahead of the last known origin/development at `260ad9a`.
+
+### Scientific workflow and scope
+
+- Collection remains independent of randomization. Use a normal managed-storage
+  Study, publish an enrollment instrument and schedule a task for a root
+  research unit (e.g. participant or school). Record its synthetic response.
+- Separately activate the existing randomization plan with its intended strata.
+  Open the enrollment task, select **Enrollment linkage**, and explicitly
+  enable linkage before assigning the first unit. This fixes one root unit
+  type, occasion and published instrument version for the entire plan. The
+  collection administrator must also have randomization configuration access
+  to enable linkage. No conversion after standalone assignments and no automatic
+  activation or mode change. Root units can be individual or cluster assignment
+  units. Direct children can have their own independently scheduled assessments;
+  deeper hierarchies are not automatically mapped to clusters in this candidate.
+- Review the saved enrollment response, select eligible/not eligible, select
+  the committed stratum when eligible, and record a justification. This is an
+  explicit researcher decision, not an automated eligibility or stratification
+  algorithm. For cluster enrollment, use an assessment of the root cluster;
+  eligibility derived across multiple instruments/child responses must be
+  summarized and reviewed by the investigator. Do not invent or change source
+  measurements to correct an eligibility decision. A decision can be revised
+  or withdrawn with a new immutable decision revision against the same saved
+  response before assignment. A changed response requires recommitment; unsaved
+  edits cannot be committed through the UI. Each commitment references the
+  exact published instrument and immutable response revision through its task.
+- The existing assignment UI can explicitly load the first 1,000 ready
+  pseudonymous IDs and committed strata, without receiving source responses or
+  justifications. Review selection/order/capacity; remove units if needed before
+  assignment. The database enforces the current eligible decision and matching
+  stratum for **every** row in the original assignment transaction, even for
+  direct calls to the existing assignment RPC. Study, workflow and current
+  assignment-capability locks coordinate with corrections, configuration and
+  permission changes. A failing unit rolls back the entire assignment batch.
+  The existing sequence generation, certificates, idempotent assignment retries
+  and disclosure workflow are unchanged. Later corrections never change the
+  consumed decision or stratum, and cannot cause rerandomization. The selected
+  task displays its latest 50 immutable decision records with assignment link.
+- Use separate collection-only personnel accounts for scoped outcome entry in
+  linked Studies. They may see and record only the assigned task, not assignment
+  histories, plan parameters, enrollment decisions or allocations. They cannot
+  hold other Study capabilities while actively scoped; prior system-recorded
+  allocation revelation precludes a new task grant even after reveal capability
+  removal. Incompatible existing scopes block opt-in. Grant operations wait for
+  in-flight revelation before checking exposure. Administrators are not a
+  blinded-assessor role. Intervention staff receive allocations only through
+  the original recipient-specific authorization and revelation functions.
+  This conservative separation is Study-wide in the linked mode; ordinary
+  standalone collection roles are unchanged. The researcher still has to ensure
+  instrument names, question text, task selection, response content and external
+  communication do not reveal allocations. Software cannot erase human knowledge.
+- In linked Studies the existing collection data CSV and exact JSON snapshot
+  include `assignment_unit_research_id` (root's own ID or direct parent's ID;
+  null for a unit outside that structure). It is a prospective identity link,
+  not proof of random assignment, and contains no allocation or stratum. The
+  snapshot additionally identifies the linked workflow. Standalone exports keep
+  their existing format. An authorized recipient can download an allocation CSV
+  directly from a revelation certificate, including the same join key, committed
+  stratum, arm and event provenance. The exact certificate JSON is retained;
+  spreadsheet-formula-like text is escaped in CSV as in existing collection
+  exports. Match workflow identifiers and use a custodian to prepare the existing
+  multi-file blinding package; do not give an unblinded allocation CSV to an
+  analyst. Join on assignment-unit key rather than observation-unit ID for
+  clusters. The handoff is intentionally file-mediated, not automatic cross-page
+  transfer or server-side unblinded merging. Preserve original exports and
+  certificates; the independent files are not one atomic combined snapshot.
+- Link configuration and enrollment decisions use the existing logical collection
+  quota. Eligible decisions also reserve logical bytes for consumption linkage
+  before assignment so a subsequent downgrade cannot block consumption of an
+  already committed decision. Superseded decision reservations remain charged
+  conservatively. No new AI cost, provider, billing, dependency or file custody
+  behavior. Existing over-quota response/correction continuity remains a release
+  qualification: resolve before Production.
+
+### Validation to complete
+
+1. Verify and apply the path-preserving patch at clean local `47c2cb4`. Run all
+   application tests with the previously successful temporary worker/timeout
+   settings, installed TypeScript, ESLint, Next build, and whitespace check.
+2. When connectivity returns, verify GitHub account and repository independently;
+   verify Development project `kfrfemqoalzxwzecyjjf`. The migration inventory must
+   reflect both pending migrations `20261208180000_complete_standalone_collection.sql`
+   and `20261208190000_link_collection_randomization.sql` if neither was pushed.
+   Validate Implementation 02 on its own before applying Implementation 03 if
+   possible. Expect 36 then 37 matched migrations. Do not modify applied migrations.
+3. Execute all three rollback-only collection SQL regression files against
+   Development. The new `tests/sql/collection-randomization.sql` covers direct
+   RPC bypass, stale response/decision, withdrawal, atomic mixed-batch rollback,
+   idempotent assignment, separate assign/reveal/collector roles, historical
+   disclosure, individual and cluster exports, and standalone randomization.
+   Its success notice is `V50 COLLECTION RANDOMIZATION SQL VALIDATION PASSED
+   (fixtures rolled back)`. Use explicit completion confirmation if the CLI
+   suppresses the notice, as for Implementation 01.
+4. Run the existing Development-only randomization integration suite via
+   `scripts/run-development-randomization-test.ps1` with the existing verified
+   synthetic accounts and local credentials (never share secrets). A new
+   two-session test races enrollment correction against assignment and disclosure
+   against capability removal/task grant. The test archives only its synthetic
+   Study using the established integration convention. It is not part of ordinary
+   local `npm test` and must not be run against Production.
+5. Consolidate browser acceptance later: standalone and integrated Study,
+   explicit linkage, root cluster and child outcomes, authorization/revelation,
+   scope-limited collector, exports with shared identity, existing multi-dataset
+   blinding/file delivery/analysis locking/unblinding. No need for a full browser
+   pass at this intermediate checkpoint.
+
+Authoring checks: baseline archive SHA256 verified, five related pure TypeScript
+modules compiled in strict mode, direct Node assertions exercised roster parsing,
+CSV safety and linkage, TS/TSX syntax checked, and prior migrations compared
+byte-for-byte. The container does not have the repository dependencies, Node 24
+or PostgreSQL; full application, migration, actual concurrency, hosted and
+browser validation remain pending.

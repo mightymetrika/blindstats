@@ -103,4 +103,22 @@ describe("Randomization Study workspace",()=>{
     mocks.rpc.mockResolvedValueOnce(result({grantId,revokedAt:ts}));show({capabilities:["randomization.release"],workflow:{...workflow,grants:[grant]}});
     click("Revoke authorization");await waitFor(()=>expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("revoke_randomization_disclosure_v1",{p_workflow_id:workflowId,p_grant_id:grantId}));
   });
+  it("loads only the ready enrollment roster in a linked workflow and still requires explicit assignment",async()=>{
+    mocks.rpc.mockResolvedValueOnce(result(assignment.units)).mockResolvedValueOnce(result(assignment));
+    show({capabilities:["randomization.assign"],collectionIntegrated:true});
+    click("Load committed enrollment roster");
+    await waitFor(()=>expect(screen.getByLabelText("Randomization-unit identifiers")).toHaveValue("P1\tNorth\nP2\tSouth"));
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("collection_ready_roster_v1",{p_study_id:studyId});
+    click("Randomly assign");await screen.findByRole("heading",{name:"Random Assignment Certificate"});
+    expect(mocks.rpc).toHaveBeenLastCalledWith("assign_randomization_v1",{p_workflow_id:workflowId,p_event_id:eventId,p_roster:assignment.units});
+    expect(screen.queryByRole("button",{name:"Download authorized allocation CSV"})).not.toBeInTheDocument();
+  });
+  it("offers allocation CSV only after an authorized linked revelation",async()=>{
+    mocks.rpc.mockResolvedValueOnce(result(revelation));
+    show({userId:b,capabilities:["randomization.reveal"],collectionIntegrated:true,workflow:{...workflow,strata:null,grants:[grant]}});
+    expect(screen.queryByRole("button",{name:"Download authorized allocation CSV"})).not.toBeInTheDocument();
+    change("Units to reveal","P1");click("Reveal allocations");
+    expect(await screen.findByRole("button",{name:"Download authorized allocation CSV"})).toBeInTheDocument();
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+  });
 });

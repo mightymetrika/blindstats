@@ -280,4 +280,60 @@ describe("Development randomization governance", () => {
     expect(checked(await a.rpc(rpc, args), "Archived activated status").data).toBe(true);
   });
 
+  it("serializes linked enrollment corrections and assignment across authenticated sessions", async () => {
+    const studyId = await newStudy();
+    const { workflowId } = await activate(studyId);
+    const scope = { p_study_id: studyId };
+    const ins = randomUUID();
+    const definition = { schemaVersion: 1, title: "Synthetic enrollment", items: [{ id: "score", label: "Score", type: "integer" }] };
+    const first = { score: { state: "observed", value: 1 } };
+    const corrected = { score: { state: "observed", value: 2 } };
+    checked(await a.rpc("collection_publish_v1", { ...scope, p_instrument_id: ins, p_expected_version: 0, p_definition: definition }), "Publish synthetic enrollment");
+    const u = checked(await a.rpc("collection_register_unit_v1", { ...scope, p_research_id: "P1", p_unit_type: "participant" }), "Enroll unit").data;
+    const o = checked(await a.rpc("collection_create_occasion_v1", { ...scope, p_label: "Enrollment" }), "Create enrollment occasion").data;
+    const t = checked(await a.rpc("collection_schedule_v1", { ...scope, p_unit_id: u, p_occasion_id: o, p_instrument_id: ins, p_version: 1 }), "Schedule enrollment").data;
+    const task = { ...scope, p_task_id: t };
+    checked(await a.rpc("collection_record_v1", { ...task, p_expected_revision: 0, p_answers: first }), "Record enrollment");
+    checked(await a.rpc("collection_enable_assignment_link_v1", task), "Enable linkage");
+    checked(await a.rpc("collection_commit_enrollment_v1", { ...task, p_expected_revision: 1, p_expected_decision_revision: 0, p_eligible: true, p_stratum_id: "north", p_eligibility_note: "Synthetic eligible" }), "Commit enrollment");
+    checked(await a.rpc("set_randomization_capabilities_v1", setup(studyId, bEmail, ["randomization.assign"])), "Grant separate assignment access");
+    const eventId = randomUUID();
+    const [assigned, correction] = await Promise.all([
+      b.rpc("assign_randomization_v1", assignment(workflowId, eventId, [unit("P1")])),
+      a.rpc("collection_record_v1", { ...task, p_expected_revision: 1, p_answers: corrected, p_reason: "Synthetic concurrent correction" }),
+    ]);
+    expect(checked(correction, "Concurrent correction").data).toBe(2);
+    const status = checked(await a.rpc("collection_assignment_status_v1", task), "Read committed decision").data;
+    expect(status.history[0].response_revision).toBe(1);
+    expect(checked(await b.rpc("collection_ready_roster_v1", scope), "Read ready roster after race").data).toEqual([]);
+    if (assigned.error) {
+      expect(assigned.error.message).toContain("Linked assignment requires current committed enrollment");
+      expect(status.history[0].assignment_id).toBeNull();
+      checked(await a.rpc("collection_commit_enrollment_v1", { ...task, p_expected_revision: 2, p_expected_decision_revision: 1, p_eligible: true, p_stratum_id: "north", p_eligibility_note: "Corrected synthetic enrollment" }), "Recommit after correction");
+      checked(await b.rpc("assign_randomization_v1", assignment(workflowId, eventId, [unit("P1")])), "Assign corrected enrollment");
+    } else {
+      expect(status.history[0].assignment_id).toBe(eventId);
+      expect(assigned.data.units).toEqual([unit("P1")]);
+      expect(JSON.stringify(assigned.data)).not.toContain("armId");
+    }
+    // Now race actual revelation against direct capability removal and a task
+    // grant. If revelation wins, the account must never become a scoped collector.
+    checked(await a.rpc("set_randomization_capabilities_v1", setup(studyId, bEmail, ["randomization.reveal"])), "Grant separate revelation access");
+    const grantId = randomUUID();
+    checked(await a.rpc("authorize_randomization_disclosure_v1", disclosure(workflowId, grantId, bId, ["P1"])), "Authorize synthetic allocation");
+    const [revealed, scoped] = await Promise.all([
+      b.rpc("reveal_randomization_v1", revelation(workflowId, randomUUID(), grantId, ["P1"])),
+      (async () => {
+        checked(await a.from("study_capabilities").delete().eq("study_id", studyId).eq("user_id", bId).eq("capability", "randomization.reveal"), "Remove revelation capability directly");
+        return a.rpc("collection_grant_task_v1", { ...task, p_email: bEmail });
+      })(),
+    ]);
+    if (!revealed.error) {
+      expect(scoped.error?.message).toContain("prior allocation disclosure");
+      expect((await b.rpc("collection_get_task_v1", task)).error).not.toBeNull();
+    } else {
+      expect(checked(scoped, "Collection-only grant after denied revelation").data).toBe(bId);
+      expect(checked(await b.rpc("collection_get_task_v1", task), "Read assigned synthetic assessment").data.research_id).toBe("P1");
+    }
+  });
 });

@@ -44,4 +44,14 @@ describe("collection snapshot exports", () => {
     const output = buildCollectionExport(snapshot);
     expect(buildCollectionExport(JSON.parse(output.snapshotJson))).toEqual(output);
   });
+  it("adds the shared assignment join key only for linked snapshots, without allocations", () => {
+    const linked = { ...snapshot, assignment_workflow_id: "workflow", rows: snapshot.rows.map(r => ({ ...r, assignment_unit_research_id: "school1" })) };
+    const output = buildCollectionExport(linked);
+    expect(output.dataCsv.split("\r\n")[0]).toMatch(/,"assignment_unit_research_id"$/);
+    expect(output.dataCsv.split("\r\n")[1]).toMatch(/,"school1"$/);
+    expect(output.dataCsv).not.toContain('"allocation"');
+    expect(buildCollectionExport(snapshot).dataCsv).not.toContain('"assignment_unit_research_id"');
+    expect(() => buildCollectionExport({ ...snapshot, assignment_workflow_id: "workflow" })).toThrow();
+    expect(buildCollectionExport(JSON.parse(output.snapshotJson))).toEqual(output);
+  });
 });

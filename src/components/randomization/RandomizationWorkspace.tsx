@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { buildAllocationCsv, formatReadyRoster } from "@/lib/collection/assignment";
 import { createClient } from "@/lib/supabase/client";
 import { RANDOMIZATION_LIMITS, type RandomizationMethod } from "@/lib/randomization/plan";
 import { CAPABILITIES, METHOD_LABELS, HISTORY_PAGE_SIZE, buildPlan, historyHref, parseRoster, parseUnitIds, type Capability, type Certificate, type Grant, type HistoryKind, type Member, type Offsets, type PlanArm, type PlanStratum, type Workflow } from "@/lib/randomization/workspace";
@@ -15,12 +16,13 @@ const muted = "text-sm text-black/60 dark:text-white/60";
 const panel = "mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15";
 const tableClass = "w-full text-left text-sm [&_td]:p-2 [&_th]:p-2 [&_tr]:border-b [&_tr]:border-black/10 dark:[&_tr]:border-white/15 [&_td]:break-words";
 
-interface Props { studyId: string; studyName: string; userId: string; archived: boolean; capabilities: Capability[]; canManage: boolean; workflow: Workflow | null; members: Member[]; offsets: Offsets }
+interface Props { studyId: string; studyName: string; userId: string; archived: boolean; capabilities: Capability[]; canManage: boolean; workflow: Workflow | null; members: Member[]; offsets: Offsets; collectionIntegrated?: boolean }
 type RpcArgs = Record<string, unknown>;
 type Execute = (message: string, work: () => Promise<void>, refresh?: boolean) => Promise<boolean>;
 const safeErrors = new Set([
   "Randomization workflow not found or access denied.", "Study is archived.", "Assignment request conflict.",
   "Invalid assignment roster.", "Invalid unit or stratum identifier.", "Duplicate or previously assigned unit.",
+  "Linked assignment requires current committed enrollment and matching stratum.", "Revoke collection task grants before granting other capabilities in a linked Study.",
   "Randomization capacity exhausted.", "Recipient is not authorized for revelation.", "Disclosure request conflict.",
   "Invalid disclosure selection.", "Disclosure authorization not found.", "Disclosure not authorized.", "Revelation request conflict.", "Certificate not found or access denied.",
   "Study membership and capability management required.", "Invalid randomization capabilities.", "Valid account email required.",
@@ -129,7 +131,7 @@ function PlanEditor({ studyId, execute, busy, requestId }: { studyId: string; ex
     <button className={primary} disabled={busy} type="submit">Activate plan</button>
   </form></Section>;
 }
-function AssignmentForm({ workflow, busy, execute, requestId, finish }: {workflow:Workflow;busy:boolean;execute:Execute;requestId:(key:string)=>string;finish:(key:string,cert:Certificate)=>void}) {
+function AssignmentForm({ workflow, busy, execute, requestId, finish, collectionIntegrated }: {workflow:Workflow;collectionIntegrated:boolean;busy:boolean;execute:Execute;requestId:(key:string)=>string;finish:(key:string,cert:Certificate)=>void}) {
   const [text,setText]=useState("");
   const [selected,setSelected]=useState(workflow.strata?.[0]?.id??"");
   return <Section title="Randomly assign units"><form className="space-y-3" onSubmit={e=>{
@@ -141,6 +143,7 @@ function AssignmentForm({ workflow, busy, execute, requestId, finish }: {workflo
       finish(key,cert as Certificate);setText("");
     });
   }}>
+    {collectionIntegrated && <div className="space-y-2"><p className={muted}>Enrollment-linked plan. Assignment requires a current eligible enrollment decision and its committed stratum. Load up to 1,000 ready units, then review or remove units before assignment.</p><button type="button" className={secondary} disabled={busy} onClick={()=>{if(text.trim()&&!window.confirm("Replace the current roster with committed enrollment units?"))return;void execute("Committed enrollment roster loaded.",async()=>{const ready=formatReadyRoster(await rpc("collection_ready_roster_v1",{p_study_id:workflow.studyId}));setText(ready);if(!ready)throw new Error("No units have current eligible enrollment decisions awaiting assignment.");},false);}}>Load committed enrollment roster</button></div>}
     {(workflow.strata?.length??0)>1 && <Field label="Default stratum"><select className={inputClass} value={selected} onChange={e=>setSelected(e.target.value)}>{workflow.strata?.map(s=><option key={s.id} value={s.id}>{s.id} ({s.capacity-s.assignedCount} remaining)</option>)}</select></Field>}
     <Field label="Randomization-unit identifiers"><textarea className={`${inputClass} min-h-24`} value={text} required placeholder="P-001" onChange={e=>setText(e.target.value)}/></Field>
     <p className={muted}>Use pseudonymous IDs, one per line.{(workflow.strata?.length??0)>1?" For mixed-stratum batches, paste ID and stratum in two tab-separated columns (no header).":""} Up to 1,000 units.</p>
@@ -188,7 +191,11 @@ function downloadCertificate(cert:Certificate) {
   const url=URL.createObjectURL(new Blob([JSON.stringify(cert,null,2)+"\n"],{type:"application/json"}));
   const a=document.createElement("a");a.href=url;a.download=`randomization-${cert.kind}-${cert.eventId}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function CertificateView({ certificate:c,studyName,close }: {certificate:Certificate;studyName:string;close:()=>void}) {
+function downloadAllocationCsv(c: Extract<Certificate,{kind:"revelation"}>) {
+  const url=URL.createObjectURL(new Blob([buildAllocationCsv(c)],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download=`allocation-${c.eventId}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function CertificateView({ certificate:c,studyName,close,collectionIntegrated }: {certificate:Certificate;studyName:string;close:()=>void;collectionIntegrated:boolean}) {
   const view=useRef<HTMLElement>(null);
   useEffect(()=>{view.current?.scrollIntoView?.({block:"start"});},[c.eventId]);
   return <section ref={view} className={`${panel} print:mt-0 print:border-0 print:p-0`} aria-label="Randomization certificate">
@@ -202,10 +209,10 @@ function CertificateView({ certificate:c,studyName,close }: {certificate:Certifi
       {c.kind==="assignment"?c.units.map(u=><tr key={u.unitId}><td>{u.unitId}</td><td>{u.stratumId}</td></tr>):c.units.map(u=><tr key={u.unitId}><td>{u.unitId}</td><td>{u.stratumId}</td><td>{u.armId}</td><td className="break-all">{u.assignmentEventId}<br/>{date(u.assignedAt)}</td><td>{date(u.firstRevealedAt)}<br/>{date(u.recipientFirstRevealedAt)}</td></tr>)}
     </tbody></table></div>
     <p className={`${muted} mt-3`}>This record documents the server-recorded event, not actual human reading, external notification or trial conduct.</p>
-    <div className="mt-4 flex flex-wrap gap-2 print:hidden"><button className={primary} onClick={()=>downloadCertificate(c)}>Download JSON</button><button className={secondary} onClick={()=>window.print()}>Print / save PDF</button><button className={secondary} onClick={close}>Close certificate</button></div>
+    <div className="mt-4 flex flex-wrap gap-2 print:hidden"><button className={primary} onClick={()=>downloadCertificate(c)}>Download JSON</button>{collectionIntegrated&&c.kind==="revelation"&&<button className={secondary} onClick={()=>downloadAllocationCsv(c)}>Download authorized allocation CSV</button>}<button className={secondary} onClick={()=>window.print()}>Print / save PDF</button><button className={secondary} onClick={close}>Close certificate</button></div>
   </section>;
 }
-export function RandomizationWorkspace({studyId,studyName,userId,archived,capabilities,canManage,workflow,members,offsets}:Props) {
+export function RandomizationWorkspace({studyId,studyName,userId,archived,capabilities,canManage,workflow,members,offsets,collectionIntegrated=false}:Props) {
   const router=useRouter();const [busy,setBusy]=useState(false);const lock=useRef(false);
   const [notice,setNotice]=useState("");const [error,setError]=useState("");const [certificate,setCertificate]=useState<Certificate|null>(null);
   const [selectedUnits,setSelectedUnits]=useState("");const ids=useRef(new Map<string,string>());
@@ -236,7 +243,7 @@ export function RandomizationWorkspace({studyId,studyName,userId,archived,capabi
           {workflow.strata&&<div className="overflow-x-auto"><table className={tableClass}><thead><tr><th>Stratum</th><th>Assigned</th><th>Capacity</th><th>Remaining</th></tr></thead><tbody>{workflow.strata.map(s=><tr key={s.id}><td>{s.id}</td><td>{s.assignedCount}</td><td>{s.capacity}</td><td>{s.capacity-s.assignedCount}</td></tr>)}</tbody></table></div>}
           <details className="text-sm"><summary className="cursor-pointer font-medium">Plan details</summary><p className="mt-2 break-all">Commitment: {workflow.commitment}</p><p className="mt-2">Engine: {workflow.engineVersion}</p>{workflow.plan&&<div className="mt-2 space-y-2"><p>Treatment arms: {workflow.plan.armIds.join(", ")}</p>{workflow.plan.method.kind!=="complete"&&<p>Ratio: {workflow.plan.method.ratio.join(":")}</p>}{workflow.plan.method.kind==="permuted-block"&&<p>Block sizes: {workflow.plan.method.blockSizes.join(", ")}</p>}{workflow.plan.method.kind==="complete"&&<div className="overflow-x-auto"><table className={tableClass}><thead><tr><th>Stratum</th>{workflow.plan.armIds.map(a=><th key={a}>{a}</th>)}</tr></thead><tbody>{workflow.plan.strata.map(s=><tr key={s.id}><td>{s.id}</td>{s.fixedCounts?.map((count,i)=><td key={i}>{count}</td>)}</tr>)}</tbody></table></div>}</div>}<p className={`${muted} mt-2`}>Concealed from ordinary research users; trusted infrastructure operators can access stored allocations. Study file encryption settings do not apply to this workflow.</p></details>
         </Section>
-        {!archived&&can("randomization.assign")&&<AssignmentForm workflow={workflow} busy={busy} execute={execute} requestId={requestId} finish={finish}/>}
+        {!archived&&can("randomization.assign")&&<AssignmentForm collectionIntegrated={collectionIntegrated} workflow={workflow} busy={busy} execute={execute} requestId={requestId} finish={finish}/>}
         {!archived&&can("randomization.release")&&<div id="release-form"><ReleaseForm workflow={workflow} members={members} selectedUnits={selectedUnits} setSelectedUnits={setSelectedUnits} execute={execute} busy={busy} requestId={requestId} clear={clear}/></div>}
         {(can("randomization.reveal")||can("randomization.release")||can("randomization.review"))&&<Section title="Disclosure authorizations">
           {!workflow.grants.length&&<p className={muted}>No authorizations on this page.</p>}
@@ -259,6 +266,6 @@ export function RandomizationWorkspace({studyId,studyName,userId,archived,capabi
         </Section>}
       </>}
     </div>
-    {certificate&&(certificate.kind==="assignment"?(can("randomization.assign")||can("randomization.review")):can("randomization.reveal"))&&<CertificateView certificate={certificate} studyName={studyName} close={()=>setCertificate(null)}/>}
+    {certificate&&(certificate.kind==="assignment"?(can("randomization.assign")||can("randomization.review")):can("randomization.reveal"))&&<CertificateView collectionIntegrated={collectionIntegrated} certificate={certificate} studyName={studyName} close={()=>setCertificate(null)}/>}
   </>;
 }
