@@ -91,6 +91,8 @@ describe("Study collection navigation", () => {
     const article = screen.getByRole("heading", { name: "Data collection" }).closest("article");
     expect(article).not.toBeNull();
     expect(within(article!).getByRole("link", { name: "Open workflow" })).toHaveAttribute("href", `/studies/${studyId}/collection`);
+    const workflows = screen.getByRole("heading", { name: "Research workflows" }).closest("section")!;
+    expect(within(workflows).getAllByRole("heading", { level: 3 }).map(h => h.textContent)).toEqual(["Data collection", "Random assignment", "Blinding"]);
     expect(rpc).toHaveBeenCalledExactlyOnceWith("get_randomization_activation_status_v1", { p_study_id: studyId });
   });
   it("does not expose collection to a blinded analyst", async () => {

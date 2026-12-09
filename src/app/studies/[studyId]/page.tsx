@@ -217,6 +217,37 @@ export default async function StudyPage({ params }: StudyPageProps) {
           </p>
         </div>
 
+        {(canManageCollection(capabilitySet) || canEnterCollection(capabilitySet)) && (
+          <article className="mt-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
+            <h3 className="text-lg font-semibold">Data collection</h3>
+            <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+              Study research units, instruments and repeated measurements.
+            </p>
+            {strictProtection ? <p className="mt-5 text-sm">Hosted collection unavailable with recipient-only encryption.</p> : (
+              <Link className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/collection`}>
+                Open workflow
+              </Link>
+            )}
+          </article>
+        )}
+        {canOpenRandomization && (
+          <article className="mt-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-semibold">Random assignment</h3>
+                <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+                  Auditable random assignment and allocation revelation.
+                </p>
+              </div>
+              <span className="rounded-full border border-black/10 px-2.5 py-1 text-xs font-medium text-black/60 dark:border-white/15 dark:text-white/60">
+                {randomizationStatus}
+              </span>
+            </div>
+            <Link className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/randomization`}>
+              Open workflow
+            </Link>
+          </article>
+        )}
         <article className="mt-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -260,37 +291,6 @@ export default async function StudyPage({ params }: StudyPageProps) {
             </p>
           )}
         </article>
-        {canOpenRandomization && (
-          <article className="mt-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h3 className="text-lg font-semibold">Random assignment</h3>
-                <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-                  Auditable random assignment and allocation revelation.
-                </p>
-              </div>
-              <span className="rounded-full border border-black/10 px-2.5 py-1 text-xs font-medium text-black/60 dark:border-white/15 dark:text-white/60">
-                {randomizationStatus}
-              </span>
-            </div>
-            <Link className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/randomization`}>
-              Open workflow
-            </Link>
-          </article>
-        )}
-        {(canManageCollection(capabilitySet) || canEnterCollection(capabilitySet)) && (
-          <article className="mt-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
-            <h3 className="text-lg font-semibold">Data collection</h3>
-            <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-              Study research units, instruments and repeated measurements.
-            </p>
-            {strictProtection ? <p className="mt-5 text-sm">Hosted collection unavailable with recipient-only encryption.</p> : (
-              <Link className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/collection`}>
-                Open workflow
-              </Link>
-            )}
-          </article>
-        )}
       </section>
 
       {capabilitySet.has("study.manage") && (study.lifecycle === "active" || study.lifecycle === "archived") && (

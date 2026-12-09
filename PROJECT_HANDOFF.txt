@@ -1,3 +1,66 @@
+# December 9, 2026 — v50 UI refinement candidate after functional Preview acceptance
+
+Authoritative accepted source: 22ec75f848d05e43a51d339ba8503abf37129035.
+Feature-freeze archive SHA256:
+b929fdc5b3dcaa7fb1d353708b0863d41a31b3e3ea1ade36b5a31e65c0fd6e23.
+Development and origin/development synchronized at that commit. Main and
+Production remain v49 closeout 260ad9afa1e77e3dd871498a60e86f15ea3ce271.
+473/473 application tests (72 files), TypeScript, ESLint, Next build passed.
+Development kfrfemqoalzxwzecyjjf 38/38 migrations, DB lint, four rollback-only
+SQL suites, live randomization/concurrency acceptance passed. Production
+nafujgfnylnvmmhpbpot unchanged; no Production release authorization yet.
+
+Protected Preview dpl_D3d7AwmQTwan4pmeBANgNhskXERp deployed from accepted
+source; exact browser origin:
+https://blindstats-v50-22ec75f-820fe4696d46.vercel.app
+Vercel project is CLI-deployed, not Git-connected. Do not connect Git or use
+branch-scoped Vercel variables. Temporary Preview-wide key removed after
+build; deployed instance retained its key. HTTP 302 verified as Vercel
+Authentication redirect. Dedicated Development OpenAI project, key expires
+Jan 7, 2027; pricing review expires Jan 6. Project/key each USD 1 monthly
+hard limit (provider enforcement may lag), model gpt-6-luna only, Chat
+Completions only. Local server-only .env.local AI disabled; never expose keys.
+First generation failed with 503; direct operator diagnostic showed 429
+credit_balance_exhausted. Operator added USD 10 organization credits. No
+source change required. Prior USD 0.35 unsettled reservation retained.
+
+December 9 functional acceptance PASSED (operator confirmed PASS; verified
+ledger and cleanup). Two settled live AI requests: 764 input tokens, 360
+output tokens, conservative charge 590 micro-USD combined ($0.000590).
+Draft save/resume, preview/publish, research unit 001, Baseline, task schedule,
+response entry/correction/history, linked assignment and certificate, response
+JSON and combined CSV/codebook/snapshot exports accepted. Final snapshot has
+one assessment, revision 2, integer 3, confidence code 5, exact research ID
+001 and assignment join key 001; no treatment allocation. Earlier empty
+snapshot was caused by prefix 01, not an export defect. AI OFF, default
+limits restored, fixture archived and ledger retained; cleanup PASSED.
+
+This candidate is a bounded UI-only refinement based on think-aloud feedback:
+- Instrument development above independently collapsible Data collection;
+  drafts/editor separated from the one published-version list. Collapsing
+  retains unsaved state; Revise opens and focuses the development editor.
+- Observed (default) replaces Enter observed value; missingness logic and
+  validation unchanged. Prefer clarity through controls, not new scattered
+  explanatory paragraphs; wider text cleanup deferred.
+- Study workflow cards ordered Data collection, Random assignment, Blinding;
+  access and independent workflow availability unchanged.
+- Export filters explicitly labeled, prefix under Advanced filters with active
+  indicator, clear/reset, exact snapshot counts. Changed filters invalidate
+  prepared downloads. No search/multi-select backend expansion or schema changes.
+- Added focused UI regressions; no changes to database migrations, permissions,
+  billing/AI routes, algorithms, export builders or dependencies.
+
+Next: apply only on clean accepted development source, run full application
+suite/TypeScript/ESLint/build; confirm 38 migrations remain unchanged. One
+short protected Preview browser check of changed controls and layout only;
+no paid AI calls and no repeat of completed functional acceptance. Use an
+explicit separate Development-only fixture/recovery plan; AI stays disabled.
+Then explicit Production authorization and isolated Production configuration,
+release and documentation closeout. Preserve strict scope and GitHub identity
+routing (mightymetrika public repo; no global credential changes).
+
+PRIOR IMPLEMENTATION 04 HISTORICAL CANDIDATE RECORD FOLLOWS.
+
 # December 8, 2026 — v50 Implementation 04 final feature candidate
 
 Implementation 03 LOCAL CLOSEOUT PASSED at
