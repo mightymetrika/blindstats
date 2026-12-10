@@ -36,7 +36,8 @@ function link(form: FormData, key: string) {
 }
 export function profileInput(form: FormData) {
   const username = field(form, "username", 30).toLowerCase();
-  const public_name = field(form, "public_name", 100);
+  const displayName = field(form,"display_name",100);
+  const public_name = form.get("use_display_name")==="on" ? displayName : field(form, "public_name", 100);
   const is_public = form.get("is_public") === "on";
   if (username && !validUsername(username)) throw new Error("Choose a username of 3–30 letters, digits, hyphens or underscores, beginning and ending with a letter or digit.");
   if (is_public && (!username || !public_name)) throw new Error("A username and public name are required to publish your profile.");
@@ -44,7 +45,7 @@ export function profileInput(form: FormData) {
   const github = link(form, "github");
   if (orcid && !/^https:\/\/orcid\.org\/[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$/.test(orcid)) throw new Error("Use your full ORCID profile URL.");
   if (github && !/^https:\/\/github\.com\/[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/?$/.test(github)) throw new Error("Use your GitHub profile URL.");
-  return { p_display_name: field(form,"display_name",100), p_username: username || null, p_public_name: public_name,
+  return { p_display_name: displayName, p_username: username || null, p_public_name: public_name,
     p_headline: field(form,"headline",160), p_affiliation: field(form,"affiliation",160), p_biography: field(form,"biography",2000),
     p_website: link(form,"website"), p_orcid: orcid, p_github: github, p_is_public: is_public };
 }

@@ -19,25 +19,25 @@ function saved(id:string){
   revalidatePath("/projects/[slug]","page");
   revalidatePath("/profile/[username]","page");
   revalidatePath("/profile");
-  redirect(`/studies/${id}/publications?saved=1`);
+  return {error:""};
 }
 export async function saveProject(_previous:State,form:FormData):Promise<State>{
   void _previous;
   const client=await clientForActor();
   let input:ReturnType<typeof projectInput>;
   try{input=projectInput(form);}catch(e){return fail(e);}
-  const {error}=await client.rpc("save_study_public_project_v1",input);
-  if(error)return {error:error.code==="23505"?"That project address is unavailable.":"Unable to save the project. Check your permissions, address and Study status."};
-  saved(input.p_study_id);return null;
+  const {error}=await client.rpc("save_study_public_project_v2",input);
+  if(error)return {error:error.code==="23505"?"Unable to reserve a project address. Try again.":"Unable to save the project. Check your permissions and Study status."};
+  return saved(input.p_study_id);
 }
 export async function submitPublication(_previous:State,form:FormData):Promise<State>{
   void _previous;
   const client=await clientForActor();
   let input:ReturnType<typeof submissionInput>;
   try{input=submissionInput(form);}catch(e){return fail(e);}
-  const {error}=await client.rpc("submit_study_publication_v1",input);
+  const {error}=await client.rpc("submit_study_publication_v2",input);
   if(error)return {error:"Unable to submit. Check your permissions, Study status and publication history (maximum 200 versions)."};
-  saved(input.p_study_id);return null;
+  return saved(input.p_study_id);
 }
 export async function decidePublication(_previous:State,form:FormData):Promise<State>{
   void _previous;
@@ -46,7 +46,7 @@ export async function decidePublication(_previous:State,form:FormData):Promise<S
   try{input=decisionInput(form);}catch(e){return fail(e);}
   const {error}=await client.rpc("decide_study_publication_v1",input);
   if(error)return {error:"Unable to apply this decision. Refresh and check the publication status and contributor memberships."};
-  saved(input.p_study_id);return null;
+  return saved(input.p_study_id);
 }
 export async function changeManager(_previous:State,form:FormData):Promise<State>{
   void _previous;
@@ -57,5 +57,5 @@ export async function changeManager(_previous:State,form:FormData):Promise<State
   if(grant!=="true"&&grant!=="false")return {error:"Invalid permission change."};
   const {error}=await client.rpc("set_study_disclosure_manager_v1",{p_study_id:id,p_user_id:user,p_grant:grant==="true"});
   if(error)return {error:"Unable to update disclosure authority."};
-  saved(id);return null;
+  return saved(id);
 }

@@ -98,3 +98,13 @@ anonymous/public routes and visibility withdrawal using synthetic profiles and
 protected Preview, then obtain explicit Production authorization. Username reuse
 following account deletion is not addressed by this initial profile implementation;
 consider reservation/tombstones before adding account-deletion self-service.
+
+## Consolidated Preview acceptance refinements
+
+Candidate `6a818b65e443cb3e1edb81f26d16bd91a8e04e9c` passed the original 525 tests and both SQL regressions. Browser inspection found confusing identity fields, no general-purpose Study membership provisioning, inconsistent publication navigation, manually entered project addresses, excessive editing state, free-text contributor suggestions and poorly located save feedback.
+
+The additive refinement migration preserves both accepted migrations, existing project slugs, profile visibility, contribution consent, and all existing research workflow capabilities. New projects generate a stable slug from the explicitly supplied public title, retrying collisions with a random suffix. Study team provisioning adds only a membership record, not capabilities. Managers with both membership and capability authority may add an existing account; all Study members may view internal display names in the Study team and contributor picker, without exposing authenticated email addresses to ordinary members. Workflow-specific permission management remains unchanged; team removal and account invitations are not added here.
+
+Structured suggestions are private to the submission/review workflow. Approvers can change the suggested tags; only approval establishes attribution records and only contributor consent and visibility establish public recognition. Historical free-text suggestions are retained. Saved public project/profile and attribution state are displayed before editing; local success/error feedback replaces the generic page-top notice. Existing public visibility defaults and exact-sharing acknowledgment remain unchanged.
+
+Validation pending: full application suite with two workers, TypeScript/ESLint/build, Development migration and all three rollback-only SQL regressions. Final acceptance will use prepared synthetic records and brief visual inspection, not a full manual workflow replay.

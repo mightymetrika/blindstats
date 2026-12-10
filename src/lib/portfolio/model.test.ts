@@ -22,6 +22,7 @@ describe("research profile validation",()=>{
     expect(validUsername(username)).toBe(false);
     expect(()=>profileInput(profileForm({username}))).toThrow();
   });
+  it("uses the display name only when the sharing preference is selected",()=>{expect(profileInput(profileForm({username:"alex",use_display_name:"on",is_public:"on"}))).toMatchObject({p_public_name:"Private name",p_is_public:true});});
   it("requires both explicit publication fields",()=>{
     expect(()=>profileInput(profileForm({username:"alex",is_public:"on"}))).toThrow();
     expect(()=>profileInput(profileForm({public_name:"Alex",is_public:"on"}))).toThrow();

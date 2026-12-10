@@ -210,9 +210,8 @@ export default async function StudyPage({ params }: StudyPageProps) {
       </section>
 
       <section className="mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15">
-        <h2 className="text-lg font-semibold">Project publications</h2>
-        <p className="mt-2 text-sm text-black/60 dark:text-white/60">Submit research outputs or manage the public project.</p>
-        <Link href={`/studies/${studyId}/publications`} className="mt-3 inline-block text-sm font-medium underline underline-offset-4">Open publications</Link>
+        <h2 className="text-lg font-semibold">Study team</h2>
+        <Link href={`/studies/${studyId}/team`} className="mt-3 inline-block rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20">{capabilitySet.has("membership.manage") && capabilitySet.has("capability.manage") ? "Manage team" : "View team"}</Link>
       </section>
 
       <section className="mt-10">
@@ -297,6 +296,12 @@ export default async function StudyPage({ params }: StudyPageProps) {
             </p>
           )}
         </article>
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15">
+        <h2 className="text-lg font-semibold">Project publications</h2>
+        <p className="mt-2 text-sm text-black/60 dark:text-white/60">Submit research outputs or manage the public project.</p>
+        <Link href={`/studies/${studyId}/publications`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open publications</Link>
       </section>
 
       {capabilitySet.has("study.manage") && (study.lifecycle === "active" || study.lifecycle === "archived") && (
