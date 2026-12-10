@@ -4270,3 +4270,35 @@ V50.1 EXACT EXPORT FILTER - DEVELOPMENT VALIDATION
 - Next: targeted protected Preview acceptance, then authorized Production release.
 - No change to membership, AI configuration, billing or unrelated workflows.
 ============================================================
+============================================================
+V50.1 PRODUCTION RELEASE CLOSEOUT - 2026-12-09
+============================================================
+Status: RELEASED, ACCEPTED AND CLOSED.
+Accepted application source: 67c7f31159407a6a690ca87839f3c32206596fc3
+Production: https://blindstats.com
+Deployment: dpl_DKwUQZ9xywifeW2J1jqJWNXLAf2c
+Prior deployment: dpl_4UQLtgvj3wvDAWFuwJyjw9TzBVCN
+
+Exact multi-select research-unit export filtering delivered.
+Search and selections persist across result pages; clear/reset
+returns unrestricted export. Exact IDs recorded in snapshot.
+Existing v1 prefix RPC retained for older clients. New RPCs
+preserve Study access, export limits and assignment join keys.
+
+Validation: 479/479 application tests, TypeScript, ESLint and
+build passed. Development and Production migrations 39/39;
+database lint passed. Both Development SQL regressions passed
+with fixtures rolled back. Protected Preview identity verified.
+Browser acceptance confirmed exact inclusion/exclusion and
+unrestricted export: units 001 and 003, two assessments and
+four long rows; 002 only, zero assessments. CSV, codebook and
+unrestricted JSON snapshot agreed on values and join keys.
+Development synthetic Study archived. No additional paid AI
+requests or Stripe changes. Production AI enabled with normal
+USD 1/account and USD 10/platform monthly limits preserved.
+Live deployment identity and login endpoint verified.
+
+The deferred v50 multi-ID export enhancement is complete.
+Next proposed milestone: user profiles and governed public
+research portfolios. Scope to be agreed separately.
+============================================================
