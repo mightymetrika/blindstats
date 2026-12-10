@@ -4258,3 +4258,15 @@ Proposed next milestone:
 
 No further v50 implementation or acceptance planned.
 ============================================================
+
+============================================================
+V50.1 EXACT EXPORT FILTER - DEVELOPMENT VALIDATION
+============================================================
+- Searchable Study-scoped research-unit multi-select, retained across pages.
+- Exact selected IDs recorded in snapshot; no selection means all units.
+- Existing v1 prefix RPC retained; v2 keeps export limits and assignment firewall.
+- Application tests, TypeScript, lint, build and two Development SQL regressions passed.
+- Development migration 20261210003000 applied (39/39); Production remains v50 (38/38).
+- Next: targeted protected Preview acceptance, then authorized Production release.
+- No change to membership, AI configuration, billing or unrelated workflows.
+============================================================

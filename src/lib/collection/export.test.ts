@@ -44,6 +44,18 @@ describe("collection snapshot exports", () => {
     const output = buildCollectionExport(snapshot);
     expect(buildCollectionExport(JSON.parse(output.snapshotJson))).toEqual(output);
   });
+  it("retains the exact selected research IDs, including units without assessments", () => {
+    const filtered = { ...snapshot, research_ids: ["p1", "p4"] };
+    const output = buildCollectionExport(filtered);
+    expect(JSON.parse(output.snapshotJson).research_ids).toEqual(["p1", "p4"]);
+    expect(output.dataCsv).toBe(buildCollectionExport(snapshot).dataCsv);
+    expect(buildCollectionExport(JSON.parse(output.snapshotJson))).toEqual(output);
+    expect(() => buildCollectionExport({ ...filtered, research_ids: ["p4"] })).toThrow("unselected research unit");
+    expect(() => buildCollectionExport({ ...filtered, research_ids: [] })).toThrow("Invalid research unit filter");
+    expect(() => buildCollectionExport({ ...filtered, research_ids: ["p1", "p1"] })).toThrow("Invalid research unit filter");
+    expect(() => buildCollectionExport({ ...filtered, research_ids: ["p1", "bad id"] })).toThrow("Invalid research unit filter");
+    expect(buildCollectionExport({ ...filtered, research_ids: null }).dataCsv).toBe(output.dataCsv);
+  });
   it("adds the shared assignment join key only for linked snapshots, without allocations", () => {
     const linked = { ...snapshot, assignment_workflow_id: "workflow", rows: snapshot.rows.map(r => ({ ...r, assignment_unit_research_id: "school1" })) };
     const output = buildCollectionExport(linked);

@@ -2,7 +2,7 @@ import { answerFor, parseDefinition, validateAnswers, type Answers, type Definit
 
 export type ExportSnapshot = {
   schemaVersion: 1; study_id: string; instrument_id: string; instrument_version: number;
-  occasion_id: string | null; research_prefix?: string | null; exported_at: string; definition: Definition;
+  occasion_id: string | null; research_prefix?: string | null; research_ids?: string[] | null; exported_at: string; definition: Definition;
   assignment_workflow_id?: string;
   rows: { assignment_unit_research_id?: string | null; task_id: string; research_id: string; unit_type: string; parent_research_id: string | null;
     occasion_id: string; occasion: string; revision: number; answers: Answers | null; recorded_at: string | null }[];
@@ -19,6 +19,12 @@ export function csvCell(value: Cell): string {
 function csv(rows: Cell[][]): string { return rows.map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n"; }
 export function buildCollectionExport(snapshot: ExportSnapshot) {
   if (snapshot.schemaVersion !== 1 || !Number.isSafeInteger(snapshot.instrument_version) || snapshot.instrument_version < 1 || !Array.isArray(snapshot.rows)) throw new Error("Invalid collection snapshot.");
+  if (snapshot.research_ids !== undefined && snapshot.research_ids !== null) {
+    const ids = snapshot.research_ids;
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 1000 || ids.some(id => typeof id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(id)) || new Set(ids).size !== ids.length) throw new Error("Invalid research unit filter in snapshot.");
+    const selected = new Set(ids);
+    if (snapshot.rows.some(row => !selected.has(row.research_id))) throw new Error("Snapshot contains an unselected research unit.");
+  }
   const definition = parseDefinition(snapshot.definition);
   const data: Cell[][] = [["task_id", "research_id", "unit_type", "parent_research_id", "occasion_id", "occasion", "instrument_id", "instrument_version", "response_revision", "recorded_at", "variable_id", "response_state", "missing_reason", "value", "option_ids_json"]];
   const integrated = snapshot.assignment_workflow_id !== undefined;

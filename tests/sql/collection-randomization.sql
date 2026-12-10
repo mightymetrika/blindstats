@@ -138,6 +138,8 @@ begin
   exception when sqlstate 'P0001' then null; end;
   snap:=public.collection_export_v1(s,ins,1,f);
   if snap->>'assignment_workflow_id'<>w::text or snap#>>'{rows,0,research_id}'<>'Student1' or snap#>>'{rows,0,assignment_unit_research_id}'<>'School1' or (snap#>'{rows,0}') ? 'allocation' or (snap#>'{rows,0}') ? 'stratum_id' then raise exception 'Cluster export join key wrong or leaked allocation'; end if;
+  got:=public.collection_export_v2(s,ins,1,f,array['Student1','School2']);
+  if got->'rows' is distinct from snap->'rows' or got->>'assignment_workflow_id'<>w::text or got->'research_ids' is distinct from '["School2","Student1"]'::jsonb then raise exception 'Exact linked export changed join key or disclosed extra data'; end if;
   perform public.collection_enable_assignment_link_v1(s2,t3);
   perform public.collection_commit_enrollment_v1(s2,t3,1,0,true,'South','Individual eligible');
   perform public.assign_randomization_v1(w2,gen_random_uuid(),'[{"unitId":"P1","stratumId":"South"}]');

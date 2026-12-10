@@ -154,7 +154,14 @@ implementation. Existing collection administrators retain their access.
   this slice.
 - Analysis export: administrator prepares one consistent snapshot of a
   published instrument version, optionally filtered by occasion and research
-  identifier prefix. The same in-memory snapshot yields long-format data CSV,
+  units. As of v50.1, search the Study registry by literal ID substring and
+  select any combination of up to 1,000 exact IDs across result pages. Search
+  does not itself filter exports; only checked IDs do. No selection means all
+  units. The snapshot records the exact selected IDs (`research_ids`, null for
+  all); registered units without scheduled assessments may produce zero rows.
+  The legacy prefix RPC remains available for older clients. Changing a
+  selection or occasion invalidates the prepared downloads. The same in-memory
+  snapshot yields long-format data CSV,
   codebook CSV and exact JSON (includes Study, version, unit hierarchy,
   task IDs and revision numbers). Unrecorded scheduled assessments have
   revision 0 and `not_recorded`; explicit missing values carry their reason.
