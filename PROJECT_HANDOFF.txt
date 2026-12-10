@@ -4302,3 +4302,85 @@ The deferred v50 multi-ID export enhancement is complete.
 Next proposed milestone: user profiles and governed public
 research portfolios. Scope to be agreed separately.
 ============================================================
+
+============================================================
+V51 IMPLEMENTATION 01 - DEVELOPMENT CANDIDATE
+============================================================
+Baseline: ecf733f6727e1b59d08f2f22e1bcd5d021f54e1b.
+V50.1 Production remains released and closed. V51 is not released.
+Agreed direction: private account and Study workspaces, public
+researcher profiles and separately curated public project pages.
+Inspired by LinkedIn, ResearchGate and GitHub, with RP as historical
+reference only. Study publications and contributor tagging are planned
+for Implementation 02, not duplicated across researcher portfolios.
+Implementation 01 candidate: owner-managed personal profile and independent
+text/link cards, explicit visibility, stable case-normalized username,
+separate private/public names, private preview and copy-link control.
+Restricted blindstats_portfolio schema and five narrow RPCs; public read
+returns allowlisted public fields only. No membership/billing/AI/Study
+workflow changes. Equal Free/Pro 50-item limit. One additive migration:
+20261210180000_create_research_profiles.sql (expected Dev count 40).
+New tests: model, public renderer, rollback-only SQL authorization test.
+Authoring checks: strict model compilation, 24 Node assertions, nine TS/TSX
+syntax checks passed. Full app and Dev database validation pending.
+See docs/portfolio-v51.md. Before release update terms/privacy information;
+consolidate protected Preview acceptance after Implementation 02.
+No infrastructure mutations or Production release authorized/performed.
+============================================================
+
+============================================================
+V51 IMPLEMENTATION 01 ACCEPTED IN DEVELOPMENT / IMPLEMENTATION 02 CANDIDATE
+============================================================
+Implementation 01 validated Dec 10, 2026: 506/506 application tests
+(74 files, two Vitest workers), TypeScript, ESLint and Next.js build PASS.
+Development kfrfemqoalzxwzecyjjf 40/40 migrations, SQL profile regression
+PASS via BS998 rollback marker, final dry run clean. Warning-level DB lint
+reported existing collection warnings only; no portfolio findings. No
+Production operations; Production last verified 39 migrations. Source
+remains uncommitted on development at ecf733f6727e1b59d08f2f22e1bcd5d021f54e1b.
+
+Implementation 02 candidate: separate private Study publication workspace
+and public project page, member text/link submissions and private suggested
+roles, explicit disclosure.manage permission, approval/rejection/withdrawal/
+revocation and scheduled release, versioned immutable publication snapshots,
+manager-selected contributor tags, separate consent/profile inclusion,
+retained recognition after archive/member removal. Public project and profile
+projections use anonymous no-store clients and exclude private records.
+Private project/profile visibility suppresses associated recognition. New
+versions require fresh consent; old approved version superseded immediately
+on replacement approval. Provisional equal-tier 200-version project history
+limit and 50 tags per version. No native file publication or changes to existing
+research workflows, payments, AI, membership or OpenPayables. Terms/privacy
+updated. See docs/portfolio-v51.md for precise behavior and limits.
+
+New migration 20261210183000_create_governed_project_publications.sql
+(expected Development count 41). Authoring: strict model compilation, 24 Node
+assertions and 14 TS/TSX syntax checks PASS. Full app and hosted database
+validation pending. Run full suite with --maxWorkers=2, TS, lint, build,
+Development migration, DB lint and both rollback-only portfolio SQL regressions.
+Then consolidate protected Preview usability/anonymous disclosure acceptance,
+obtain explicit Production authorization, deploy and close v51.
+============================================================
+
+============================================================
+V51 CONSOLIDATED DEVELOPMENT VALIDATION - 2026-12-10
+============================================================
+Implementation 01 and Implementation 02 accepted at the
+application and Development database levels.
+
+525/525 application tests across 76 files passed using
+two Vitest workers. TypeScript, ESLint, Next.js build and
+git diff --check passed.
+
+Development migrations 41/41 synchronized.
+Both v51 rollback-only SQL regressions passed with
+explicit BS998 success markers. Synthetic fixtures rolled back.
+Database lint: existing collection warnings only.
+
+Feature-development scope closed.
+Next: consolidated protected Preview browser acceptance,
+then explicit Production release authorization.
+
+Production remains v50.1, 39 migrations (last verified).
+No Stripe, OpenPayables or paid AI operations performed.
+============================================================

@@ -95,6 +95,7 @@ export default async function StudiesPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link href="/profile" className="rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20">Profile</Link>
           <Link href="/membership" className="rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20">Membership</Link>
           {pilotAccess ? <Link href="/openpayables" className="rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20">OpenPayables</Link> : null}
           {studies.length > 0 && !showCreateForm ? (

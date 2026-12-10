@@ -20,7 +20,7 @@ export default function PoliciesPage() {
         </div>
         <h1 className="mt-6 text-3xl font-semibold">About BlindStats</h1>
         <p className="mt-3 text-sm leading-relaxed">BlindStats is open-source research software developed and operated by Mightymetrika LLC. The hosted service supports auditable analyst blinding, analysis locking, authorized unblinding, governed research-file delivery, random assignment, allocation concealment and synthetic data collection.</p>
-        <p className="mt-3 text-sm text-black/60 dark:text-white/60">Policy version: December 8, 2026; effective upon publication.</p>
+        <p className="mt-3 text-sm text-black/60 dark:text-white/60">Policy version: December 10, 2026; effective upon publication.</p>
         <nav aria-label="Page sections" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <a href="#membership" className={linkStyle}>Membership</a>
           <a href="#terms" className={linkStyle}>Terms of use</a>
@@ -63,6 +63,7 @@ export default function PoliciesPage() {
             <p>Researchers remain responsible for study design, ethical approval where appropriate, participant protection, analysis, verification and reporting. BlindStats is a research aid, not a guarantee of scientific validity, regulatory compliance or a particular research outcome.</p>
             <p>The hosted service is early-stage software and may be unavailable or contain errors. Keep independent copies of important materials, receipts and recovery information. Hosted file delivery is not an archival or disaster-recovery service. Do not depend on the service for critical research activities.</p>
             <p>Do not circumvent quotas or access controls, create accounts to evade restrictions, interfere with service operation, upload malicious content, or attempt unauthorized access. Protect your credentials and promptly report suspected security issues.</p>
+            <p>Public research profiles and project publications are optional. Publish only material and attribution you are authorized to share. Do not publish participant information, confidential Study records, unreleased treatment allocations or blinding secrets. Project approval is not scientific verification or a claim of authorship, and does not grant access to private Study records.</p>
             <p>Nothing in these terms limits rights that cannot lawfully be limited. The open-source software license is separate from these terms for the hosted service.</p>
           </div>
         </section>
@@ -72,6 +73,8 @@ export default function PoliciesPage() {
           <div className="mt-3 space-y-3">
             <h3 className="font-semibold">Information and purposes</h3>
             <p>We process account information (email, display name, authentication and account identifiers), Study records and permissions, research-workflow metadata, artifact identifiers and hashes, audit history, hosted research files, feedback and support communications, membership and billing identifiers and statuses, and operational information such as request logs and IP addresses. We use these to provide, secure, maintain and improve the service, administer access and subscriptions, address support requests and meet legal obligations.</p>
+            <h3 className="font-semibold">Public profiles and research projects</h3>
+            <p>We process professional profile details, independent portfolio entries, project submission and approval records, contributor tags, consent and publication history. Profiles and public projects are private by default. The public service displays only opted-in profile details and approved, released project representations. Contributor attribution and inclusion on a profile require the contributor’s choices and a public profile. You may withdraw attribution or profile visibility; disclosure managers may hide projects and revoke publications. Previous copies, external links and third-party caches may remain outside our control. Approved recognition may persist when a Study is archived or a member leaves, subject to consent and revocation. We do not automatically publish private Study records or host native public research files through this feature.</p>
             <h3 className="font-semibold">Local processing and hosted delivery</h3>
             <p>Certain file operations take place locally in your browser. Persistent workflows register governance records and selected artifacts. Optional hosted delivery stores research materials in private storage. Managed delivery and recipient-only encrypted delivery have different custody and access properties; managed delivery is not end-to-end encryption. Authorized Study members receive information according to the workflow and their permissions. Privileged infrastructure access may be possible in managed mode. Do not submit real participant data or sensitive information in files, Study labels or feedback.</p>
             <h3 className="font-semibold">Service providers and disclosures</h3>

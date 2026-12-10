@@ -209,6 +209,12 @@ export default async function StudyPage({ params }: StudyPageProps) {
         {strictProtection && isBlindingCustodian ? <p className="mt-2 text-sm">{!analystCount ? "Assign a blinded analyst" : readyCount === analystCount ? "Ready to send" : `Waiting for analyst encryption setup (${readyCount}/${analystCount} ready)`}</p> : null}
       </section>
 
+      <section className="mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15">
+        <h2 className="text-lg font-semibold">Project publications</h2>
+        <p className="mt-2 text-sm text-black/60 dark:text-white/60">Submit research outputs or manage the public project.</p>
+        <Link href={`/studies/${studyId}/publications`} className="mt-3 inline-block text-sm font-medium underline underline-offset-4">Open publications</Link>
+      </section>
+
       <section className="mt-10">
         <div>
           <h2 className="text-xl font-semibold">Research workflows</h2>
