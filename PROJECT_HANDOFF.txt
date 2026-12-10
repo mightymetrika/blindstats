@@ -4400,3 +4400,30 @@ Next: final protected Preview visual acceptance, explicit
 Production release authorization and documentation closeout.
 Production remains v50.1 (39 migrations last verified).
 ============================================================
+
+============================================================
+V51 PRODUCTION RELEASE CLOSEOUT - 2026-12-10
+============================================================
+Status: RELEASED, ACCEPTED AND CLOSED.
+Accepted source: 4d2a76c53bfd2026dccc1b7bc2224501bc0e1d48
+Production: https://blindstats.com
+Deployment: dpl_AP5rVEjQG9HwHuC3fkSoKmtnU698
+Prior deployment: dpl_DKwUQZ9xywifeW2J1jqJWNXLAf2c
+Final protected Preview: dpl_7bj8XcMSX3EaAvvhcGhnEpb1Z1m7
+User accepted consolidated visual refinement and explicitly
+ authorized Production release on 2026-12-10.
+Delivered private-by-default research profiles, independent
+ portfolios, public Study projects, governed versioned research
+ output submissions, approvals, contributor consent and sharing,
+ team member provisioning and saved-state UI refinements.
+537/537 application tests, 77/77 test files, TypeScript,
+ ESLint, build and diff checks passed. Three Development SQL
+ regressions passed with fixtures rolled back. Development and
+ Production migrations 42/42; only pre-existing collection
+ lint warnings. Production read-only RPC permission and unknown
+ identity checks passed; live routing and deployment alias verified.
+Synthetic Development project and both profiles hidden; test
+ Study archived. No synthetic Production records created.
+No Stripe, OpenPayables, AI or Vercel environment changes.
+Development database link preserved. No further v51 work planned.
+============================================================
