@@ -4183,3 +4183,78 @@ for hosted delivery/retry acceptance. Do not reuse local replay-only secret.
 LIVE billing remains fail-closed pending dedicated account verification,
 explicit release authorization and outstanding release qualifications. Do not
 repeat the already accepted sandbox lifecycle unless behavior changes.
+
+============================================================
+V50 PRODUCTION RELEASE CLOSEOUT - 2026-12-09
+============================================================
+
+Status: RELEASED, ACCEPTED AND CLOSED.
+
+Accepted application source:
+73a9814b0daed3cacea8d13e522682b17eab3e06
+
+Production:
+https://blindstats.com
+Deployment: dpl_4UQLtgvj3wvDAWFuwJyjw9TzBVCN
+Prior deployment: dpl_D4E7D7Cq3LuDM3gHhU1rMA3t5y9y
+
+Delivered capabilities:
+- Standalone and Study-integrated data collection.
+- Versioned instruments, research units and assessments.
+- Auditable response revisions and missingness.
+- Optional linkage to governed random assignment.
+- Export snapshots, codebooks and assignment join keys.
+- Collection resource limits and continuity reserve.
+- Optional Pro AI-assisted instrument development.
+- Consolidated collection usability and export filtering.
+
+Acceptance:
+- 477 application tests across 72 files passed.
+- TypeScript, ESLint and application build passed.
+- Development and Production migrations: 38/38.
+- Database lint passed.
+- Development functional and targeted UI acceptance passed.
+- Production deployment and live routing verified.
+- Production synthetic AI generation and draft save passed.
+- One settled Production request: 298 input tokens,
+  184 output tokens, 274 conservative charge micros.
+- Synthetic Study archived; synthetic account returned
+  to Free; actual usage ledger retained.
+
+Production AI:
+- Enabled for eligible Pro users.
+- Separate Production OpenAI project and restricted key.
+- GPT-6 Luna only; Chat Completions permission only.
+- USD 1/account and USD 10/platform per UTC month.
+- Provider project and key monthly limits: USD 10.
+- Pricing review expiration: 2027-01-06.
+- Production key expiration: 2027-03-09.
+- Explicit synthetic-material consent required.
+- Human review required before accepting suggestions.
+- Hosted collection remains synthetic-data-only and
+  access-controlled, not end-to-end encrypted.
+
+Existing Stripe billing configuration preserved.
+Development credentials and database linkage preserved.
+
+Operational recovery notes:
+- Vercel nonsecret Production settings require Config type.
+- Secret-to-Config conversion requires removal/recreation.
+- Production promotion requires explicit blindstats scope.
+- No additional migrations or deployment required for
+  this documentation-only closeout.
+
+Deferred enhancement:
+- Exact multi-select research-unit export filtering.
+
+Proposed next milestone:
+- User profiles and research portfolios.
+- User-controlled personal profile information.
+- Study-lead-governed public disclosure of Study-related
+  contributions and materials, including release timing.
+- Consider incentives for centralized Study sponsorship.
+- Design and scope to be agreed in the next milestone.
+- Decide separately whether to include multi-ID filtering.
+
+No further v50 implementation or acceptance planned.
+============================================================
