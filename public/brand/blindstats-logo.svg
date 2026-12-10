@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="BlindStats">
+  <path d="M30 43 C30 10 90 10 90 43 L87 74 C84 96 72 106 60 106 C48 106 36 96 33 74 Z" fill="#ffffff" stroke="#171717" stroke-width="4"/>
+  <rect x="18" y="40" width="84" height="31" rx="5" fill="#171717"/>
+  <path d="M49 47 H35 L43 55.5 L35 64 H49 M85 47 H71 L79 55.5 L71 64 H85" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+</svg>

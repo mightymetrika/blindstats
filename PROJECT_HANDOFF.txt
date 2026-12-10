@@ -4427,3 +4427,24 @@ Synthetic Development project and both profiles hidden; test
 No Stripe, OpenPayables, AI or Vercel environment changes.
 Development database link preserved. No further v51 work planned.
 ============================================================
+============================================================
+V51.1 LANDING PAGE AND BRANDING - DEVELOPMENT CANDIDATE
+============================================================
+Baseline: c799f01485eb37a93cd05cf1739a716e820edaca (v51 closed).
+Public root landing page: Your research management system.
+Verified signed-in sessions redirect directly to Studies.
+Direct sign-in retained; signup mode uses the existing signup action.
+Approved two-sigma blindfold logo master: public/brand/blindstats-logo.svg.
+Logo reused on landing/login and derived favicon. Branding guide:
+docs/branding.md. No duplicate hero logo. Hosted synthetic-only
+restriction remains explicit. Existing auth actions, private research
+workflows, profiles, projects, billing, AI and OpenPayables unchanged.
+Initial application suite (two workers): 542/543 passed; one existing
+collection test timed out at 5 seconds. All 9 tests in the collection
+file passed on isolated retry (one worker, unchanged timeout). All 543
+tests passed across the two runs; TypeScript, ESLint, build and diff
+check passed. No schema changes or database writes; 42 migrations
+in each environment at the preceding v51 closeout.
+Next: protected Preview visual acceptance and explicit Production
+release authorization. Production remains v51 until released.
+============================================================

@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "blindstats",
-  description: "Open-source tools for auditable analyst blinding workflows.",
+  description: "Your research management system. Design, conduct and share rigorous research with auditable workflows and controlled disclosure.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
