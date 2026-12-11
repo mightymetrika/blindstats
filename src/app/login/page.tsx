@@ -16,9 +16,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <section className="w-full rounded-2xl border border-black/10 p-6 shadow-sm dark:border-white/15">
         <BrandLink />
         <h1 className="mt-2 text-2xl font-semibold">{creating ? "Create account" : "Sign in"}</h1>
-        <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-          {creating ? "Create your BlindStats account." : "Sign in to work with persistent Studies."}
-        </p>
+        {!creating && <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+          Sign in to work with persistent Studies.
+        </p>}
 
         {!creating && reset === "success" ? (
           <p className="mt-5 rounded-lg border border-black/15 p-3 text-sm dark:border-white/20" role="status">

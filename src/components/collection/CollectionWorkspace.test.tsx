@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CollectionWorkspace } from "./CollectionWorkspace";
-import type { Definition, Lists } from "@/lib/collection/model";
+import { PAGE_SIZE, type Definition, type Lists } from "@/lib/collection/model";
 import { ResponseFields } from "./ResponseFields";
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ rpc }) }));
@@ -11,6 +11,35 @@ const initial: Lists = { units: [], instruments: [], occasions: [], tasks: [{ id
 const definition: Definition = { schemaVersion: 1, title: "Outcome", items: [{ id: "score", label: "Score", type: "integer" }] };
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 describe("standalone collection personnel", () => {
+  it("collapses empty archived instrument development and keeps refresh without redundant pagination", () => {
+    render(<CollectionWorkspace studyId="study" archived initial={{...initial,tasks:[]}} initialDrafts={[]} admin/>);
+    const development=screen.getByRole("button",{name:"Instrument development"});
+    expect(development).toHaveAttribute("aria-expanded","false");
+    expect(screen.getByRole("button",{name:"Collection records"})).toHaveAttribute("aria-expanded","true");
+    expect(screen.queryByRole("button",{name:"Previous"})).not.toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:"Next"})).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button",{name:"Refresh"})).toHaveLength(4);
+    fireEvent.click(development);
+    expect(screen.getByRole("button",{name:"Refresh drafts"})).toBeVisible();
+    expect(screen.queryByRole("button",{name:"Next drafts"})).not.toBeInTheDocument();
+  });
+  it("retains forward and backward navigation for record and draft pages", async () => {
+    const units=Array.from({length:PAGE_SIZE+1},(_,i)=>({id:`unit-${i}`,research_id:`P${i}`,unit_type:"participant",parent_id:null}));
+    const drafts=Array.from({length:PAGE_SIZE+1},(_,i)=>({instrument_id:`draft-${i}`,title:`Draft ${i}`,base_version:0,revision:1}));
+    rpc.mockResolvedValue({data:[],error:null});
+    render(<CollectionWorkspace studyId="study" archived initial={{...initial,units}} initialDrafts={drafts} admin/>);
+    const section=screen.getByRole("heading",{name:"Research units"}).closest("section")!;
+    const controls=within(section);
+    expect(controls.getByRole("button",{name:"Previous"})).toBeDisabled();
+    fireEvent.click(controls.getByRole("button",{name:"Next"}));
+    await waitFor(()=>expect(controls.getByRole("button",{name:"Previous"})).toBeEnabled());
+    expect(controls.getByRole("button",{name:"Next"})).toBeDisabled();
+    expect(rpc).toHaveBeenCalledWith("collection_list_v1",{p_study_id:"study",p_kind:"units",p_offset:PAGE_SIZE});
+    fireEvent.click(screen.getByRole("button",{name:"Next drafts"}));
+    await waitFor(()=>expect(screen.getByRole("button",{name:"Previous drafts"})).toBeEnabled());
+    expect(screen.getByRole("button",{name:"Next drafts"})).toBeDisabled();
+    expect(rpc).toHaveBeenCalledWith("collection_list_drafts_v1",{p_study_id:"study",p_offset:PAGE_SIZE});
+  });
   it("renders only assigned tasks and uses a self-scoped refresh", async () => {
     rpc.mockResolvedValue({ data: initial.tasks, error: null });
     render(<CollectionWorkspace studyId="study" archived={false} initial={initial} initialDrafts={[]} admin={false}/>);
@@ -66,7 +95,7 @@ describe("collection usability", () => {
   it("puts instrument development first in an empty Study and preserves an unsaved draft across collapse", () => {
     render(<CollectionWorkspace studyId="study" archived={false} initial={initial} initialDrafts={[]} admin/>);
     const development = screen.getByRole("button", { name: "Instrument development" });
-    const collection = screen.getByRole("button", { name: "Data collection" });
+    const collection = screen.getByRole("button", { name: "Collection records" });
     expect(development.compareDocumentPosition(collection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(development).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(screen.getByRole("button", { name: "Create instrument" }));

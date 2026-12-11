@@ -23,7 +23,7 @@ function safeError(e: unknown): string {
 
 export function CollectionWorkspace({ studyId, archived, initial, initialDrafts, admin, aiAvailable = false }: { studyId: string; archived: boolean; initial: Lists; initialDrafts: SavedDraft[]; admin: boolean; aiAvailable?: boolean }) {
   const [lists, setLists] = useState(initial);
-  const [developmentOpen, setDevelopmentOpen] = useState(initial.instruments.length === 0 || initialDrafts.length > 0);
+  const [developmentOpen, setDevelopmentOpen] = useState(initialDrafts.length > 0 || (!archived && initial.instruments.length === 0));
   const [collectionOpen, setCollectionOpen] = useState(true);
   const focusEditor = useCallback((node: HTMLDivElement | null) => {
     if (node) { node.focus({ preventScroll: true }); node.scrollIntoView?.({ block: "start" }); }
@@ -69,7 +69,7 @@ export function CollectionWorkspace({ studyId, archived, initial, initialDrafts,
     setLists(prev => ({ ...prev, [kind]: rows })); setOffsets(prev => ({ ...prev, [kind]: offset }));
   }
   function pager(kind: Kind) {
-    return <div className="mt-3 flex flex-wrap items-center gap-2 text-sm"><button className={secondary} disabled={busy || offsets[kind] === 0} onClick={() => void run(() => reload(kind, Math.max(0, offsets[kind] - PAGE_SIZE)))}>Previous</button><span>Page {Math.floor(offsets[kind] / PAGE_SIZE) + 1}</span><button className={secondary} disabled={busy || lists[kind].length <= PAGE_SIZE} onClick={() => void run(() => reload(kind, offsets[kind] + PAGE_SIZE))}>Next</button><button className={secondary} disabled={busy} onClick={() => void run(() => reload(kind))}>Refresh</button></div>;
+    return <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">{(offsets[kind] > 0 || lists[kind].length > PAGE_SIZE) && <><button className={secondary} disabled={busy || offsets[kind] === 0} onClick={() => void run(() => reload(kind, Math.max(0, offsets[kind] - PAGE_SIZE)))}>Previous</button><span>Page {Math.floor(offsets[kind] / PAGE_SIZE) + 1}</span><button className={secondary} disabled={busy || lists[kind].length <= PAGE_SIZE} onClick={() => void run(() => reload(kind, offsets[kind] + PAGE_SIZE))}>Next</button></>}<button className={secondary} disabled={busy} onClick={() => void run(() => reload(kind))}>Refresh</button></div>;
   }
   async function searchExportUnits(query: string, offset = 0) {
     const rows = await rpc<Unit[]>("collection_search_units_v1", { p_query: query, p_offset: offset });
@@ -111,13 +111,13 @@ export function CollectionWorkspace({ studyId, archived, initial, initialDrafts,
             <button className={secondary} disabled={busy} onClick={() => void run(async () => { const saved = await rpc<SavedDraft & {definition: Definition}>("collection_get_draft_v1", { p_instrument_id: d.instrument_id }); downloadJson(`instrument-${saved.instrument_id}-draft.json`, saved.definition); })}>Download draft JSON</button>
             {!archived && !draft && (discard === d.instrument_id ? <><button className={secondary} disabled={busy} onClick={() => void run(async () => { await rpc("collection_discard_draft_v1", { p_instrument_id: d.instrument_id, p_expected_revision: d.revision }); setDiscard(null); await reloadDrafts(0); }, "Draft discarded.")}>Confirm discard</button><button className={secondary} onClick={() => setDiscard(null)}>Cancel</button></> : <button className={secondary} disabled={busy} onClick={() => setDiscard(d.instrument_id)}>Discard draft</button>)}
           </div></li>)}</ul>
-          <div className="mt-2 flex gap-2 text-sm"><button className={secondary} disabled={busy || draftOffset === 0} onClick={() => void run(() => reloadDrafts(Math.max(0, draftOffset - PAGE_SIZE)))}>Previous drafts</button><button className={secondary} disabled={busy || drafts.length <= PAGE_SIZE} onClick={() => void run(() => reloadDrafts(draftOffset + PAGE_SIZE))}>Next drafts</button><button className={secondary} disabled={busy} onClick={() => void run(() => reloadDrafts())}>Refresh drafts</button></div>
+          <div className="mt-2 flex gap-2 text-sm">{(draftOffset > 0 || drafts.length > PAGE_SIZE) && <><button className={secondary} disabled={busy || draftOffset === 0} onClick={() => void run(() => reloadDrafts(Math.max(0, draftOffset - PAGE_SIZE)))}>Previous drafts</button><button className={secondary} disabled={busy || drafts.length <= PAGE_SIZE} onClick={() => void run(() => reloadDrafts(draftOffset + PAGE_SIZE))}>Next drafts</button></>}<button className={secondary} disabled={busy} onClick={() => void run(() => reloadDrafts())}>Refresh drafts</button></div>
         </div>
         {draft && !archived && <div ref={focusEditor} tabIndex={-1} className="mt-4 scroll-mt-16"><InstrumentEditor key={`${draft.id}:${draft.version}`} initial={draft.definition} aiStudyId={aiAvailable ? studyId : undefined} version={draft.version} disabled={busy} onCancel={() => setDraft(null)} onSave={definition => run(async () => { const revision = await rpc<number>("collection_save_draft_v1", { p_instrument_id: draft.id, p_base_version: draft.version, p_expected_revision: draft.revision, p_definition: definition }); setDraft({ ...draft, revision, definition }); await reloadDrafts(0); }, "Draft saved.")} onPublish={definition => run(async () => { await rpc("collection_publish_draft_v1", { p_instrument_id: draft.id, p_expected_version: draft.version, p_expected_revision: draft.revision, p_definition: definition }); setDraft(null); await reload("instruments", 0); await reloadDrafts(0); }, "Instrument published.")}/></div>}
       </div>
     </section>}
     <section className={admin ? panel : undefined}>
-      {admin && <h2 className="text-lg font-semibold"><button type="button" className="flex w-full items-center justify-between gap-2 text-left" aria-expanded={collectionOpen} onClick={() => setCollectionOpen(open => !open)}>Data collection<span aria-hidden="true">{collectionOpen ? "▾" : "▸"}</span></button></h2>}
+      {admin && <h2 className="text-lg font-semibold"><button type="button" className="flex w-full items-center justify-between gap-2 text-left" aria-expanded={collectionOpen} onClick={() => setCollectionOpen(open => !open)}>Collection records<span aria-hidden="true">{collectionOpen ? "▾" : "▸"}</span></button></h2>}
       <div hidden={admin && !collectionOpen}><div className={admin ? "mt-4 grid gap-6" : "grid gap-6"}>
     {(admin ? kinds : kinds.filter(k => k === "tasks")).map(kind => <section className={panel} key={kind}>
       {admin ? <h3 className="text-lg font-semibold">{titles[kind]}</h3> : <h2 className="text-lg font-semibold">{titles[kind]}</h2>}

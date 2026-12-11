@@ -2,10 +2,10 @@
 import "@testing-library/jest-dom/vitest";
 import {cleanup,render,screen,fireEvent,waitFor} from "@testing-library/react";
 import {afterEach,describe,expect,it,vi} from "vitest";
-import {AttributionForm,ProjectForm,SubmissionForm,ApproveForm} from "./ProjectForms";
-import {ProfileForm} from "./ProfileForms";
-import {saveAttribution} from "@/app/profile/actions";
-import {saveProject} from "@/app/studies/[studyId]/publications/actions";
+import {AttributionForm,ProjectForm,SubmissionForm,ApproveForm,DecisionForm} from "./ProjectForms";
+import {ProfileForm,RemoveItem} from "./ProfileForms";
+import {saveAttribution,deleteItem} from "@/app/profile/actions";
+import {saveProject,decidePublication} from "@/app/studies/[studyId]/publications/actions";
 import type {Attribution,Member,Submission} from "@/lib/portfolio/projects";
 import type {PrivateProfile} from "@/lib/portfolio/model";
 vi.mock("@/app/profile/actions",()=>({saveProfile:vi.fn(),saveItem:vi.fn(),deleteItem:vi.fn(),saveAttribution:vi.fn()}));
@@ -19,6 +19,27 @@ const submission:Submission={id:study,title:"Output",category:"methodology",vers
 const profile:PrivateProfile={username:"alex",display_name:"Alex",public_name:"Alex",headline:"",affiliation:"",biography:"",website:null,orcid:null,github:null,is_public:false,items:[]};
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 describe("portfolio acceptance refinements",()=>{
+ it("does not repeat the fallback public name but retains a distinct public name",()=>{
+  const {rerender}=render(<ProfileForm profile={{...profile,display_name:"",public_name:"Alex Morgan"}}/>);
+  expect(screen.getByText("Alex Morgan")).toBeInTheDocument();
+  expect(screen.queryByText(/Public name:/)).not.toBeInTheDocument();
+  rerender(<ProfileForm profile={{...profile,display_name:"Alex",public_name:"Alex Morgan"}}/>);
+  expect(screen.getByText("Public name: Alex Morgan")).toBeInTheDocument();
+ });
+ it("uses secondary destructive controls and keeps confirmation before actions",async()=>{
+  const confirm=vi.spyOn(window,"confirm").mockReturnValue(false);
+  vi.mocked(decidePublication).mockClear(); vi.mocked(deleteItem).mockClear(); vi.mocked(saveAttribution).mockClear();
+  render(<><DecisionForm study={study} id={study} decision="revoke"/><DecisionForm study={study} id={study} decision="reject"/><DecisionForm study={study} id={study} decision="withdraw"/><RemoveItem id={study}/><AttributionForm item={attribution} profilePublic/></>);
+  for(const name of ["Revoke publication","Reject submission","Withdraw submission","Remove item","Withdraw attribution"]){
+   const button=screen.getByRole("button",{name});
+   expect(button).toHaveClass("border"); expect(button).not.toHaveClass("bg-foreground"); fireEvent.click(button);
+  }
+  expect(confirm).toHaveBeenCalledTimes(5); expect(decidePublication).not.toHaveBeenCalled(); expect(deleteItem).not.toHaveBeenCalled(); expect(saveAttribution).not.toHaveBeenCalled();
+  confirm.mockReturnValue(true); vi.mocked(decidePublication).mockResolvedValueOnce({error:""});
+  fireEvent.click(screen.getByRole("button",{name:"Revoke publication"}));
+  await waitFor(()=>expect(decidePublication).toHaveBeenCalledTimes(1));
+  expect(vi.mocked(decidePublication).mock.calls[0][1].get("decision")).toBe("revoke");
+ });
  it("shows the saved project summary, then an explicitly opened editor with no manual address",()=>{
   render(<ProjectForm study={study} project={project} archived={false}/>);
   expect(screen.getByRole("heading",{name:"Saved project"})).toBeInTheDocument();

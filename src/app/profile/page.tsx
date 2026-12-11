@@ -47,9 +47,12 @@ export default async function ProfilePage() {
       {attributions.map(a=><article key={a.id} className="mt-4 rounded-xl border border-black/10 p-4 space-y-3 dark:border-white/15"><div><h3 className="break-words font-medium">{a.title} <span className="text-xs font-normal text-black/60 dark:text-white/60">· v{a.version}</span></h3><p className="text-sm text-black/60 dark:text-white/60">{a.project_title} · {a.role}</p></div>{a.description&&<p className="whitespace-pre-wrap text-sm">{a.description}</p>}<AttributionForm item={a} profilePublic={profile.is_public}/></article>)}
     </section>
     <section className="mt-8 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Profile preview</h2><p className="mt-1 text-sm text-black/60 dark:text-white/60">Saved information selected for sharing. {profile.is_public ? "Your profile is public." : "Only you can see this preview; your profile is private."}</p></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Profile preview</h2><p className="mt-1 text-sm text-black/60 dark:text-white/60">{profile.is_public ? "Your profile is public." : "Only you can see this preview; your profile is private."}</p></div>
       {profile.username && profile.is_public && <div className="flex flex-wrap gap-2"><Link href={`/profile/${profile.username}`} prefetch={false} className={navClass}>View public profile</Link><CopyProfileLink username={profile.username}/></div>}</div>
-      <ProfileView profile={previewProfile(profile)} preview/><ContributionCards items={previewContributions(attributions)} preview/>
+      <details className="rounded-xl border border-black/10 p-4 dark:border-white/15">
+        <summary className="cursor-pointer font-medium">Show profile preview</summary>
+        <div className="mt-4 space-y-8"><ProfileView profile={previewProfile(profile)} preview/><ContributionCards items={previewContributions(attributions)} preview/></div>
+      </details>
     </section>
   </main>;
 }

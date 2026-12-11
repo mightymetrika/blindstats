@@ -4491,3 +4491,29 @@ Canonical logo: public/brand/blindstats-logo.svg.
 Branding guide: docs/branding.md. SVG and PNG also in ChatGPT Library.
 Local Development database link preserved. No further v51.1 work planned.
 ============================================================
+============================================================
+V52 CONSOLIDATED UI SIMPLIFICATION - DEVELOPMENT CANDIDATE
+============================================================
+Baseline: 5cf1583ce13346652e736db599801fff28d2be98.
+First UI audit captured 15 states / 19 images; six skipped states.
+Gemini independently reviewed all images and targeted UI source.
+Accepted B1-1/B1-2, B2-1 through B2-5, B3-1 through B3-4:
+policy brand navigation; redundant signup/name/membership copy;
+collapsed private profile preview; archive-aware blinding and
+randomization; secondary destructive actions incl. attribution;
+collection heading, first-page pagination and archived drafts.
+Retain permission-sensitive messaging and confirmation guards.
+Deferred Save/Cancel reorganization; no redesign or policy changes.
+Reusable audit tool committed (scripts/ui-audit). Direct PNG batches
+with manifest and literal-path targeted source text; no Repomix.
+Capture candidate public/private states from the same protected
+Preview; no saved browser auth, writes or automatic uploads.
+Workflow: automated observation, independent AI review, source-level
+evaluation, surgical implementation; minimize manual browser checks.
+Full application suite (551/551) passed before a test-only type correction.
+Targeted collection retry, TypeScript, ESLint, build, collector syntax
+and diff check passed before candidate commit. No database migration,
+Stripe/AI operations, dependency change or Production modification.
+Next: protected Preview and bounded screenshot-based acceptance;
+explicit Production authorization required.
+============================================================

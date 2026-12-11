@@ -34,6 +34,13 @@ function card() {
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 describe("Study randomization status badge", () => {
+  it("does not offer blinding creation on archived Studies, but retains it when active", async () => {
+    setup(manager, false, null, "archived"); await show();
+    expect(screen.queryByRole("button", { name: "Create workflow" })).not.toBeInTheDocument();
+    expect(screen.getByText("Restore the Study to create a blinding workflow.")).toBeInTheDocument();
+    cleanup(); setup(manager, false); await show();
+    expect(screen.getByRole("button", { name: "Create workflow" })).toBeInTheDocument();
+  });
   it("shows Not started to a permission manager before activation, using the status-only RPC", async () => {
     const rpc = setup(manager, false);
     await show();

@@ -23,6 +23,8 @@ describe("Membership page", () => {
     render(await MembershipPage());
     expect(mocks.rpc.mock.calls).toEqual([["get_my_membership_v1"], ["get_my_billing_v1"], ["get_my_collection_usage_v1"]]);
     expect(screen.getByRole("heading", { name: "Membership" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Studies" })).toHaveAttribute("href", "/studies");
+    expect(screen.queryByRole("link", { name: "View Studies" })).not.toBeInTheDocument();
     expect(screen.getByText("Hosted collection data")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Upgrade to Pro" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "About, pricing, terms and privacy policy" })).toHaveAttribute("href", "/policies");

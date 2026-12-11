@@ -7,8 +7,9 @@ import { saveProfile, saveItem, deleteItem } from "@/app/profile/actions";
 type State = { error: string } | null;
 type Action = (previous: State, data: FormData) => Promise<State>;
 const inputClass = "mt-1 w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50";
+const secondaryButtonClass = "rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20 disabled:opacity-60";
 const buttonClass = "rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-60";
-export function Form({ action, children, submit, confirm, onSaved }: { action: Action; children: ReactNode; submit: string; confirm?: string; onSaved?: () => void }) {
+export function Form({ action, children, submit, confirm, onSaved, variant = "primary" }: { action: Action; children: ReactNode; submit: string; confirm?: string; onSaved?: () => void; variant?: "primary" | "secondary" }) {
   const busy = useRef(false);
   const [state, dispatch, pending] = useActionState(async (previous: State,data: FormData)=>{
     try { const result = await action(previous,data); if (result && !result.error) onSaved?.(); return result; } finally { busy.current=false; }
@@ -21,7 +22,7 @@ export function Form({ action, children, submit, confirm, onSaved }: { action: A
     startTransition(()=>dispatch(data));
   }
   return <form onSubmit={handleSubmit} action={dispatch} className="space-y-4">
-    <fieldset disabled={pending} className="space-y-4">{children}<button type="submit" className={buttonClass}>{pending ? "Saving..." : submit}</button></fieldset>
+    <fieldset disabled={pending} className="space-y-4">{children}<button type="submit" className={variant === "secondary" ? secondaryButtonClass : buttonClass}>{pending ? "Saving..." : submit}</button></fieldset>
     {state && !state.error && <span role="status" className="inline-flex rounded-md bg-green-100 px-2 py-1 text-sm font-medium text-green-900 dark:bg-green-900 dark:text-green-100">✓ Saved</span>}
     {state?.error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{state.error}</p>}
   </form>;
@@ -34,7 +35,7 @@ export function ProfileForm({ profile }: { profile: PrivateProfile }) {
   const [saved,setSaved]=useState(false);
   const [displayName,setDisplayName]=useState(profile.display_name);
   const [useDisplayName,setUseDisplayName]=useState(!profile.public_name||profile.public_name===profile.display_name);
-  if(!editing)return <div className="space-y-3"><div><p className="font-medium">{profile.display_name||profile.public_name||"Display name not set"}</p>{profile.username&&<p className="text-sm text-black/60 dark:text-white/60">@{profile.username}</p>}{profile.public_name&&profile.public_name!==profile.display_name&&<p className="text-sm">Public name: {profile.public_name}</p>}</div>{saved&&<p role="status" className="text-sm font-medium text-green-700 dark:text-green-300">✓ Saved</p>}<button type="button" className="rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20" onClick={()=>{setDisplayName(profile.display_name);setUseDisplayName(!profile.public_name||profile.public_name===profile.display_name);setEditing(true);setSaved(false);}}>Edit profile</button></div>;
+  if(!editing)return <div className="space-y-3"><div><p className="font-medium">{profile.display_name||profile.public_name||"Display name not set"}</p>{profile.username&&<p className="text-sm text-black/60 dark:text-white/60">@{profile.username}</p>}{profile.display_name&&profile.public_name&&profile.public_name!==profile.display_name&&<p className="text-sm">Public name: {profile.public_name}</p>}</div>{saved&&<p role="status" className="text-sm font-medium text-green-700 dark:text-green-300">✓ Saved</p>}<button type="button" className="rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20" onClick={()=>{setDisplayName(profile.display_name);setUseDisplayName(!profile.public_name||profile.public_name===profile.display_name);setEditing(true);setSaved(false);}}>Edit profile</button></div>;
   return <div className="space-y-3"><Form action={saveProfile} submit="Save profile" onSaved={()=>{setSaved(true);setEditing(false);}}>
     <label className="block text-sm font-medium">Display name<input name="display_name" value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={100} className={inputClass}/><span className="block text-xs font-normal text-black/60 dark:text-white/60">Visible to your Study teams.</span></label>
     <div className="border-t border-black/10 pt-4 dark:border-white/15">
@@ -65,7 +66,7 @@ export function ItemForm({ item }: { item?: PrivateItem }) {
   </Form>;
 }
 export function RemoveItem({ id }: { id: string }) {
-  return <Form action={deleteItem} submit="Remove item" confirm="Remove this portfolio item? This cannot be undone."><input type="hidden" name="id" value={id}/></Form>;
+  return <Form action={deleteItem} variant="secondary" submit="Remove item" confirm="Remove this portfolio item? This cannot be undone."><input type="hidden" name="id" value={id}/></Form>;
 }
 export function CopyProfileLink({ username }: { username: string }) {
   return <CopyPublicLink path={`/profile/${username}`} label="Copy profile link"/>;

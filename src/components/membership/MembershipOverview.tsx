@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { canUpgrade, formatBytes, formatDate, usagePercent, type Billing, type Membership, type CollectionUsage } from "@/lib/membership/presentation";
 import { UpgradeButton } from "./UpgradeButton";
 
@@ -27,7 +26,6 @@ export function MembershipOverview({ membership, billing, checkoutAvailable, col
         <p className="text-sm"><span className="font-medium">New randomization plan capacity:</span> {limits.randomizationCapacity.toLocaleString("en-US")} units per plan</p>
       </div>
       <p className="mt-5 text-sm text-black/60 dark:text-white/60">Allowances apply to Studies you sponsor, not all Studies you participate in. Archiving frees an active Study slot but does not release stored-file quota. Existing research and authorized access are not automatically removed when membership changes.</p>
-      <Link href="/studies" className="mt-3 inline-block text-sm font-medium underline underline-offset-4">View Studies</Link>
     </section>
     <section className={`mt-6 ${card}`}>
       <h2 className="text-xl font-semibold">Subscription</h2>

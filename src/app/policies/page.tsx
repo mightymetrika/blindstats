@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandLink } from "@/components/brand/BrandLink";
 
 export const metadata: Metadata = {
   title: "About, pricing, terms and privacy | BlindStats",
@@ -15,7 +16,7 @@ export default function PoliciesPage() {
     <main className="mx-auto min-h-screen w-full max-w-3xl px-6 py-12">
       <header>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-sm font-medium text-black/60 dark:text-white/60">blindstats</span>
+          <BrandLink />
           <Link className={`text-sm ${linkStyle}`} href="/login">Sign in or create an account</Link>
         </div>
         <h1 className="mt-6 text-3xl font-semibold">About BlindStats</h1>

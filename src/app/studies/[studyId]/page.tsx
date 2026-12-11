@@ -279,6 +279,8 @@ export default async function StudyPage({ params }: StudyPageProps) {
             >
               Open workflow
             </Link>
+          ) : study.lifecycle === "archived" ? (
+            <p className="mt-5 text-sm text-black/60 dark:text-white/60">{canConfigureBlinding ? "Restore the Study to create a blinding workflow." : "Workflow creation is unavailable while this Study is archived."}</p>
           ) : canConfigureBlinding ? (
             <form action={createBlindingWorkflow} className="mt-5">
               <input type="hidden" name="studyId" value={study.id} />

@@ -11,6 +11,7 @@ describe("Login and account creation", () => {
     render(await LoginPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("link", { name: "About, pricing, terms and privacy policy" })).toHaveAttribute("href", "/policies");
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.getByText("Sign in to work with persistent Studies.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/login?mode=signup");
     expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
     expect(screen.queryByLabelText("Display name")).not.toBeInTheDocument();
@@ -20,6 +21,7 @@ describe("Login and account creation", () => {
   it("shows account creation directly from the landing page CTA", async () => {
     render(await LoginPage({ searchParams: Promise.resolve({ mode: "signup" }) }));
     expect(screen.getByRole("heading", { name: "Create account" })).toBeInTheDocument();
+    expect(screen.queryByText("Create your BlindStats account.")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create account" })).toBeInTheDocument();
     expect(screen.getByLabelText("Display name")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toHaveAttribute("autocomplete", "new-password");

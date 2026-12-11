@@ -8,6 +8,7 @@ afterEach(cleanup);
 describe("Public information and policies", () => {
   it("renders public terms, privacy, support and the synthetic-only restriction without account context", () => {
     render(<PoliciesPage />);
+    expect(screen.getByRole("link", { name: "blindstats" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("heading", { name: "About BlindStats" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Early research preview — synthetic data only" })).toBeInTheDocument();
     expect(screen.getByRole("complementary", { name: "Research preview restriction" })).toHaveAttribute("id", "research-preview");

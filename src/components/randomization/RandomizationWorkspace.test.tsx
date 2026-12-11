@@ -30,6 +30,18 @@ beforeEach(()=>{vi.clearAllMocks();vi.spyOn(window,"confirm").mockReturnValue(tr
 afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
 
 describe("Randomization Study workspace",()=>{
+  it("explains archived empty states without disclosing plan existence to permission-only managers",()=>{
+    const {rerender}=show({archived:true,workflow:null,canManage:true});
+    expect(screen.getByText("Randomization access not assigned.")).toBeInTheDocument();
+    expect(screen.queryByText(/No randomization plan/)).not.toBeInTheDocument();
+    rerender(<RandomizationWorkspace {...defaults} archived workflow={null} capabilities={["randomization.configure"]}/>);
+    expect(screen.getByText(/No randomization plan was activated/)).toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:"Activate plan"})).not.toBeInTheDocument();
+    rerender(<RandomizationWorkspace {...defaults} archived workflow={null} capabilities={["randomization.review"]}/>);
+    expect(screen.getByText("No randomization plan is available in this archived Study.")).toBeInTheDocument();
+    expect(screen.queryByText(/Waiting for a member/)).not.toBeInTheDocument();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
   it("does not auto-provision access or expose assignment controls to a permission manager",async()=>{
     mocks.rpc.mockResolvedValueOnce(result(a));show({workflow:null,canManage:true,members});
     expect(mocks.rpc).not.toHaveBeenCalled();expect(screen.queryByRole("button",{name:"Activate plan"})).not.toBeInTheDocument();

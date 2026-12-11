@@ -236,7 +236,8 @@ export function RandomizationWorkspace({studyId,studyName,userId,archived,capabi
       <div className="mt-4 flex items-center justify-between gap-3"><span className={muted}>{archived?"Archived Study":!capabilities.length?"Randomization access not assigned":workflow?"Plan active":"Plan not activated"}</span><button className={linkClass} disabled={busy} onClick={()=>{setCertificate(null);router.refresh();}}>Refresh</button></div>
       {canManage&&!archived&&<PermissionEditor members={members} userId={userId} studyId={studyId} execute={execute} busy={busy}/>}
       {!workflow&&!archived&&can("randomization.configure")&&<PlanEditor studyId={studyId} execute={execute} busy={busy} requestId={requestId}/>}
-      {!workflow&&capabilities.length>0&&!can("randomization.configure")&&<p className={`${muted} mt-6`}>Waiting for a member with configuration access to activate a plan.</p>}
+      {!workflow&&archived&&<p className={`${muted} mt-6`}>{!capabilities.length ? "Randomization access not assigned." : can("randomization.configure") ? "No randomization plan was activated. Restore the Study to configure a plan." : "No randomization plan is available in this archived Study."}</p>}
+      {!workflow&&!archived&&capabilities.length>0&&!can("randomization.configure")&&<p className={`${muted} mt-6`}>Waiting for a member with configuration access to activate a plan.</p>}
       {workflow&&<>
         <Section title="Active randomization plan">
           <p className="font-medium">{METHOD_LABELS[workflow.method]}</p><p className={muted}>Plan {workflow.planVersion} · Activated {date(workflow.activatedAt)}</p>

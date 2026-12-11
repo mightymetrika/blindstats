@@ -50,7 +50,7 @@ export function ApproveForm({study,item,members}:{study:string;item:Submission;m
 }
 export function DecisionForm({study,id,decision}:{study:string;id:string;decision:"reject"|"withdraw"|"revoke"}){
   const label={reject:"Reject submission",withdraw:"Withdraw submission",revoke:"Revoke publication"}[decision];
-  return <Form action={decidePublication} submit={label} confirm={`${label}? This version cannot be approved again.`}><Study id={study}/><input type="hidden" name="id" value={id}/><input type="hidden" name="decision" value={decision}/></Form>;
+  return <Form action={decidePublication} variant="secondary" submit={label} confirm={`${label}? This version cannot be approved again.`}><Study id={study}/><input type="hidden" name="id" value={id}/><input type="hidden" name="decision" value={decision}/></Form>;
 }
 export function ManagerForm({study,member}:{study:string;member:Member}){
   return <Form action={changeManager} submit={member.manager?"Remove disclosure authority":"Grant disclosure authority"} confirm={`${member.manager?"Remove":"Grant"} disclosure authority for ${member.name}?`}><Study id={study}/><input type="hidden" name="user_id" value={member.id}/><input type="hidden" name="grant" value={String(!member.manager)}/></Form>;
@@ -69,6 +69,6 @@ export function AttributionForm({item,profilePublic}:{item:Attribution;profilePu
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent" checked={consent} onChange={e=>{setConsent(e.target.checked);if(!e.target.checked)setInclude(false);}}/><span>Accept public attribution on the project</span></label>
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="include" checked={include} disabled={!consent} onChange={e=>setInclude(e.target.checked)}/><span>Also include on my profile</span></label>
     </Form><button type="button" className={secondaryButton} onClick={()=>setEditing(false)}>Cancel</button></>}
-    {!editing&&item.consent&&<Form action={saveAttribution} submit="Withdraw attribution" confirm="Withdraw your attribution and remove this contribution from your public profile?" onSaved={()=>setSaved(true)}><input type="hidden" name="id" value={item.id}/></Form>}
+    {!editing&&item.consent&&<Form action={saveAttribution} variant="secondary" submit="Withdraw attribution" confirm="Withdraw your attribution and remove this contribution from your public profile?" onSaved={()=>setSaved(true)}><input type="hidden" name="id" value={item.id}/></Form>}
   </div>;
 }
