@@ -532,3 +532,30 @@ The immediate direction is therefore:
 
 > **stabilize → document → harden deployment → field test → learn → expand only
 > where evidence supports expansion**
+
+## 18. Research Protocol and reusable methodological capabilities (v53 direction)
+
+BlindStats is evolving into an open-source Research Management System. The
+Research Protocol is an optional Study-level coordinating layer, not an enforced
+sequence of operational activities. Distinguish intended research, observed
+research and documented deviations; preserve immutable commitments, timing and
+provenance. Partial specification is valuable. Methodological changes and
+exploration are legitimate when transparently documented. A protocol does not
+certify compliance or scientific quality.
+
+Overall study design and reusable methodological machinery are independent.
+Randomized trials, single-group designs, regression discontinuity, other QEDs,
+single-case designs, qualitative and other research may combine capabilities in
+unexpected ways. For example, randomizing participants to data collectors in a
+single-group study does not make it an RCT. Future design-specific workflows
+should reuse rather than duplicate existing operations. Future AI assistance
+should propose useful combinations without forcing researchers into design
+categories; researchers retain methodological decisions.
+
+Whenever a new research module is introduced, consider how its planned
+configuration, authoritative operational records and relevant historical
+milestones should integrate with the Research Protocol. Preserve prospective
+specification, historical integrity, researcher autonomy and authorization
+boundaries. Do not silently turn actual conduct into a previously committed plan.
+See `docs/protocol-v53.md` for the initial implementation candidate; the earlier
+sections describe historical product stages, not restrictions on this direction.

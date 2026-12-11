@@ -127,3 +127,17 @@ it("shows team management to existing membership and capability managers",async(
   setup(manager,false); await show();
   expect(screen.getByRole("link",{name:"Manage team"})).toHaveAttribute("href",`/studies/${studyId}/team`);
 });
+
+describe("Study protocol navigation", () => {
+  it("shows protocol to administrators and delegated readers",async()=>{
+    setup(["study.manage","membership.manage","capability.manage"],false);await show();
+    expect(screen.getByRole("link",{name:"Open protocol"})).toHaveAttribute("href",`/studies/${studyId}/protocol`);
+    cleanup();setup(["protocol.view"],null);await show();
+    expect(screen.getByRole("link",{name:"Open protocol"})).toBeInTheDocument();
+  });
+  it("does not expose protocol navigation to ordinary members or isolated analysts",async()=>{
+    setup([],null);await show();expect(screen.queryByRole("link",{name:"Open protocol"})).not.toBeInTheDocument();
+    cleanup();setup(["protocol.edit","analysis.lock","unblinding.request","unblinded.receive"],null);await show();
+    expect(screen.queryByRole("link",{name:"Open protocol"})).not.toBeInTheDocument();
+  });
+});

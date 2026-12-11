@@ -27,3 +27,16 @@ For a later candidate:
 ```
 
 A docs-only commit can use `-AppCommit` to specify the deployed app source separately. The collector does not attest remote deployment source; use verified deployment logs. `-CompareTo` generates a self-contained local `comparison.html` and a machine-readable `comparison.json`, matching IDs, route, role, viewport, state and lifecycle, with missing or truncated states marked separately. This is a visual review aid, not an automatic pass/fail verdict. Dynamic data, environment and page splits can differ. The comparison JSON is included in the master ZIP; the HTML remains local. Do not commit screenshots or browser profiles. Keep the same fixture, role and focus for before/after capture. Active captures also exercise a cancelled randomization activation with all non-read requests blocked. The viewport screenshot is recorded only if the cancellation alert is visible after scrolling; no plan is activated. A missing screenshot is reported as skipped, not a pass.
+
+## v53 Protocol capture
+
+On a verified v53 Development Preview, the collector additionally captures the
+Research protocol overview, unsaved editor, expanded version history, combined
+timeline and unsaved event form for eligible active synthetic Studies. Archived
+Studies retain read-only captures; unauthorized routes are skipped. Existing
+non-read network blocking remains unchanged; no protocol save, commitment,
+amendment, delegation or event write is automated. For populated history and
+deviation screenshots, first create only explicitly authorized synthetic protocol
+records in the dedicated fixture; do not alter real Studies or repurpose the
+legacy `-SeedFixture` switch for this task. Check the manifest for skips. Review
+all images before sharing; the audit is not a security or redaction guarantee.

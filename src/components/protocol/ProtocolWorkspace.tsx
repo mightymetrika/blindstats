@@ -1,0 +1,103 @@
+"use client";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { mutateProtocol } from "@/app/studies/[studyId]/protocol/actions";
+import { SECTIONS, STATUS_LABEL, emptyProtocol, addressedCount, validateProtocol, timingNote, type Protocol, type SectionStatus, type Workspace, type Member } from "@/lib/protocol/model";
+
+const panel="rounded-2xl border border-black/10 p-5 dark:border-white/15";
+const secondary="rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20 disabled:opacity-40";
+const primary="rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-40";
+const field="w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm dark:border-white/20 disabled:opacity-60";
+const muted="text-sm text-black/60 dark:text-white/60";
+const utc=(v:string)=>`${v.replace("T"," ").replace(/(?:\+00:00|Z)$/," UTC")}`;
+const equal=(a:Protocol,b:Protocol)=>SECTIONS.every(s=>a[s.key].status===b[s.key].status&&s.fields.every(f=>a[s.key].fields[f.key]===b[s.key].fields[f.key]));
+
+function ReadContent({content}:{content:Protocol}){
+  return <div className="mt-3 divide-y divide-black/10 dark:divide-white/15">{SECTIONS.map(s=><details key={s.key} className="py-3"><summary className="cursor-pointer text-sm font-medium">{s.label} <span className="ml-2 font-normal text-black/55 dark:text-white/55">{STATUS_LABEL[content[s.key].status]}</span></summary>{s.fields.map(f=>content[s.key].fields[f.key]&&<div key={f.key} className="mt-3"><p className="text-sm font-medium">{f.label}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm">{content[s.key].fields[f.key]}</p></div>)}</details>)}</div>;
+}
+function AccessRow({member,disabled,onSave}:{member:Member;disabled:boolean;onSave:(access:"none"|"reader"|"editor")=>void}){
+  const [access,setAccess]=useState<"none"|"reader"|"editor">(member.access==="editor"||member.access==="reader"?member.access:"none");
+  return <div className="flex flex-wrap items-center justify-between gap-2 py-3"><span className="break-all text-sm">{member.name}</span>{member.access==="administrator"||member.access==="restricted"?<span className={muted}>{member.access==="administrator"?"Administrator":"Restricted analyst access"}</span>:<div className="flex items-center gap-2"><select aria-label={`Protocol access for ${member.name}`} value={access} disabled={disabled} className={field} onChange={e=>setAccess(e.target.value as typeof access)}><option value="none">No access</option><option value="reader">Reader</option><option value="editor">Editor</option></select><button className={secondary} disabled={disabled||access===member.access} onClick={()=>onSave(access)}>Save access</button></div>}</div>;
+}
+export function ProtocolWorkspace({studyId,initial}:{studyId:string;initial:Workspace}){
+  const router=useRouter();
+  const [editing,setEditing]=useState(false);
+  const [content,setContent]=useState<Protocol>(initial.draft?.content??emptyProtocol());
+  const [editRevision,setEditRevision]=useState(initial.draft?.revision??0);
+  const [reason,setReason]=useState("");
+  const [message,setMessage]=useState<{error:boolean;text:string}|null>(null);
+  const [pending,startTransition]=useTransition();
+  const [versionLimit,setVersionLimit]=useState(10);
+  const [timelineLimit,setTimelineLimit]=useState(20);
+  const [kind,setKind]=useState<"milestone"|"deviation">("milestone");
+  const [eventTitle,setEventTitle]=useState("");
+  const [eventDetail,setEventDetail]=useState("");
+  const [occurredOn,setOccurredOn]=useState("");
+  const [eventVersion,setEventVersion]=useState("");
+  const saved=initial.draft?.content??emptyProtocol();
+  const current=initial.versions[0];
+  const timeline=[
+    ...initial.versions.map(v=>({type:"commit" as const,at:v.committed_at,key:`version:${v.version}`,version:v})),
+    ...initial.observations.map(o=>({type:"observation" as const,at:o.occurred_at,key:`${o.kind}:${o.reference}`,observation:o})),
+    ...initial.events.map(e=>({type:"reported" as const,at:e.recorded_at,key:`event:${e.id}`,event:e})),
+  ].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||a.key.localeCompare(b.key));
+  const actorLabel=(id:string)=>initial.observations.find(o=>o.kind==="team_member"&&o.reference===id)?.label.replace(/ — current membership added$/,"")??`Study account ${id.slice(0,8)}`;
+  const writable=initial.edit&&!initial.archived;
+  const dirty=editing&&!equal(content,saved);
+  const committed=Boolean(current&&equal(saved,current.content));
+  const run=(operation:Parameters<typeof mutateProtocol>[1],success:string,onSuccess?:()=>void)=>{
+    setMessage(null);
+    startTransition(async()=>{
+      try{
+        const result=await mutateProtocol(studyId,operation);
+        if(!result.ok){setMessage({error:true,text:result.message});return;}
+        onSuccess?.(); setMessage({error:false,text:success}); router.refresh();
+      }catch{setMessage({error:true,text:"Unable to complete the action. Refresh and try again."});}
+    });
+  };
+  const beginEdit=()=>{setContent(saved);setEditRevision(initial.draft?.revision??0);setEditing(true);setMessage(null);};
+  const changeStatus=(key:string,status:SectionStatus)=>{
+    if(status!=="specified"&&Object.values(content[key].fields).some(v=>v!=="")&&!window.confirm("Clear the text in this section of the working draft?")) return;
+    setContent(previous=>({...previous,[key]:{status,fields:status==="specified"?previous[key].fields:Object.fromEntries(Object.keys(previous[key].fields).map(k=>[k,""]))}}));
+  };
+  return <div className="mt-6 grid gap-5">
+    {initial.archived&&<p className={muted}>Archived Study · Read only</p>}
+    {initial.protection==="recipient_e2ee_v1"&&<p className={muted}>Protocol metadata is managed storage, not recipient-only encrypted.</p>}
+    {message&&<div role={message.error?"alert":"status"} className={`sticky top-2 z-10 rounded-lg border bg-background p-3 text-sm ${message.error?"border-red-500 text-red-700 dark:text-red-300":"border-black/15 dark:border-white/20"}`}>{message.text}</div>}
+    <section className={panel}>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Working draft</h2><p className={muted}>{initial.draft?`${addressedCount(saved)} of ${SECTIONS.length} sections addressed · Based on ${current?`version ${current.version}`:"no committed version"}`:"Not started"}</p></div><span className="rounded-full border border-black/10 px-3 py-1 text-xs dark:border-white/15">{current?`Version ${current.version} committed`:"No committed version"}</span></div>
+      {editing&&writable?<div className="mt-4">
+        <p className={muted}>Document what is known. Do not enter participant data, allocation secrets or blinding mappings.</p>
+        <div className="mt-3 divide-y divide-black/10 dark:divide-white/15">{SECTIONS.map(s=><details key={s.key} className="py-3"><summary className="cursor-pointer text-sm font-medium">{s.label} <span className="ml-2 font-normal text-black/55 dark:text-white/55">{STATUS_LABEL[content[s.key].status]}</span></summary><label className="mt-3 grid gap-1 text-sm">Section status<select className={field} disabled={pending} value={content[s.key].status} onChange={e=>changeStatus(s.key,e.target.value as SectionStatus)}><option value="unspecified">Unspecified</option><option value="specified">Specified</option><option value="not_applicable">Not applicable</option></select></label>{content[s.key].status==="specified"&&s.fields.map(f=><label key={f.key} className="mt-3 grid gap-1 text-sm">{f.label}<textarea className={field} rows={3} maxLength={4000} disabled={pending} value={content[s.key].fields[f.key]} onChange={e=>{const value=e.target.value;setContent(p=>({...p,[s.key]:{...p[s.key],fields:{...p[s.key].fields,[f.key]:value}}}));}}/></label>)}</details>)}</div>
+        <div className="mt-4 flex flex-wrap gap-2"><button className={primary} disabled={pending||!validateProtocol(content)||(!dirty&&Boolean(initial.draft))} onClick={()=>run({kind:"save",revision:editRevision,content},"Draft saved.",()=>setEditing(false))}>Save draft</button><button className={secondary} disabled={pending} onClick={()=>{if(!dirty||window.confirm("Discard unsaved draft changes?"))setEditing(false);}}>Cancel</button></div>
+        {!validateProtocol(content)&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">Each specified section needs some text. Total draft size must not exceed 32 KiB.</p>}
+      </div>:<>{initial.draft&&<ReadContent content={saved}/>} {writable&&<button className={`${secondary} mt-4`} disabled={pending} onClick={beginEdit}>{initial.draft?"Edit draft":"Create draft"}</button>}</>}
+      {initial.admin&&writable&&initial.draft&&!editing&&!committed&&addressedCount(saved)>0&&<div className="mt-5 border-t border-black/10 pt-4 dark:border-white/15">
+        {current&&<label className="grid gap-1 text-sm">Amendment reason<textarea className={field} value={reason} onChange={e=>setReason(e.target.value)} maxLength={1000} rows={2} disabled={pending}/></label>}
+        <p className={`${muted} mt-2`}>Commitments are immutable and use the current server time, not the intended start date.</p>
+        <button className={`${primary} mt-3`} disabled={pending||(Boolean(current)&&!reason.trim())} onClick={()=>{if(window.confirm(`Commit version ${(current?.version??0)+1}? This snapshot cannot be edited.`))run({kind:"commit",revision:initial.draft!.revision,reason},"Protocol version committed.",()=>setReason(""));}}>Commit version</button>
+      </div>}
+    </section>
+    <details className={panel}><summary className="cursor-pointer text-lg font-semibold">Version history <span className="text-sm font-normal text-black/60 dark:text-white/60">({initial.versions.length})</span></summary>
+      {!initial.versions.length&&<p className={`${muted} mt-3`}>No committed versions.</p>}
+      {initial.versions.slice(0,versionLimit).map(v=><details key={v.version} className="mt-3 rounded-lg border border-black/10 p-3 dark:border-white/15"><summary className="cursor-pointer font-medium">Version {v.version} <span className="text-xs font-normal text-black/60 dark:text-white/60">{utc(v.committed_at)}</span></summary><p className={`${muted} mt-2`}>Committed by {actorLabel(v.committed_by)}</p>{v.reason&&<p className="mt-2 whitespace-pre-wrap break-words text-sm">Amendment: {v.reason}</p>}{timingNote(v,initial.observations)&&<p className="mt-2 text-sm text-amber-700 dark:text-amber-300">{timingNote(v,initial.observations)}</p>}<ReadContent content={v.content}/></details>)}
+      {versionLimit<initial.versions.length&&<button className={`${secondary} mt-3`} onClick={()=>setVersionLimit(n=>n+10)}>Show more versions</button>}
+    </details>
+    <details className={panel}><summary className="cursor-pointer text-lg font-semibold">Research timeline and deviations <span className="text-sm font-normal text-black/60 dark:text-white/60">({initial.events.length} reported)</span></summary>
+      <p className={`${muted} mt-3`}>Commitments and reported records are ordered by server recording time. Platform observations use the original module timestamp and are live, viewer-authorized references. Current team membership is not a complete membership history.</p>
+      {timeline.slice(0,timelineLimit).map(entry=>entry.type==="commit"?<div key={entry.key} className="mt-3 border-t border-black/10 pt-3 dark:border-white/15"><p className="text-sm font-medium">Protocol version {entry.version.version} committed</p><p className={muted}>{utc(entry.at)} · Commitment</p></div>:entry.type==="observation"?<div key={entry.key} className="mt-3 border-t border-black/10 pt-3 dark:border-white/15"><p className="break-words text-sm font-medium">{entry.observation.label}</p><p className={muted}>{utc(entry.at)} · Platform observed · {entry.observation.source}</p></div>:<details key={entry.key} className="mt-3 rounded-lg border border-black/10 p-3 dark:border-white/15"><summary className="cursor-pointer break-words text-sm font-medium">{entry.event.kind==="deviation"?"Deviation":"Milestone"}: {entry.event.title}</summary><p className={`${muted} mt-2`}>Researcher reported · Occurrence: {entry.event.occurred_on??"Unknown"} · Recorded: {utc(entry.at)}{entry.event.version?` · Version ${entry.event.version}`:""}</p><p className={muted}>Recorded by {actorLabel(entry.event.recorded_by)}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm">{entry.event.detail}</p><p className={`${muted} mt-2 break-all`}>Record ID: {entry.event.id}</p></details>)}
+      {!timeline.length&&<p className={`${muted} mt-2`}>No recorded events.</p>}
+      {timelineLimit<timeline.length&&<button className={`${secondary} mt-3`} onClick={()=>setTimelineLimit(n=>n+20)}>Show more timeline entries</button>}
+      {writable&&<details className="mt-5 border-t border-black/10 pt-4 dark:border-white/15"><summary className="cursor-pointer font-medium">Record milestone or deviation</summary><form className="mt-3 grid gap-3" onSubmit={e=>{e.preventDefault();run({kind:"record",eventKind:kind,title:eventTitle,detail:eventDetail,occurredOn:occurredOn||null,version:eventVersion?Number(eventVersion):null},"Research record saved.",()=>{setEventTitle("");setEventDetail("");setOccurredOn("");setEventVersion("");});}}>
+        <label className="grid gap-1 text-sm">Record type<select className={field} value={kind} disabled={pending} onChange={e=>setKind(e.target.value as typeof kind)}><option value="milestone">Milestone</option><option value="deviation" disabled={!current}>Deviation</option></select></label>
+        <label className="grid gap-1 text-sm">Title<input className={field} required maxLength={200} value={eventTitle} disabled={pending} onChange={e=>setEventTitle(e.target.value)}/></label>
+        <label className="grid gap-1 text-sm">Description<textarea className={field} required maxLength={4000} rows={3} value={eventDetail} disabled={pending} onChange={e=>setEventDetail(e.target.value)}/></label>
+        <label className="grid gap-1 text-sm">Reported occurrence date (optional)<input className={field} type="date" value={occurredOn} disabled={pending} onChange={e=>setOccurredOn(e.target.value)}/></label>
+        <label className="grid gap-1 text-sm">Related committed version{kind==="deviation"?" (required)":" (optional)"}<select className={field} required={kind==="deviation"} disabled={pending} value={eventVersion} onChange={e=>setEventVersion(e.target.value)}><option value="">Select version</option>{initial.versions.map(v=><option key={v.version} value={v.version}>Version {v.version}</option>)}</select></label>
+        <p className={muted}>Records are append-only. Document corrections as new records referring to the earlier record.</p><button className={`${primary} justify-self-start`} disabled={pending||!eventTitle.trim()||!eventDetail.trim()||(kind==="deviation"&&!eventVersion)}>Record event</button>
+      </form></details>}
+    </details>
+    {initial.admin&&<details className={panel}><summary className="cursor-pointer text-lg font-semibold">Protocol access</summary><p className={`${muted} mt-3`}>Readers can view and download. Editors can also save drafts and record events. Only administrators can commit versions. Access does not grant other workflow permissions.</p><div className="mt-3 divide-y divide-black/10 dark:divide-white/15">{initial.members.map(m=><AccessRow key={`${m.id}:${m.access}`} member={m} disabled={pending||initial.archived} onSave={access=>run({kind:"access",userId:m.id,access},"Protocol access updated.")}/>)}</div></details>}
+    <section className={panel}><h2 className="text-lg font-semibold">Download protocol and history</h2><p className={`${muted} mt-1`}>Includes the saved draft, committed versions, reported events and observations you are authorized to see.</p><div className="mt-3 flex flex-wrap gap-2"><a className={secondary} href={`/studies/${studyId}/protocol/export?format=md`} download>Markdown</a><a className={secondary} href={`/studies/${studyId}/protocol/export?format=json`} download>JSON</a></div></section>
+  </div>;
+}

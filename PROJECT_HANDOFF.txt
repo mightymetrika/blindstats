@@ -4625,3 +4625,38 @@ Both databases 42/42 at prior v51 checkpoint; not rechecked here.
 Local Development database link preserved. Audit experiment concluded;
  return to substantive product development, refine tooling as needed.
 ============================================================
+============================================================
+V53 RESEARCH PROTOCOL FOUNDATION — IMPLEMENTATION CANDIDATE
+============================================================
+Baseline: 00e1efb2f360cd7155eff93ee1461566b7426c87 (v52.1 closed).
+Status: source candidate only; no local or hosted acceptance yet.
+User approved optional living protocol and restrictive permissions.
+Additive migration: 20261211160000_create_research_protocol.sql (43rd).
+Eleven flexible sections; partial specification, explicit N/A, editable
+current draft with revision guard, immutable versions and amendment reasons,
+append-only reported milestones/deviations, viewer-authorized live references,
+combined chronology, Markdown/JSON exports, Study-level delegated access.
+Study administrator = study.manage + membership.manage + capability.manage;
+protocol.view/read and protocol.edit/read/write; only admins commit/delegate.
+Isolated analyst-side accounts denied even with retained protocol grants.
+Existing Study workflows independent, no mandatory protocol completion,
+no new dependencies or tier differences; no changes to OpenPayables.
+Recipient-only Studies: protocol is managed metadata, NOT encrypted file data.
+No participant data, allocation secrets, mapping or protected data in protocol.
+Live references: current membership dates/names; authorized randomization first
+activation; collection administrator's first instrument publication/response.
+No automatic persisted backfill, no access to other workflows by delegation.
+Design and reusable operations are independent. Single-group random allocation
+to data collectors does not make an RCT. Future study-design capabilities may
+include RCT, regression discontinuity, other QED, single-case and more; reuse
+existing machinery. Protocol should evolve with every research module, preserving
+intentions, observations, deviations, provenance, autonomy and authorization.
+See docs/protocol-v53.md, docs/vision.md and tests/sql/protocol-foundation.sql.
+Authoring checks: standalone strict TS model/export and 23 Node assertions;
+TS/TSX syntax transpilation and audit collector syntax. Full app/SQL/browser
+checks pending. Verify local package and Node 24; run all local checks before
+Dev-only migration review, apply and rollback SQL regression. Extend existing
+synthetic read-only UI audit; populated protocol screenshot fixture not seeded.
+No Production, database, Stripe, Vercel, Git remote or OpenPayables operations
+performed during authoring. Production authorization required after acceptance.
+============================================================

@@ -5,6 +5,7 @@ import { StudyEncryptionSetup } from "@/components/research-transfer/StudyEncryp
 import { StudyLifecycleControl } from "@/components/studies/StudyLifecycleControl";
 import { SignOutButton } from "@/components/SignOutButton";
 import { createClient } from "@/lib/supabase/server";
+import { protocolAccess } from "@/lib/protocol/model";
 import { canEnterCollection, canManageCollection } from "@/lib/collection/model";
 
 import { createBlindingWorkflow } from "./blinding/actions";
@@ -213,6 +214,14 @@ export default async function StudyPage({ params }: StudyPageProps) {
         <h2 className="text-lg font-semibold">Study team</h2>
         <Link href={`/studies/${studyId}/team`} className="mt-3 inline-block rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20">{capabilitySet.has("membership.manage") && capabilitySet.has("capability.manage") ? "Manage team" : "View team"}</Link>
       </section>
+
+      {protocolAccess(capabilitySet).view && (
+        <section className="mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15">
+          <h2 className="text-lg font-semibold">Research protocol</h2>
+          <p className="mt-2 text-sm text-black/60 dark:text-white/60">Research plans, committed versions and deviations.</p>
+          <Link href={`/studies/${studyId}/protocol`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open protocol</Link>
+        </section>
+      )}
 
       <section className="mt-10">
         <div>
