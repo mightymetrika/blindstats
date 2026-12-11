@@ -4576,3 +4576,52 @@ Automated application tests, TypeScript, lint and build passed before commit.
 No application dependency, database schema, AI or Stripe changes.
 Next: protected Preview and screenshot review; Production authorization required.
 ============================================================
+
+============================================================
+V52.1 AUDIT WORKFLOW REFINEMENT AND SECOND-PASS SIMPLIFICATION RELEASE CLOSEOUT
+============================================================
+Status: RELEASED, ACCEPTED AND CLOSED.
+Released at: 2026-12-10T19:59:33.9734600-08:00
+Accepted source: d7e8a6b746c44f43e1cd6eb9e16f19f6d4089109
+Production: https://blindstats.com
+Deployment: dpl_FkznMyfrPHavHSV5i6SxB6tszf6w
+Prior deployment: dpl_CmPtQyCrNyGXaho9AsD8chia2Umr
+Accepted protected Preview: dpl_8QGwKYoV1fsitnn94JHLHB1EZtkv
+User authorized Production release after screenshot acceptance.
+Four agreed UI changes: sticky Randomization feedback; inline Save/Cancel
+ with pending guards; muted read-only input styling; no idle Collection
+ status-region layout gap while retaining the mounted live region.
+Full application suite: 556/556 across 79 files, including five new
+ regression tests. TypeScript, ESLint, local and hosted builds passed.
+Baseline audit: 18 states, 21 images, two skipped states.
+Candidate audit: 19 states, 21 images, two skipped states.
+Automated comparison: 18 matched states, three unmatched/limited.
+Visual review accepted all four changes; 13 matched states pixel-identical.
+Cancelled activation feedback visible in scrolled browser viewport;
+ no activation performed. Attribution editor and pending behavior
+ covered by automated tests. Files and public profiles/projects not
+ visually covered in this audit. No further manual acceptance required.
+Reusable audit workflow: scripts/ui-audit/Run.ps1, collect.mjs,
+ compare.mjs, README.md and Gemini_Review_Prompt.txt.
+Dedicated persistent local Edge profile and automatic sign-in detection;
+ retain synthetic-data confirmation, never export browser sessions.
+Private [UI AUDIT] Synthetic Study in Development intentionally retained
+ for repeatable captures, with empty blinding workflow, configure-only
+ randomization access and private synthetic project. One-time fixture
+ setup was separately authorized; candidate capture performed no setup
+ writes. No real data, plan activation or public publication.
+Direct PNG batches and targeted source text for independent AI review;
+ automatic state matching and consolidated implementation/after-capture.
+Retain observation, independent review, source-level evaluation,
+ surgical implementation and automated visual acceptance. Routine
+ low-risk changes need evidence and agreement; material design or
+ governance changes require product-owner review. Human feedback should
+ primarily come from natural usage and high-level acceptance.
+Anonymous live HTTP, signup, policies brand link, branding assets and
+ private-route checks passed. Live alias verified.
+No database commands, writes, migrations, billing/AI operations,
+ dependency or environment changes in this Production release.
+Both databases 42/42 at prior v51 checkpoint; not rechecked here.
+Local Development database link preserved. Audit experiment concluded;
+ return to substantive product development, refine tooling as needed.
+============================================================
