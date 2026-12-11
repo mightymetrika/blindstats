@@ -4462,3 +4462,32 @@ across original suite and isolated retry; no unrelated code changes.
 No database changes or Production operations. Next: protected
 Preview inspection and explicit Production release authorization.
 ============================================================
+
+============================================================
+V51.1 LANDING AND BRANDING RELEASE CLOSEOUT - 2026-12-10
+============================================================
+Status: RELEASED, ACCEPTED AND CLOSED.
+Accepted source: 3d2571e96149cd0ef81e69bbdb1f7292d4107bb1
+Production: https://blindstats.com
+Deployment: dpl_2gt3GDnN9mntNaEoWWobeKXkSQdT
+Prior deployment: dpl_AP5rVEjQG9HwHuC3fkSoKmtnU698
+Final protected Preview: dpl_4WXLwS6aCAP4CtxQG3PPFZ6hgETA
+User accepted landing page and authorized Production release.
+Public RMS landing, two-sigma SVG master and favicon, separate
+ sign-in/signup forms, signed-in root redirect to Studies.
+Single header Sign in and hero Get started. Synthetic-only
+ notice links to existing policy anchor; visual scroll behavior
+ accepted as nonblocking. No policy text or use restriction change.
+543 application tests passed across full suite and isolated retry;
+ 10 targeted landing/login/policy tests passed after refinement.
+ TypeScript, ESLint, local/hosted builds and diff checks passed.
+Anonymous live HTTP checks for landing, auth forms, policy anchor,
+ SVG/favicon and private routes passed. Live alias verified.
+Authenticated root redirect covered by application tests; no new
+ Production account or authenticated browser test performed here.
+No database commands, writes, migrations, billing/AI operations
+ or environment changes. Both DBs 42/42 at prior v51 checkpoint.
+Canonical logo: public/brand/blindstats-logo.svg.
+Branding guide: docs/branding.md. SVG and PNG also in ChatGPT Library.
+Local Development database link preserved. No further v51.1 work planned.
+============================================================
