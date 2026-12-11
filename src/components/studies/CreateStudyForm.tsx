@@ -4,6 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 
 type CreateStudyFormProps = {
+  cancelHref?: string;
   action: (previous: { error: string } | null, formData: FormData) => Promise<{ error: string } | null>;
 };
 
@@ -20,7 +21,7 @@ function CreateStudySubmitButton({ pending }: { pending: boolean }) {
   );
 }
 
-export function CreateStudyForm({ action }: CreateStudyFormProps) {
+export function CreateStudyForm({ action, cancelHref }: CreateStudyFormProps) {
   const submitted = useRef(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -88,7 +89,7 @@ export function CreateStudyForm({ action }: CreateStudyFormProps) {
         </label>
       </fieldset>
       {state?.error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{state.error}{" "}<Link href="/membership" className="underline">View membership</Link></p>}
-      <CreateStudySubmitButton pending={pending} />
+      <div className="flex flex-wrap gap-2"><CreateStudySubmitButton pending={pending} />{cancelHref&&<Link href={cancelHref} className="rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20">Cancel</Link>}</div>
     </form>
   );
 }

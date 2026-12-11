@@ -141,3 +141,61 @@ collector Node syntax checks passed. Node 24, application dependencies, PostgreS
 Supabase, PowerShell 5.1 and a hosted browser were unavailable in the authoring
 container. Full app, SQL migration/regression, concurrency and browser acceptance
 remain pending. No hosted operation performed.
+
+## Implementation 02: structured protocol (candidate, acceptance pending)
+
+The structured editor preserves the original narrative fields. Each section adds
+optional notes, typed additional fields, and optional repeatable entities. The
+shared `structured-spec.ts` definition enumerates supported entity types and
+field shapes; the additive 45th migration mirrors these definitions and validates
+payloads and typed internal references independently of the application. Full
+UUIDs are durable identifiers; shortened IDs are display aids, not keys. Entity
+names can change without breaking links. Account links are optional, scoped to
+current Study membership at initial selection, and retain unchanged historical
+links if the member leaves. Selecting a research role or account never grants
+permissions. Instrument version references, external contacts, ratios and
+methodological specifications can be entered as narrative; they are not verified
+operational links. Operational modules are unchanged.
+
+The v2 draft editor upgrades v1 content only on a deliberate save; v1 committed
+snapshots remain unchanged and readable. The existing commitment RPC records the
+correct schema version and retains revision, access, archive, and amendment
+checks. A legacy save cannot downgrade a v2 draft. Saved documentation status
+is derived from actual content and explicit non-applicability; unsaved changes
+are separate. The editor rejects malformed typed values, empty added entries,
+duplicate IDs, dangling or incompatible internal references, and hidden
+substantive content in not-applicable sections. Removing a referenced entity
+requires clearing its dependent references before saving. Missing methodological
+specifications remain legitimate. Limits: 256 KiB serialized JSON per v2 draft,
+100 entries per section, 30 additional fields per section or entry, 50 tags or
+references per field, 4,000 characters per narrative value, 200 characters per
+name/label/tag, and positive integral sample targets/capacities. PostgreSQL's
+JSONB textual serialization can be slightly larger than client JSON; server
+limit is authoritative. Existing complete-history retrieval and 100-version
+limit remain; unusually large histories may eventually warrant pagination.
+
+The report download is a deterministic Markdown document for a selected saved
+draft or committed version, separate from the history exports. It resolves
+internal references within that snapshot and includes notes and custom fields;
+it never incorporates live observations or the access roster into intentions.
+It is not a registry-specific or ethics-approved submission. JSON history retains
+raw snapshots with version metadata. Notes and custom-field labels are not
+semantic types; no automatic interpretation or operational pre-filling occurs.
+Future comparisons should be contextual warnings, not restrictions on research
+methodology, while real security restrictions remain mandatory.
+
+UI refinements: voluntary randomization cancellation is neutral sticky feedback;
+protocol event version selector is hidden before the first commitment; new Study
+Cancel is beside submit; generic subtitles removed; workflow links are specific;
+active project save label is visibility-neutral. No permissions or operation
+semantics changed. The audit collector opens an unsaved structured protocol
+editor; it does not commit or save. Targeted populated-state acceptance remains
+required in Development with synthetic records only.
+
+Acceptance: run application tests, TypeScript, lint, build; verify linked
+Development, apply only `20261211210000_add_structured_protocol.sql`, confirm
+45/45 migrations and only the seven baseline Collection lint warnings, execute
+both `tests/sql/protocol-foundation.sql` (using the established deliberate rollback
+marker procedure) and `tests/sql/protocol-structured.sql` (BS998 success marker).
+The latter tests mixed v1/v2 history, invalid references, typed fields, account
+scope, stale revisions, downgrade prevention, reader and archived access.

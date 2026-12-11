@@ -16,5 +16,6 @@ afterEach(()=>{vi.resetAllMocks();});
 describe("protocol export route",()=>{
  it("requires current authentication before loading data",async()=>{const rpc=mock(false);expect((await GET(request("json"),args)).status).toBe(401);expect(rpc).not.toHaveBeenCalled();});
  it("rechecks server permission for each download",async()=>{const rpc=mock(true,{code:"42501"});const response=await GET(request("json"),args);expect(response.status).toBe(404);expect(rpc).toHaveBeenCalledWith("protocol_get_v1",{p_study_id:studyId});expect(await response.text()).not.toContain("Synthetic");});
+ it("rejects missing report selection and never falls back to another snapshot",async()=>{const rpc=mock(true);expect((await GET(request("report"),args)).status).toBe(400);expect(rpc).not.toHaveBeenCalled();expect((await GET(request("report&version=1"),args)).status).toBe(404);});
  it("returns a private no-store attachment",async()=>{mock(true);const response=await GET(request("md"),args);expect(response.status).toBe(200);expect(response.headers.get("Cache-Control")).toBe("private, no-store");expect(response.headers.get("Content-Disposition")).toContain("attachment");expect(await response.text()).toContain("Research protocol");});
 });

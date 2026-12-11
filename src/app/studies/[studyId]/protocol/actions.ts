@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { validateProtocol, type Protocol } from "@/lib/protocol/model";
+import { SECTIONS, type Protocol } from "@/lib/protocol/model";
+
+import { structuredError } from "@/lib/protocol/structured";
 
 export type Result = {ok:true} | {ok:false; message:string};
 type Operation = {kind:"save";revision:number;content:Protocol} | {kind:"commit";revision:number;reason:string} | {kind:"record";eventKind:"deviation"|"milestone";title:string;detail:string;occurredOn:string|null;version:number|null} | {kind:"access";userId:string;access:"none"|"reader"|"editor"};
@@ -16,8 +18,8 @@ export async function mutateProtocol(studyId:string, operation:Operation):Promis
   let rpc:string; let args:Record<string,unknown>;
   switch(operation.kind){
     case "save":
-      if(!validateProtocol(operation.content)) return {ok:false,message:"Check section status, field lengths and total protocol size (32 KiB)."};
-      rpc="protocol_save_v1";args={...base,p_revision:operation.revision,p_content:operation.content};break;
+      {const error=structuredError(operation.content,SECTIONS);if(error)return {ok:false,message:error};}
+      rpc="protocol_save_v2";args={...base,p_revision:operation.revision,p_content:operation.content};break;
     case "commit":rpc="protocol_commit_v1";args={...base,p_revision:operation.revision,p_reason:operation.reason};break;
     case "record":rpc="protocol_record_v1";args={...base,p_kind:operation.eventKind,p_title:operation.title,p_detail:operation.detail,p_occurred_on:operation.occurredOn,p_version:operation.version};break;
     case "access":rpc="protocol_set_access_v1";args={...base,p_user_id:operation.userId,p_access:operation.access};break;

@@ -45,7 +45,7 @@ describe("Study randomization status badge", () => {
     const rpc = setup(manager, false);
     await show();
     expect(card().getByText("Not started")).toBeInTheDocument();
-    expect(card().getByRole("link", { name: "Open workflow" })).toHaveAttribute("href", `/studies/${studyId}/randomization`);
+    expect(card().getByRole("link", { name: "Open random assignment" })).toHaveAttribute("href", `/studies/${studyId}/randomization`);
     expect(rpc).toHaveBeenCalledExactlyOnceWith("get_randomization_activation_status_v1", { p_study_id: studyId });
     const blinding = screen.getByRole("heading", { name: "Blinding" }).closest("article");
     expect(blinding).not.toBeNull();
@@ -97,7 +97,7 @@ describe("Study collection navigation", () => {
     await show();
     const article = screen.getByRole("heading", { name: "Data collection" }).closest("article");
     expect(article).not.toBeNull();
-    expect(within(article!).getByRole("link", { name: "Open workflow" })).toHaveAttribute("href", `/studies/${studyId}/collection`);
+    expect(within(article!).getByRole("link", { name: "Open data collection" })).toHaveAttribute("href", `/studies/${studyId}/collection`);
     const workflows = screen.getByRole("heading", { name: "Research workflows" }).closest("section")!;
     expect(within(workflows).getAllByRole("heading", { level: 3 }).map(h => h.textContent)).toEqual(["Data collection", "Random assignment", "Blinding"]);
     expect(rpc).toHaveBeenCalledExactlyOnceWith("get_randomization_activation_status_v1", { p_study_id: studyId });
@@ -112,7 +112,7 @@ it("opens the collection workspace for dedicated task personnel without granting
   const rpc = setup(["collection.enter"], null);
   await show();
   const article = screen.getByRole("heading", { name: "Data collection" }).closest("article");
-  expect(within(article!).getByRole("link", { name: "Open workflow" })).toHaveAttribute("href", `/studies/${studyId}/collection`);
+  expect(within(article!).getByRole("link", { name: "Open data collection" })).toHaveAttribute("href", `/studies/${studyId}/collection`);
   expect(screen.queryByRole("heading", { name: "Random assignment" })).not.toBeInTheDocument();
   expect(rpc).not.toHaveBeenCalled();
 });

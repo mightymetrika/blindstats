@@ -226,9 +226,6 @@ export default async function StudyPage({ params }: StudyPageProps) {
       <section className="mt-10">
         <div>
           <h2 className="text-xl font-semibold">Research workflows</h2>
-          <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-            Open a workflow to continue the Study.
-          </p>
         </div>
 
         {(canManageCollection(capabilitySet) || canEnterCollection(capabilitySet)) && (
@@ -239,7 +236,7 @@ export default async function StudyPage({ params }: StudyPageProps) {
             </p>
             {strictProtection ? <p className="mt-5 text-sm">Hosted collection unavailable with recipient-only encryption.</p> : (
               <Link className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/collection`}>
-                Open workflow
+                Open data collection
               </Link>
             )}
           </article>
@@ -258,7 +255,7 @@ export default async function StudyPage({ params }: StudyPageProps) {
               </span>
             </div>
             <Link className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/randomization`}>
-              Open workflow
+              Open random assignment
             </Link>
           </article>
         )}
@@ -286,7 +283,7 @@ export default async function StudyPage({ params }: StudyPageProps) {
               className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background"
               href={`/studies/${study.id}/blinding/${workflow.id}`}
             >
-              Open workflow
+              Open blinding
             </Link>
           ) : study.lifecycle === "archived" ? (
             <p className="mt-5 text-sm text-black/60 dark:text-white/60">{canConfigureBlinding ? "Restore the Study to create a blinding workflow." : "Workflow creation is unavailable while this Study is archived."}</p>

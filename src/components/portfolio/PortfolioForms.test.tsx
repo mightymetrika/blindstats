@@ -23,7 +23,7 @@ describe("portfolio acceptance refinements",()=>{
   vi.mocked(saveProfile).mockClear(); vi.mocked(saveProject).mockClear(); vi.mocked(saveAttribution).mockClear();
   const cases = [
    {component:<ProfileForm profile={profile}/>, edit:"Edit profile", submit:"Save profile"},
-   {component:<ProjectForm study={study} project={project} archived={false}/>, edit:"Edit project", submit:"Save public project"},
+   {component:<ProjectForm study={study} project={project} archived={false}/>, edit:"Edit project", submit:"Save project"},
    {component:<AttributionForm item={attribution} profilePublic/>, edit:"Edit sharing", submit:"Save sharing"},
   ];
   for(const item of cases){
@@ -101,7 +101,7 @@ describe("portfolio acceptance refinements",()=>{
   render(<ProjectForm study={study} project={project} archived={false}/>);
   fireEvent.click(screen.getByRole("button",{name:"Edit project"}));
   fireEvent.click(screen.getByRole("checkbox",{name:/I have permission/}));
-  fireEvent.click(screen.getByRole("button",{name:"Save public project"}));
+  fireEvent.click(screen.getByRole("button",{name:"Save project"}));
   await waitFor(()=>expect(screen.getByRole("button",{name:"Edit project"})).toBeInTheDocument());
   expect(screen.getByText("✓ Saved")).toHaveAttribute("role","status");
  });

@@ -1,3 +1,4 @@
+import { structuredError } from "./structured";
 export const SECTIONS = [
   {
     "key": "background",
@@ -137,7 +138,7 @@ export const SECTIONS = [
 export type SectionStatus = "unspecified" | "specified" | "not_applicable";
 export type Section = { status: SectionStatus; fields: Record<string,string> };
 export type Protocol = Record<string,Section>;
-export const STATUS_LABEL: Record<SectionStatus,string> = {unspecified:"Unspecified",specified:"Specified",not_applicable:"Not applicable"};
+export const STATUS_LABEL: Record<SectionStatus,string> = {unspecified:"Unspecified",specified:"Documented",not_applicable:"Not applicable"};
 export const MAX_FIELD_LENGTH = 4000;
 export function emptyProtocol(): Protocol {
   return Object.fromEntries(SECTIONS.map(s=>[s.key,{status:"unspecified",fields:Object.fromEntries(s.fields.map(f=>[f.key,""]))}]));
@@ -150,6 +151,7 @@ export function protocolAccess(caps: ReadonlySet<string>) {
 }
 export function addressedCount(content: Protocol) {return SECTIONS.filter(s=>content[s.key].status!=="unspecified").length;}
 export function validateProtocol(content: unknown): content is Protocol {
+  if(content && typeof content==="object" && Object.values(content).some(s=>s&&typeof s==="object"&&Object.hasOwn(s,"records"))) return structuredError(content,SECTIONS)===null;
   if (!content || typeof content!=="object" || Array.isArray(content)) return false;
   const c=content as Protocol;
   if(Object.keys(c).length!==SECTIONS.length || new TextEncoder().encode(JSON.stringify(c)).length>32768) return false;

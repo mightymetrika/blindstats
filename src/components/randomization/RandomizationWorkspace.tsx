@@ -18,7 +18,7 @@ const tableClass = "w-full text-left text-sm [&_td]:p-2 [&_th]:p-2 [&_tr]:border
 
 interface Props { studyId: string; studyName: string; userId: string; archived: boolean; capabilities: Capability[]; canManage: boolean; workflow: Workflow | null; members: Member[]; offsets: Offsets; collectionIntegrated?: boolean }
 type RpcArgs = Record<string, unknown>;
-type Execute = (message: string, work: () => Promise<void>, refresh?: boolean) => Promise<boolean>;
+type Execute = (message: string, work: () => Promise<void | string>, refresh?: boolean) => Promise<boolean>;
 const safeErrors = new Set([
   "Randomization workflow not found or access denied.", "Study is archived.", "Assignment request conflict.",
   "Invalid assignment roster.", "Invalid unit or stratum identifier.", "Duplicate or previously assigned unit.",
@@ -99,7 +99,7 @@ function PlanEditor({ studyId, execute, busy, requestId }: { studyId: string; ex
       const plan=buildPlan(arms,method,strata,blocks);
       const total=plan.strata.reduce((n,s)=>n+s.capacity,0);
       const warning=plan.method.kind==="complete"&&plan.strata.some(s=>s.fixedCounts?.some(n=>n===0))?" Some strata exclude at least one treatment arm; verify that this is intentional.":"";
-      if (!window.confirm(`Activate ${METHOD_LABELS[plan.method.kind]} for ${total} units across ${plan.strata.length} stratum/strata? Treatment arms, method and capacities cannot be changed after activation.${warning}`)) throw new Error("Activation cancelled.");
+      if (!window.confirm(`Activate ${METHOD_LABELS[plan.method.kind]} for ${total} units across ${plan.strata.length} stratum/strata? Treatment arms, method and capacities cannot be changed after activation.${warning}`)) return "Activation cancelled.";
       const id=requestId(`activate:${JSON.stringify(plan)}`);
       const response=await fetch(`/api/studies/${studyId}/randomization/activate`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({workflowId:id,plan})});
       if(!response.ok){const result=await response.json().catch(()=>null);throw new Error(safeErrors.has(result?.error)?result.error:"Unable to confirm activation. Refresh the workflow before retrying.");}
@@ -137,7 +137,7 @@ function AssignmentForm({ workflow, busy, execute, requestId, finish, collection
   return <Section title="Randomly assign units"><form className="space-y-3" onSubmit={e=>{
     e.preventDefault();void execute("Assignment recorded. No allocations have been revealed.",async()=>{
       const roster=parseRoster(text,selected,workflow.strata??[]);
-      if(!window.confirm(`Randomly assign ${roster.length} unit(s)? Assignment is permanent and does not reveal treatment.`))throw new Error("Assignment cancelled.");
+      if(!window.confirm(`Randomly assign ${roster.length} unit(s)? Assignment is permanent and does not reveal treatment.`))return "Assignment cancelled.";
       const key=`assign:${workflow.workflowId}:${JSON.stringify(roster)}`;
       const cert=await rpc("assign_randomization_v1",{p_workflow_id:workflow.workflowId,p_event_id:requestId(key),p_roster:roster});
       finish(key,cert as Certificate);setText("");
@@ -158,7 +158,7 @@ function ReleaseForm({ workflow, members, selectedUnits, setSelectedUnits, execu
       e.preventDefault();void execute("Disclosure authorized. The recipient can now reveal the selected allocations.",async()=>{
         const units=parseUnitIds(selectedUnits);
         if (!recipients.some(m=>m.userId===recipient)) throw new Error("Select an authorized recipient.");
-        if (!window.confirm(`Authorize disclosure of ${units.length} allocation(s) to ${recipients.find(m=>m.userId===recipient)?.email??recipient}?`)) throw new Error("Authorization cancelled.");
+        if (!window.confirm(`Authorize disclosure of ${units.length} allocation(s) to ${recipients.find(m=>m.userId===recipient)?.email??recipient}?`)) return "Authorization cancelled.";
         const key=`release:${workflow.workflowId}:${recipient}:${JSON.stringify(units)}`;
         await rpc("authorize_randomization_disclosure_v1",{p_workflow_id:workflow.workflowId,p_grant_id:requestId(key),p_recipient_id:recipient,p_unit_ids:units});
         clear(key);setSelectedUnits("");
@@ -177,7 +177,7 @@ function RevealForm({ grant, workflowId, busy, execute, requestId, finish }: {gr
     e.preventDefault();void execute("Allocation revelation recorded.",async()=>{
       const selection=parseUnitIds(units);
       if(selection.some(u=>!grant.unit_ids.includes(u)))throw new Error("Select only units covered by this authorization.");
-      if(!window.confirm(`Reveal ${selection.length} allocation(s) to your account? This disclosure will be recorded permanently.`))throw new Error("Revelation cancelled.");
+      if(!window.confirm(`Reveal ${selection.length} allocation(s) to your account? This disclosure will be recorded permanently.`))return "Revelation cancelled.";
       const key=`reveal:${workflowId}:${grant.id}:${JSON.stringify(selection)}`;
       const cert=await rpc("reveal_randomization_v1",{p_workflow_id:workflowId,p_event_id:requestId(key),p_grant_id:grant.id,p_unit_ids:selection});
       finish(key,cert as Certificate);setUnits(grant.unit_ids.filter(u=>!selection.includes(u)).join("\n"));
@@ -222,7 +222,7 @@ export function RandomizationWorkspace({studyId,studyName,userId,archived,capabi
   function finish(key:string,cert:Certificate){clear(key);setCertificate(cert);}
   const execute:Execute=async(message,work,refresh=true)=>{
     if(lock.current)return false;lock.current=true;setBusy(true);setNotice("");setError("");setCertificate(null);
-    try{await work();setNotice(message);if(refresh)router.refresh();return true;}
+    try{const cancelled=await work();if(typeof cancelled==="string"){setNotice(cancelled);return false;}setNotice(message);if(refresh)router.refresh();return true;}
     catch(e){setError(e instanceof Error?e.message:"Request could not be confirmed. Refresh before retrying.");return false;}
     finally{lock.current=false;setBusy(false);}
   };

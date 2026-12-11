@@ -40,3 +40,7 @@ deviation screenshots, first create only explicitly authorized synthetic protoco
 records in the dedicated fixture; do not alter real Studies or repurpose the
 legacy `-SeedFixture` switch for this task. Check the manifest for skips. Review
 all images before sharing; the audit is not a security or redaction guarantee.
+
+Implementation 02: the protocol edit capture fills only unsaved synthetic
+narrative and a planned team entry. Randomization voluntary cancellation is
+checked as a neutral sticky status, not an error. No persistent writes.

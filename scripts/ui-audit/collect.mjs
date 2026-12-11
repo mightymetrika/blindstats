@@ -115,9 +115,9 @@ async function runStudy(page,s){
   await capture(page,origin,base,`${s.label}-overview`,'Study overview','src/app/studies/[studyId]/page.tsx',{already:true});
   const workflowLinks=await page.locator('main a[href]').evaluateAll((els,base)=>els.map(el=>el.getAttribute('href')).filter(h=>h?.startsWith(base+'/blinding/')),base);
   const workflow=workflowLinks.find(h=>/\/blinding\/[0-9a-f-]{36}$/i.test(h));
-  const protocolSource='src/app/studies/[studyId]/protocol/page.tsx; src/components/protocol/ProtocolWorkspace.tsx; src/lib/protocol/model.ts';
+  const protocolSource='src/app/studies/[studyId]/protocol/page.tsx; src/components/protocol/ProtocolWorkspace.tsx; src/components/protocol/StructuredEditor.tsx; src/lib/protocol/model.ts; src/lib/protocol/structured.ts; src/lib/protocol/structured-spec.ts';
   await capture(page,origin,base+'/protocol',`${s.label}-protocol`,'Protocol overview (saved or empty)',protocolSource,{heading:'Research protocol'});
-  if(lifecycle.toLowerCase()==='active') await capture(page,origin,base+'/protocol',`${s.label}-protocol-edit`,'Unsaved protocol editor (no writes)',protocolSource,{heading:'Research protocol',prepare:async p=>{await p.getByRole('button',{name:/^(Create|Edit) draft$/}).click({timeout:3000});await openSummary(p,/Background and rationale/);await p.getByLabel('Section status',{exact:true}).first().selectOption('specified');}});
+  if(lifecycle.toLowerCase()==='active') await capture(page,origin,base+'/protocol',`${s.label}-protocol-edit`,'Unsaved protocol editor (no writes)',protocolSource,{heading:'Research protocol',prepare:async p=>{await p.getByRole('button',{name:/^(Create|Edit) draft$/}).click({timeout:3000});await openSummary(p,/Background and rationale/);await p.getByRole('textbox',{name:'Background and rationale',exact:true}).fill('Synthetic research rationale for visual inspection only.');await openSummary(p,/Research team/);await p.getByRole('button',{name:'+ Add planned team member',exact:true}).click();await openSummary(p,/Planned team member \(/);await p.getByLabel('Planned team member name').last().fill('Synthetic analyst');}});
   await capture(page,origin,base+'/protocol',`${s.label}-protocol-history`,'Expanded protocol version history (empty or committed)',protocolSource,{heading:'Research protocol',prepare:async p=>{await openSummary(p,/Version history/);const version=p.locator('details > summary').filter({hasText:/^Version \d+/}).first();if(await version.count()) await version.click();}});
   await capture(page,origin,base+'/protocol',`${s.label}-protocol-timeline`,'Reported records and authorized observations',protocolSource,{heading:'Research protocol',prepare:p=>openSummary(p,/Research timeline and deviations/)});
   if(lifecycle.toLowerCase()==='active') await capture(page,origin,base+'/protocol',`${s.label}-protocol-event-editor`,'Unsaved researcher-reported record',protocolSource,{heading:'Research protocol',prepare:async p=>{await openSummary(p,/Research timeline and deviations/);await openSummary(p,/Record milestone or deviation/);}});
@@ -134,7 +134,7 @@ async function runStudy(page,s){
     const dismiss=async dialog=>{await dialog.dismiss();};
     p.on('dialog',dismiss);
     try{await activate.click({timeout:3000});}finally{p.off('dialog',dismiss);}
-    const alert=p.locator('main').getByRole('alert').filter({hasText:'Activation cancelled.'});
+    const alert=p.locator('main').getByRole('status').filter({hasText:'Activation cancelled.'});
     await alert.waitFor({state:'visible',timeout:3000});
     const box=await alert.boundingBox(), view=p.viewportSize();
     if(!box||box.y<0||box.y+box.height>view.height||!(await p.evaluate(()=>window.scrollY>0)))throw new Error('Cancelled activation feedback not within the scrolled viewport');

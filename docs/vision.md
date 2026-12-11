@@ -559,3 +559,14 @@ specification, historical integrity, researcher autonomy and authorization
 boundaries. Do not silently turn actual conduct into a previously committed plan.
 See `docs/protocol-v53.md` for the initial implementation candidate; the earlier
 sections describe historical product stages, not restrictions on this direction.
+
+### Extensible research specification
+
+Research intentions combine optional typed, repeatable entities, stable internal
+references, narrative and researcher-defined fields. Notes preserve nuance and
+exceptions for future intelligent assistance. Standard fields may support
+reviewable defaults and contextual consistency warnings; custom labels alone do
+not establish scientific semantics. Structural validity and authorization are
+enforced independently of methodological judgment. Preserve committed content
+and schema versions, and render deterministic reports from selected snapshots.
+Study design and reusable methodological operations remain independent.

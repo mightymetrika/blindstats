@@ -6,6 +6,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CreateStudyForm } from "./CreateStudyForm";
 afterEach(cleanup);
 describe("Study creation quota recovery", () => {
+  it("places cancel alongside submit only when a return destination is supplied",()=>{
+    const action=vi.fn(async()=>null);
+    const {rerender}=render(<CreateStudyForm action={action}/>);
+    expect(screen.queryByRole("link",{name:"Cancel"})).not.toBeInTheDocument();
+    rerender(<CreateStudyForm action={action} cancelHref="/studies"/>);
+    const cancel=screen.getByRole("link",{name:"Cancel"});
+    expect(cancel).toHaveAttribute("href","/studies");
+    expect(cancel.parentElement).toBe(screen.getByRole("button",{name:"Create Study"}).parentElement);
+  });
   it("keeps the draft and policy on a returned error and permits retry", async () => {
     const action = vi.fn(async (previous: { error: string } | null, data: FormData) => {
       void previous; void data;

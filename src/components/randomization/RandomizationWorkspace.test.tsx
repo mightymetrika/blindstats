@@ -35,8 +35,9 @@ describe("Randomization Study workspace",()=>{
     show({workflow:null,capabilities:["randomization.configure"]});
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     change("Capacity","12");click("Activate plan");
-    await waitFor(()=>expect(screen.getByRole("alert")).toHaveTextContent("Activation cancelled."));
-    expect(screen.getByRole("alert").parentElement).toHaveClass("sticky","top-0","z-10","bg-background");
+    await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Activation cancelled."));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("status").parentElement).toHaveClass("sticky","top-0","z-10","bg-background");
     expect(fetcher).not.toHaveBeenCalled();expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it("explains archived empty states without disclosing plan existence to permission-only managers",()=>{

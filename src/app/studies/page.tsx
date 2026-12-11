@@ -86,9 +86,6 @@ export default async function StudiesPage({
             blindstats
           </p>
           <h1 className="mt-2 text-3xl font-semibold">Studies</h1>
-          <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-            Your research workspaces.
-          </p>
           <p className="mt-1 text-sm text-black/45 dark:text-white/45">
             Signed in as {identity}.
           </p>
@@ -125,22 +122,10 @@ export default async function StudiesPage({
               <h2 className="text-lg font-semibold">
                 {studies.length === 0 ? "Create your first Study" : "New Study"}
               </h2>
-              <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-                Create a workspace for a research study.
-              </p>
             </div>
-
-            {studies.length > 0 ? (
-              <Link
-                className="text-sm font-medium text-black/55 underline underline-offset-4 dark:text-white/55"
-                href="/studies"
-              >
-                Cancel
-              </Link>
-            ) : null}
           </div>
 
-          <CreateStudyForm action={createStudy} />
+          <CreateStudyForm action={createStudy} cancelHref={studies.length>0?"/studies":undefined} />
         </section>
       ) : null}
 
@@ -148,9 +133,6 @@ export default async function StudiesPage({
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-xl font-semibold">Your Studies</h2>
-            <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-              Open a Study to continue its research workflows.
-            </p>
           </div>
           <p className="text-sm text-black/50 dark:text-white/50">
             {studies.length} {studies.length === 1 ? "Study" : "Studies"}
