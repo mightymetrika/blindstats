@@ -98,7 +98,7 @@ export function CollectionWorkspace({ studyId, archived, initial, initialDrafts,
   }
   return <div className="mt-6 grid gap-6">
     <section className={panel}><p className="text-sm">Synthetic research data only. Hosted collection is access-controlled, not end-to-end encrypted. Do not enter real participant information. {archived ? "This Study is archived; collection records are read-only." : admin ? "Manage instruments, research units and assigned personnel." : "Only assessments explicitly assigned to your account are available."}</p></section>
-    <div aria-live="polite" className="sticky top-0 z-10 rounded-lg bg-background text-sm"><p className="text-sm" role="status">{busy ? "Working…" : message}</p>{error && <p className="border border-red-500/40 p-2" role="alert">{error}</p>}</div>
+    <div aria-live="polite" className={busy || message || error ? "sticky top-0 z-10 rounded-lg bg-background text-sm" : "sr-only"}><p className="text-sm" role="status">{busy ? "Working…" : message}</p>{error && <p className="border border-red-500/40 p-2" role="alert">{error}</p>}</div>
     {admin && <section className={panel}>
       <h2 className="text-lg font-semibold"><button type="button" className="flex w-full items-center justify-between gap-2 text-left" aria-expanded={developmentOpen} onClick={() => setDevelopmentOpen(open => !open)}>Instrument development<span aria-hidden="true">{developmentOpen ? "▾" : "▸"}</span></button></h2>
       <div hidden={!developmentOpen}>

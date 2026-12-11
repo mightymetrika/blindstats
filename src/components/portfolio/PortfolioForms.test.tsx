@@ -4,7 +4,7 @@ import {cleanup,render,screen,fireEvent,waitFor} from "@testing-library/react";
 import {afterEach,describe,expect,it,vi} from "vitest";
 import {AttributionForm,ProjectForm,SubmissionForm,ApproveForm,DecisionForm} from "./ProjectForms";
 import {ProfileForm,RemoveItem} from "./ProfileForms";
-import {saveAttribution,deleteItem} from "@/app/profile/actions";
+import {saveProfile,saveAttribution,deleteItem} from "@/app/profile/actions";
 import {saveProject,decidePublication} from "@/app/studies/[studyId]/publications/actions";
 import type {Attribution,Member,Submission} from "@/lib/portfolio/projects";
 import type {PrivateProfile} from "@/lib/portfolio/model";
@@ -19,6 +19,51 @@ const submission:Submission={id:study,title:"Output",category:"methodology",vers
 const profile:PrivateProfile={username:"alex",display_name:"Alex",public_name:"Alex",headline:"",affiliation:"",biography:"",website:null,orcid:null,github:null,is_public:false,items:[]};
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 describe("portfolio acceptance refinements",()=>{
+ it("aligns profile, project and attribution actions and cancels without saving",()=>{
+  vi.mocked(saveProfile).mockClear(); vi.mocked(saveProject).mockClear(); vi.mocked(saveAttribution).mockClear();
+  const cases = [
+   {component:<ProfileForm profile={profile}/>, edit:"Edit profile", submit:"Save profile"},
+   {component:<ProjectForm study={study} project={project} archived={false}/>, edit:"Edit project", submit:"Save public project"},
+   {component:<AttributionForm item={attribution} profilePublic/>, edit:"Edit sharing", submit:"Save sharing"},
+  ];
+  for(const item of cases){
+   const {unmount}=render(item.component);
+   fireEvent.click(screen.getByRole("button",{name:item.edit}));
+   const save=screen.getByRole("button",{name:item.submit}), cancel=screen.getByRole("button",{name:"Cancel"});
+   expect(cancel).toHaveAttribute("type","button"); expect(cancel.parentElement).toBe(save.parentElement);
+   expect(save.parentElement).toHaveClass("flex","flex-wrap"); expect(cancel.closest("fieldset")).toBe(save.closest("fieldset"));
+   fireEvent.click(cancel); expect(screen.getByRole("button",{name:item.edit})).toBeInTheDocument();
+   unmount();
+  }
+  expect(saveProfile).not.toHaveBeenCalled(); expect(saveProject).not.toHaveBeenCalled(); expect(saveAttribution).not.toHaveBeenCalled();
+ });
+ it("disables Save and Cancel together during a pending action and retains the username in form data",async()=>{
+  let finish!: (value:{error:string})=>void;
+  vi.mocked(saveProfile).mockClear();
+  vi.mocked(saveProfile).mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+  render(<ProfileForm profile={profile}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Edit profile"}));
+  fireEvent.click(screen.getByRole("button",{name:"Save profile"}));
+  await waitFor(()=>expect(saveProfile).toHaveBeenCalledTimes(1));
+  expect(screen.getByRole("button",{name:"Saving..."})).toBeDisabled();
+  expect(screen.getByRole("button",{name:"Cancel"})).toBeDisabled();
+  expect(vi.mocked(saveProfile).mock.calls[0][1].get("username")).toBe("alex");
+  finish({error:"Could not save"});
+  await waitFor(()=>expect(screen.getByRole("alert")).toHaveTextContent("Could not save"));
+  expect(screen.getByRole("button",{name:"Cancel"})).toBeEnabled();
+ });
+ it("distinguishes a fixed username from an editable new username",()=>{
+  const first=render(<ProfileForm profile={profile}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Edit profile"}));
+  const fixed=screen.getByLabelText("Username (profile address)");
+  expect(fixed).toHaveAttribute("readonly"); expect(fixed).toHaveClass("bg-black/5"); expect(fixed).not.toBeDisabled();
+  expect(screen.getByLabelText(/Display name/)).toHaveClass("bg-transparent");
+  first.unmount();
+  render(<ProfileForm profile={{...profile,username:null}}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Edit profile"}));
+  const editable=screen.getByLabelText("Username (profile address)");
+  expect(editable).not.toHaveAttribute("readonly"); expect(editable).toHaveClass("bg-transparent");
+ });
  it("does not repeat the fallback public name but retains a distinct public name",()=>{
   const {rerender}=render(<ProfileForm profile={{...profile,display_name:"",public_name:"Alex Morgan"}}/>);
   expect(screen.getByText("Alex Morgan")).toBeInTheDocument();

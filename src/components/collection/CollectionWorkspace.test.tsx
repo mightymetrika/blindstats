@@ -11,6 +11,23 @@ const initial: Lists = { units: [], instruments: [], occasions: [], tasks: [{ id
 const definition: Definition = { schemaVersion: 1, title: "Outcome", items: [{ id: "score", label: "Score", type: "integer" }] };
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 describe("standalone collection personnel", () => {
+  it("keeps the idle live region mounted without a grid track and shows working and error feedback", async () => {
+    let finish!: (value:unknown)=>void;
+    rpc.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+    const {container}=render(<CollectionWorkspace studyId="study" archived={false} initial={initial} initialDrafts={[]} admin={false}/>);
+    const region=container.querySelector('[aria-live="polite"]')!;
+    expect(region).toHaveClass("sr-only"); expect(within(region as HTMLElement).getByRole("status")).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByRole("button",{name:"Refresh"}));
+    await waitFor(()=>expect(within(region as HTMLElement).getByRole("status")).toHaveTextContent("Working…"));
+    expect(region).toHaveClass("sticky","top-0"); expect(region).not.toHaveClass("sr-only");
+    finish({data:null,error:{code:"42501"}});
+    await waitFor(()=>expect(within(region as HTMLElement).getByRole("alert")).toHaveTextContent("Collection access denied"));
+    expect(region).toHaveClass("sticky");
+    rpc.mockResolvedValueOnce({data:initial.tasks,error:null});
+    fireEvent.click(screen.getByRole("button",{name:"Refresh"}));
+    await waitFor(()=>expect(region).toHaveClass("sr-only"));
+    expect(container.querySelector('[aria-live="polite"]')).toBe(region);
+  });
   it("collapses empty archived instrument development and keeps refresh without redundant pagination", () => {
     render(<CollectionWorkspace studyId="study" archived initial={{...initial,tasks:[]}} initialDrafts={[]} admin/>);
     const development=screen.getByRole("button",{name:"Instrument development"});

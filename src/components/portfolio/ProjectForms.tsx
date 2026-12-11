@@ -15,7 +15,7 @@ export function ProjectForm({study,project,archived}:{study:string;project?:Proj
   const [editing,setEditing]=useState(!project);
   const [saved,setSaved]=useState(false);
   if(project&&!editing)return <div className="space-y-3"><div><h3 className="text-lg font-semibold break-words">{project.title}</h3>{project.description&&<p className="mt-1 text-sm whitespace-pre-wrap break-words">{project.description}</p>}</div>{saved&&<span role="status" className="text-sm font-medium text-green-700 dark:text-green-300">✓ Saved</span>}<div className="flex flex-wrap items-center gap-2">{project.is_public&&<><Link href={`/projects/${project.slug}`} prefetch={false} className={secondaryButton}>View public project</Link><CopyPublicLink path={`/projects/${project.slug}`} label="Copy project link"/></>}{(!archived||project.is_public)&&<button type="button" className={secondaryButton} onClick={()=>{setEditing(true);setSaved(false);}}>{archived?"Hide project":"Edit project"}</button>}</div></div>;
-  return <div className="space-y-3"><Form action={saveProject} submit={archived?"Hide project":"Save public project"} onSaved={()=>{setSaved(true);setEditing(false);}}><Study id={study}/>
+  return <div className="space-y-3"><Form action={saveProject} submit={archived?"Hide project":"Save public project"} onCancel={project?()=>setEditing(false):undefined} onSaved={()=>{setSaved(true);setEditing(false);}}><Study id={study}/>
     {archived&&project?<><input type="hidden" name="title" value={project.title}/><input type="hidden" name="description" value={project.description}/><input type="hidden" name="external_url" value={project.external_url||""}/><p className="text-sm">Archived Studies can hide their public project but cannot publish or edit its representation.</p></>:<>
       <Field name="title" label="Public project title" value={project?.title} max={200} required/>
       <Field name="description" label="Public description" value={project?.description} max={2000} multiline/>
@@ -23,7 +23,7 @@ export function ProjectForm({study,project,archived}:{study:string;project?:Proj
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="is_public" defaultChecked={project?.is_public||false}/>Make this project public</label>
     </>}
     <Acknowledge/>
-  </Form>{project&&<button type="button" className={secondaryButton} onClick={()=>setEditing(false)}>Cancel</button>}</div>;
+  </Form></div>;
 }
 function ContributorPicker({members,initial=[]}:{members:Member[];initial?:ContributorTag[]}){
   const [selected,setSelected]=useState<Record<string,string>>(()=>Object.fromEntries(initial.filter(t=>members.some(m=>m.id===t.user_id)).map(t=>[t.user_id,t.role])));
@@ -65,10 +65,10 @@ export function AttributionForm({item,profilePublic}:{item:Attribution;profilePu
   return <div className="space-y-3">
     <div className="flex flex-wrap gap-2 items-center"><span className="rounded-full border border-black/15 px-3 py-1 text-xs font-medium dark:border-white/20">{item.consent?"✓ Attribution accepted":"Attribution not accepted"}</span>{item.include_on_profile&&<span className="rounded-full border border-black/15 px-3 py-1 text-xs font-medium dark:border-white/20">✓ Selected for profile</span>}{(item.consent||inactive)&&<span className="text-sm text-black/60 dark:text-white/60">{hidden?`Hidden · ${hidden}`:"Visible on project"}</span>}{saved&&<span role="status" className="text-sm text-green-700 dark:text-green-300">✓ Saved</span>}</div>
     {!editing&&!inactive&&<button type="button" className={secondaryButton} onClick={()=>{setConsent(item.consent);setInclude(item.include_on_profile);setEditing(true);setSaved(false);}}>{item.consent?"Edit sharing":"Review attribution"}</button>}
-    {editing&&!inactive&&<><Form action={saveAttribution} submit="Save sharing" onSaved={()=>{setSaved(true);setEditing(false);}}><input type="hidden" name="id" value={item.id}/>
+    {editing&&!inactive&&<><Form action={saveAttribution} submit="Save sharing" onCancel={()=>setEditing(false)} onSaved={()=>{setSaved(true);setEditing(false);}}><input type="hidden" name="id" value={item.id}/>
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent" checked={consent} onChange={e=>{setConsent(e.target.checked);if(!e.target.checked)setInclude(false);}}/><span>Accept public attribution on the project</span></label>
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="include" checked={include} disabled={!consent} onChange={e=>setInclude(e.target.checked)}/><span>Also include on my profile</span></label>
-    </Form><button type="button" className={secondaryButton} onClick={()=>setEditing(false)}>Cancel</button></>}
+    </Form></>}
     {!editing&&item.consent&&<Form action={saveAttribution} variant="secondary" submit="Withdraw attribution" confirm="Withdraw your attribution and remove this contribution from your public profile?" onSaved={()=>setSaved(true)}><input type="hidden" name="id" value={item.id}/></Form>}
   </div>;
 }

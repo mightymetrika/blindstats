@@ -231,8 +231,10 @@ export function RandomizationWorkspace({studyId,studyName,userId,archived,capabi
   function revoke(grant:Grant){if(!workflow||!window.confirm("Revoke this authorization? Future retrieval will be blocked, but earlier disclosures cannot be undone."))return;void execute("Disclosure authorization revoked.",async()=>{await rpc("revoke_randomization_disclosure_v1",{p_workflow_id:workflow.workflowId,p_grant_id:grant.id});});}
   return <>
     <div className={certificate&&(certificate.kind==="assignment"?(can("randomization.assign")||can("randomization.review")):can("randomization.reveal"))?"print:hidden":""}>
-      {error&&<p role="alert" className="mt-4 rounded-lg border border-red-500/40 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-      {notice&&<p role="status" className="mt-4 rounded-lg border border-black/15 p-3 text-sm dark:border-white/20">{notice}</p>}
+      {(error||notice)&&<div className="sticky top-0 z-10 mt-4 space-y-2 rounded-lg bg-background">
+        {error&&<p role="alert" className="rounded-lg border border-red-500/40 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+        {notice&&<p role="status" className="rounded-lg border border-black/15 p-3 text-sm dark:border-white/20">{notice}</p>}
+      </div>}
       <div className="mt-4 flex items-center justify-between gap-3"><span className={muted}>{archived?"Archived Study":!capabilities.length?"Randomization access not assigned":workflow?"Plan active":"Plan not activated"}</span><button className={linkClass} disabled={busy} onClick={()=>{setCertificate(null);router.refresh();}}>Refresh</button></div>
       {canManage&&!archived&&<PermissionEditor members={members} userId={userId} studyId={studyId} execute={execute} busy={busy}/>}
       {!workflow&&!archived&&can("randomization.configure")&&<PlanEditor studyId={studyId} execute={execute} busy={busy} requestId={requestId}/>}

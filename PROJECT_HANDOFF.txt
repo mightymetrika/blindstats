@@ -4555,3 +4555,24 @@ Future audit tooling: reuse a dedicated local browser session with
  deferred improvements, not release blockers; do not export sessions.
 Local Development database link preserved. No further v52 work planned.
 ============================================================
+============================================================
+V52.1 AUDIT WORKFLOW REFINEMENT AND SECOND-PASS SIMPLIFICATION
+============================================================
+Baseline: 4b78086846ebf484d5cbaa1433e6be4dbcb36087.
+Retained a dedicated local Edge profile with automatic account detection
+and one explicit synthetic-data confirmation. Persistent private
+Development Study seeded with empty blinding, configure-only randomization
+and private project; no activation, uploads, publication or real records.
+Baseline audit: 18 states, 21 images, 2 skipped, active editors captured.
+Gemini independently reviewed baseline; four accepted low-risk findings:
+sticky randomization notice/error; inline Save/Cancel with pending guard;
+muted truly read-only inputs; idle collection live region out of grid flow.
+All server actions, acknowledgements, lifecycle and governance unchanged.
+Five audit tools retained, including manifest-based visual comparison.
+Added a viewport capture of cancelled activation under read-only network
+routing; verifies feedback is visible after scroll without plan activation.
+After capture reuses same fixture, role and focus, with no fixture writes.
+Automated application tests, TypeScript, lint and build passed before commit.
+No application dependency, database schema, AI or Stripe changes.
+Next: protected Preview and screenshot review; Production authorization required.
+============================================================

@@ -30,6 +30,15 @@ beforeEach(()=>{vi.clearAllMocks();vi.spyOn(window,"confirm").mockReturnValue(tr
 afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
 
 describe("Randomization Study workspace",()=>{
+  it("keeps cancelled activation feedback in a sticky region without sending a request",async()=>{
+    const fetcher=vi.fn();vi.stubGlobal("fetch",fetcher);vi.mocked(window.confirm).mockReturnValueOnce(false);
+    show({workflow:null,capabilities:["randomization.configure"]});
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    change("Capacity","12");click("Activate plan");
+    await waitFor(()=>expect(screen.getByRole("alert")).toHaveTextContent("Activation cancelled."));
+    expect(screen.getByRole("alert").parentElement).toHaveClass("sticky","top-0","z-10","bg-background");
+    expect(fetcher).not.toHaveBeenCalled();expect(mocks.rpc).not.toHaveBeenCalled();
+  });
   it("explains archived empty states without disclosing plan existence to permission-only managers",()=>{
     const {rerender}=show({archived:true,workflow:null,canManage:true});
     expect(screen.getByText("Randomization access not assigned.")).toBeInTheDocument();
@@ -55,6 +64,8 @@ describe("Randomization Study workspace",()=>{
     await waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(1));
     const [url,options]=fetcher.mock.calls[0];expect(url).toBe(`/api/studies/${studyId}/randomization/activate`);
     expect(JSON.parse(options.body)).toEqual({workflowId:eventId,plan:{engineVersion:RANDOMIZATION_ENGINE_VERSION,armIds:["A","B"],method:{kind:"merged-block",ratio:[1,1]},strata:[{id:"All",capacity:12}]}});
+    await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Randomization plan activated."));
+    expect(screen.getByRole("status").parentElement).toHaveClass("sticky","top-0");
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it("uses a mixed-stratum roster in the submitted order and displays an outcome-free certificate",async()=>{
