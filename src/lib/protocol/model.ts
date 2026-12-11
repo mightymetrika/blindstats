@@ -166,7 +166,8 @@ export type Version = {version:number; content:Protocol; committed_at:string; co
 export type Event = {id:string; kind:"deviation"|"milestone"; title:string; detail:string; occurred_on:string|null; recorded_at:string; recorded_by:string; version:number|null};
 export type Observation = {kind:string; label:string; occurred_at:string; source:string; reference:string};
 export type Member = {id:string; name:string; access:"administrator"|"editor"|"reader"|"none"|"restricted"};
-export type Workspace = {draft:Draft|null; versions:Version[]; events:Event[]; observations:Observation[]; members:Member[]; admin:boolean; edit:boolean; archived:boolean; study_name:string; protection:string; observed_at:string};
+export type AuthoringMember = {id:string;label:string};
+export type Workspace = {authoring_members?:AuthoringMember[];draft:Draft|null; versions:Version[]; events:Event[]; observations:Observation[]; members:Member[]; admin:boolean; edit:boolean; archived:boolean; study_name:string; protection:string; observed_at:string};
 export function timingNote(version: Version, observations: Observation[]): string | null {
   const first = observations.find(o=>o.kind==="first_response");
   if(version.content.analysis.status==="specified" && first && Date.parse(version.committed_at)>Date.parse(first.occurred_at)) return "This version was committed after the first response recorded in BlindStats. Data access and external collection timing are not established.";

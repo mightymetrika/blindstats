@@ -16,6 +16,9 @@ export function downloadJson(name: string, value: unknown) {
 }
 export function InstrumentEditor({ initial, version, disabled, onPublish, onSave, onCancel, aiStudyId }: { initial?: Definition; version: number; disabled: boolean; onPublish: (def: Definition) => Promise<boolean>; onSave: (def: Definition) => Promise<boolean>; onCancel: () => void; aiStudyId?: string }) {
   const [draft, setDraft] = useState<Definition>(() => initial ? structuredClone(initial) : blankDefinition());
+  const [savedDefinition, setSavedDefinition] = useState(() => JSON.stringify(draft));
+  const [saving, setSaving] = useState(false);
+  const dirty = JSON.stringify(draft) !== savedDefinition;
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState<Definition | null>(null);
   const [previewAnswers, setPreviewAnswers] = useState<Answers>({});
@@ -32,7 +35,7 @@ export function InstrumentEditor({ initial, version, disabled, onPublish, onSave
   return <section className={panel}>
     <h2 className="text-lg font-semibold">{version ? `Revision draft for version ${version + 1}` : "New instrument draft"}</h2>
     <p className="mt-1 text-sm text-black/60 dark:text-white/60">Save a draft to resume editing later. Blank wording is allowed in saved drafts; identifiers and codes must be valid. Published definitions cannot be edited in place.</p>
-    <fieldset disabled={disabled} className="mt-4 grid gap-4">
+    <fieldset disabled={disabled || saving} className="mt-4 grid gap-4">
       <label className="grid gap-1 text-sm">Instrument title<input className={field} value={draft.title} maxLength={200} onChange={e => update({ ...draft, title: e.target.value })}/></label>
       <label className="text-sm">Import instrument JSON<input className="mt-1 block text-sm" type="file" accept=".json,application/json" onChange={e => { void importFile(e.target.files?.[0]); e.target.value = ""; }}/></label>
       {aiStudyId && <InstrumentAssistant studyId={aiStudyId} draft={draft} onAccept={update} field={field} secondary={secondary}/>}
@@ -56,7 +59,7 @@ export function InstrumentEditor({ initial, version, disabled, onPublish, onSave
       </div>
       {preview && <div className={panel}><h3 className="font-medium">Preview — responses are not saved</h3><ResponseFields definition={preview} answers={previewAnswers} onChange={setPreviewAnswers}/></div>}
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}/>I reviewed the wording, variable identifiers and codes. Published versions are immutable; changed measurements need distinct identifiers.</label>
-      <div className="flex flex-wrap gap-2"><button type="button" className={secondary} onClick={() => { try { validateDraft(draft); setMessage(""); void onSave(draft); } catch (e) { setMessage((e as Error).message); } }}>Save draft</button><button type="button" className={button} disabled={!confirmed} onClick={() => { const d = checked(); if (d) void onPublish(d); }}>Publish instrument</button><button type="button" className={secondary} onClick={onCancel}>Close draft</button></div>
+      <div className="flex flex-wrap gap-2"><button type="button" className={secondary} onClick={async () => { try { validateDraft(draft); setMessage(""); setSaving(true); if (await onSave(draft)) setSavedDefinition(JSON.stringify(draft)); } catch (e) { setMessage((e as Error).message); } finally { setSaving(false); } }}>Save draft</button><button type="button" className={button} disabled={!confirmed} onClick={() => { const d = checked(); if (d) void onPublish(d); }}>Publish instrument</button><button type="button" className={secondary} onClick={() => { if (!dirty || window.confirm("Discard unsaved draft changes?")) onCancel(); }}>Close draft</button></div>
     </fieldset>
     {message && <p role="alert" className="mt-3 text-sm">{message}</p>}
   </section>;

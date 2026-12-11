@@ -26,6 +26,13 @@ export const RECORDS: Record<string,RecordSpec> = {
       "question": {
         "label": "Question",
         "type": "text"
+      },
+      "designs": {
+        "label": "Design components",
+        "type": "refs",
+        "targets": [
+          "design"
+        ]
       }
     }
   },
@@ -52,7 +59,7 @@ export const RECORDS: Record<string,RecordSpec> = {
   },
   "design": {
     "section": "design",
-    "label": "Design classification",
+    "label": "Design component",
     "fields": {
       "classification": {
         "label": "Design tags",
@@ -61,6 +68,34 @@ export const RECORDS: Record<string,RecordSpec> = {
       "setting": {
         "label": "Setting",
         "type": "text"
+      },
+      "units": {
+        "label": "Research units",
+        "type": "refs",
+        "targets": [
+          "unit"
+        ]
+      },
+      "conditions": {
+        "label": "Conditions or groups",
+        "type": "refs",
+        "targets": [
+          "condition"
+        ]
+      },
+      "exposures": {
+        "label": "Interventions or exposures",
+        "type": "refs",
+        "targets": [
+          "exposure"
+        ]
+      },
+      "phases": {
+        "label": "Study phases",
+        "type": "refs",
+        "targets": [
+          "phase"
+        ]
       }
     }
   },
@@ -148,6 +183,13 @@ export const RECORDS: Record<string,RecordSpec> = {
       "end": {
         "label": "Recruitment end",
         "type": "date"
+      },
+      "designs": {
+        "label": "Design components",
+        "type": "refs",
+        "targets": [
+          "design"
+        ]
       }
     }
   },
@@ -239,6 +281,13 @@ export const RECORDS: Record<string,RecordSpec> = {
       "strata": {
         "label": "Stratification variables and rules",
         "type": "text"
+      },
+      "designs": {
+        "label": "Design components",
+        "type": "refs",
+        "targets": [
+          "design"
+        ]
       }
     }
   },
@@ -322,6 +371,13 @@ export const RECORDS: Record<string,RecordSpec> = {
       "definition": {
         "label": "Outcome definition",
         "type": "text"
+      },
+      "designs": {
+        "label": "Design components",
+        "type": "refs",
+        "targets": [
+          "design"
+        ]
       }
     }
   },
@@ -402,6 +458,13 @@ export const RECORDS: Record<string,RecordSpec> = {
       "procedures": {
         "label": "Collection procedures",
         "type": "text"
+      },
+      "designs": {
+        "label": "Design components",
+        "type": "refs",
+        "targets": [
+          "design"
+        ]
       }
     }
   },
@@ -522,6 +585,13 @@ export const RECORDS: Record<string,RecordSpec> = {
       "sensitivity": {
         "label": "Sensitivity analyses",
         "type": "text"
+      },
+      "designs": {
+        "label": "Design components",
+        "type": "refs",
+        "targets": [
+          "design"
+        ]
       }
     }
   },

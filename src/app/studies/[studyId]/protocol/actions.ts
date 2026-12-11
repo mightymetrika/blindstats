@@ -6,7 +6,7 @@ import { SECTIONS, type Protocol } from "@/lib/protocol/model";
 
 import { structuredError } from "@/lib/protocol/structured";
 
-export type Result = {ok:true} | {ok:false; message:string};
+export type Result = {ok:true; revision?:number} | {ok:false; message:string};
 type Operation = {kind:"save";revision:number;content:Protocol} | {kind:"commit";revision:number;reason:string} | {kind:"record";eventKind:"deviation"|"milestone";title:string;detail:string;occurredOn:string|null;version:number|null} | {kind:"access";userId:string;access:"none"|"reader"|"editor"};
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function mutateProtocol(studyId:string, operation:Operation):Promise<Result> {
@@ -25,7 +25,7 @@ export async function mutateProtocol(studyId:string, operation:Operation):Promis
     case "access":rpc="protocol_set_access_v1";args={...base,p_user_id:operation.userId,p_access:operation.access};break;
     default:return {ok:false,message:"Unknown protocol operation."};
   }
-  const {error}=await client.rpc(rpc,args);
+  const {data,error}=await client.rpc(rpc,args);
   if(error){
     if(error.code==="42501") return {ok:false,message:"You no longer have permission to perform this action."};
     if(error.code==="40001") return {ok:false,message:"The saved draft changed. Copy your unsaved text if needed, then reload the page before continuing."};
@@ -33,5 +33,9 @@ export async function mutateProtocol(studyId:string, operation:Operation):Promis
     return {ok:false,message:"Unable to complete the protocol action. Refresh and try again."};
   }
   revalidatePath(`/studies/${studyId}/protocol`);
+  if(operation.kind==="save"){
+    if(typeof data!=="number"||!Number.isInteger(data)||data<1) return {ok:false,message:"The save response was unavailable. Reload before retrying."};
+    return {ok:true,revision:data};
+  }
   return {ok:true};
 }

@@ -43,7 +43,7 @@ function validValue(spec:FieldSpec,v:unknown):boolean {
  case "tags":case "refs":return Array.isArray(v)&&v.length>0&&v.length<=50&&new Set(v).size===v.length&&v.every(x=>text(x,200)&&!!x.trim()&&(spec.type!=="refs"||uuid.test(x)));
  }
 }
-export function structuredError(p:unknown,sections:readonly {key:string;fields:readonly {key:string}[]}[]):string|null {
+export function structuredError(p:unknown,sections:readonly {key:string;label?:string;fields:readonly {key:string;label?:string}[]}[]):string|null {
  const invalid="Check incomplete additional fields, structured values, and section applicability.";
  if(!object(p)||Object.keys(p).length!==sections.length)return invalid;
  if(new TextEncoder().encode(JSON.stringify(p)).length>MAX_PROTOCOL_BYTES)return "Total protocol size exceeds 256 KiB.";
@@ -51,20 +51,22 @@ export function structuredError(p:unknown,sections:readonly {key:string;fields:r
  const id=(v:unknown):v is string=>typeof v==="string"&&uuid.test(v)&&!ids.has(v)&&!!ids.add(v);
  const extra=(v:unknown)=>object(v)&&exact(v,["id","label","type","value"])&&id(v.id)&&text(v.label,200)&&!!v.label.trim()&&typeof v.type==="string"&&["text","number","boolean","date"].includes(v.type)&&validValue({label:"",type:v.type as Extra["type"]},v.value);
  for(const s of sections){
-  const x=p[s.key];if(!object(x)||!exact(x,["status","fields","notes","records","extras"])||!object(x.fields)||!exact(x.fields,s.fields.map(f=>f.key))||!Object.values(x.fields).every(v=>text(v))||!text(x.notes)||!Array.isArray(x.records)||x.records.length>100||!Array.isArray(x.extras)||x.extras.length>30||!x.extras.every(extra))return invalid;
-  for(const e of x.records){
-   if(!object(e)||!exact(e,["id","kind","name","notes","values","extras"])||!id(e.id)||typeof e.kind!=="string"||!Object.hasOwn(RECORDS,e.kind)||RECORDS[e.kind].section!==s.key||!text(e.name,200)||!text(e.notes)||!object(e.values)||!Array.isArray(e.extras)||e.extras.length>30||!e.extras.every(extra))return invalid;
-   const spec=RECORDS[e.kind];if(!Object.entries(e.values).every(([k,v])=>Object.hasOwn(spec.fields,k)&&validValue(spec.fields[k],v)))return invalid;
-   if(!e.name.trim()&&!e.notes.trim()&&!Object.keys(e.values).length&&!e.extras.length)return "Enter some information or remove the empty entry.";
-   if((e.kind==="sample"&&Object.hasOwn(e.values,"target")&&(!Number.isInteger(e.values.target)||Number(e.values.target)<1))||(e.kind==="stratum"&&Object.hasOwn(e.values,"capacity")&&(!Number.isInteger(e.values.capacity)||Number(e.values.capacity)<1)))return "Sample sizes and capacities must be positive integers.";
+  const sectionLabel=s.label??s.key;
+  const x=p[s.key];if(!object(x)||!exact(x,["status","fields","notes","records","extras"])||!object(x.fields)||!exact(x.fields,s.fields.map(f=>f.key))||!Object.values(x.fields).every(v=>text(v))||!text(x.notes)||!Array.isArray(x.records)||x.records.length>100||!Array.isArray(x.extras)||x.extras.length>30||!x.extras.every(extra))return `${sectionLabel}: check narrative, applicability and additional field labels/values.`;
+  for(const [index,e] of x.records.entries()){
+   const location=`${sectionLabel} — ${object(e)&&typeof e.name==="string"&&e.name.trim()?e.name:object(e)&&typeof e.kind==="string"?RECORDS[e.kind]?.label??"Entry":"Entry"} (entry ${index+1})`;
+   if(!object(e)||!exact(e,["id","kind","name","notes","values","extras"])||!id(e.id)||typeof e.kind!=="string"||!Object.hasOwn(RECORDS,e.kind)||RECORDS[e.kind].section!==s.key||!text(e.name,200)||!text(e.notes)||!object(e.values)||!Array.isArray(e.extras)||e.extras.length>30||!e.extras.every(extra))return `${location}: check the entry and its additional field labels/values.`;
+   const spec=RECORDS[e.kind];for(const [k,v] of Object.entries(e.values))if(!Object.hasOwn(spec.fields,k)||!validValue(spec.fields[k],v))return `${location}: check ${spec.fields[k]?.label??k}.`;
+   if(!e.name.trim()&&!e.notes.trim()&&!Object.keys(e.values).length&&!e.extras.length)return `${location}: enter some information or remove the empty entry.`;
+   if((e.kind==="sample"&&Object.hasOwn(e.values,"target")&&(!Number.isInteger(e.values.target)||Number(e.values.target)<1))||(e.kind==="stratum"&&Object.hasOwn(e.values,"capacity")&&(!Number.isInteger(e.values.capacity)||Number(e.values.capacity)<1)))return `${location}: sample sizes and capacities must be positive integers.`;
    entries.set(e.id,e as Entry);
   }
   const filled=Object.values(x.fields).some(v=>(v as string).trim())||x.notes.trim()||x.records.length||x.extras.length;
-  if(x.status==="not_applicable"?filled:x.status!==(filled?"specified":"unspecified"))return invalid;
+  if(x.status==="not_applicable"?filled:x.status!==(filled?"specified":"unspecified"))return `${sectionLabel}: check section applicability and content.`;
  }
  for(const e of entries.values())for(const [k,v] of Object.entries(e.values)){
   const spec=RECORDS[e.kind].fields[k];
-  if(spec.type==="refs"&&Array.isArray(v)&&v.some(id=>id===e.id||!spec.targets?.includes(entries.get(id)?.kind??"")))return "A reference points to a missing or incompatible entry. Update the references before saving.";
+  if(spec.type==="refs"&&Array.isArray(v)&&v.some(id=>id===e.id||!spec.targets?.includes(entries.get(id)?.kind??"")))return `${sections.find(s=>s.key===RECORDS[e.kind].section)?.label??RECORDS[e.kind].section} — ${e.name||RECORDS[e.kind].label}: ${spec.label} reference points to a missing or incompatible entry.`;
  }
  return null;
 }

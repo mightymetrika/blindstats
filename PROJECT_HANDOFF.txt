@@ -4681,3 +4681,26 @@ Implementation 02 adds content schema v2 and one additive migration; no prior
 migration changed. See docs/protocol-v53.md for scope, compatibility, limits and
 acceptance. The authoring environment could not execute the full Next.js suite,
 PowerShell or PostgreSQL; local and Development acceptance remain pending.
+
+V53 IMPLEMENTATION 03 CANDIDATE — PROTOCOL AUTHORING USABILITY
+Base: fd676e5b9a2b4737627d44a21e59d65e7c73ee6e, accepted protected Preview
+ dpl_7Az7QCHsNQR97ET7yKc7zLuYayBy. Application 588/588 tests in 83 files,
+TypeScript, lint, local and hosted builds passed. Development 46/46 migrations,
+seven historical Collection warnings only; two rollback regressions passed.
+User think-aloud confirmed duplicate narrative/structured entry, unnecessary
+Notes controls, unclear relationships and long monolithic saving were burdensome.
+Implementation 03 preserves first-class narrative, makes structured authoring
+progressive, adds contextual section save/cancel using returned revision,
+readable labels, linked-entry shortcuts, and optional design-component relations.
+Existing Notes and all committed snapshots preserved. Deterministic summary and
+report render from structured facts without overwriting prose. Scope includes
+instrument close-draft protection; other broad UI refinements deferred.
+One additive migration 20261211230000_refine_protocol_authoring.sql (47th).
+New narrow editor roster RPC uses public username, admin-authorized email,
+display name or ordinal placeholder; not copied into historical exports.
+The devtools chat owns the separate blindstats-devtools repository; this chat
+owns BlindStats. No shared Git writes or embedded audit changes in this patch.
+See docs/protocol-v53.md for exact scenario contract and acceptance steps.
+Authoring environment has no installed application dependencies, Node 24,
+PowerShell or hosted PostgreSQL; full application/DB/browser acceptance pending.
+Production unchanged; explicit release authorization required.

@@ -16,6 +16,11 @@ export default async function ProtocolPage({params}:{params:Promise<{studyId:str
   if(error?.code==="42501") notFound();
   if(error || !data) throw new Error("Unable to load research protocol.");
   const workspace=data as Workspace;
+  // Authoring labels are not historical observations or report content.
+  if(workspace.edit&&!workspace.archived){
+    const roster=await client.rpc("protocol_authoring_members_v1",{p_study_id:studyId});
+    if(!roster.error&&Array.isArray(roster.data)) workspace.authoring_members=roster.data;
+  }
   return <main className="mx-auto min-h-screen w-full max-w-5xl px-6 py-12">
     <div className="flex flex-wrap items-center justify-between gap-4"><Link className="text-sm font-medium text-black/60 underline underline-offset-4 dark:text-white/60" href={`/studies/${studyId}`}>Back to Study</Link><SignOutButton/></div>
     <header className="mt-6"><p className="text-sm text-black/60 dark:text-white/60">{workspace.study_name}</p><h1 className="mt-1 text-3xl font-semibold">Research protocol</h1></header>

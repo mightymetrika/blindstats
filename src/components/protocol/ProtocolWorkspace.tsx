@@ -6,6 +6,8 @@ import { SECTIONS, STATUS_LABEL, emptyProtocol, addressedCount, timingNote, type
 
 import { StructuredEditor, StructuredRead } from "./StructuredEditor";
 import { canonical, upgradeProtocol, normalizeSection, structuredError } from "@/lib/protocol/structured";
+import { authoringMembers, pendingTags, sectionCandidate, sectionDirty, sectionError, type TagDrafts } from "@/lib/protocol/authoring";
+import type { Result } from "@/app/studies/[studyId]/protocol/actions";
 
 const panel="rounded-2xl border border-black/10 p-5 dark:border-white/15";
 const secondary="rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20 disabled:opacity-40";
@@ -16,7 +18,7 @@ const utc=(v:string)=>`${v.replace("T"," ").replace(/(?:\+00:00|Z)$/," UTC")}`;
 const equal=(a:Protocol,b:Protocol)=>canonical(a)===canonical(b);
 
 function ReadContent({content}:{content:Protocol}){
-  return <div className="mt-3 divide-y divide-black/10 dark:divide-white/15">{SECTIONS.map(s=><details key={s.key} className="py-3"><summary className="cursor-pointer text-sm font-medium">{s.label} <span className="ml-2 font-normal text-black/55 dark:text-white/55">{STATUS_LABEL[content[s.key].status]}</span></summary>{s.fields.map(f=>content[s.key].fields[f.key]&&<div key={f.key} className="mt-3"><p className="text-sm font-medium">{f.label}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm">{content[s.key].fields[f.key]}</p></div>)}<StructuredRead section={content[s.key]} content={content}/></details>)}</div>;
+  return <div className="mt-3 divide-y divide-black/10 dark:divide-white/15">{SECTIONS.map(s=><details key={s.key} className="py-3"><summary className="cursor-pointer text-sm font-medium">{s.label} <span className="ml-2 font-normal text-black/55 dark:text-white/55">{STATUS_LABEL[content[s.key].status]}</span></summary><StructuredRead section={content[s.key]} content={content}/>{s.fields.map(f=>content[s.key].fields[f.key]&&<div key={f.key} className="mt-3"><p className="text-sm font-medium">{f.label}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm">{content[s.key].fields[f.key]}</p></div>)}</details>)}</div>;
 }
 function AccessRow({member,disabled,onSave}:{member:Member;disabled:boolean;onSave:(access:"none"|"reader"|"editor")=>void}){
   const [access,setAccess]=useState<"none"|"reader"|"editor">(member.access==="editor"||member.access==="reader"?member.access:"none");
@@ -27,6 +29,8 @@ export function ProtocolWorkspace({studyId,initial}:{studyId:string;initial:Work
   const [editing,setEditing]=useState(false);
   const [content,setContent]=useState(()=>upgradeProtocol(initial.draft?.content??emptyProtocol()));
   const [editRevision,setEditRevision]=useState(initial.draft?.revision??0);
+  const [editBase,setEditBase]=useState(()=>upgradeProtocol(initial.draft?.content??emptyProtocol()));
+  const [tags,setTags]=useState<TagDrafts>({});
   const [reason,setReason]=useState("");
   const [message,setMessage]=useState<{error:boolean;text:string}|null>(null);
   const [pending,startTransition]=useTransition();
@@ -46,21 +50,40 @@ export function ProtocolWorkspace({studyId,initial}:{studyId:string;initial:Work
   ].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||a.key.localeCompare(b.key));
   const actorLabel=(id:string)=>initial.observations.find(o=>o.kind==="team_member"&&o.reference===id)?.label.replace(/ — current membership added$/,"")??`Study account ${id.slice(0,8)}`;
   const writable=initial.edit&&!initial.archived;
-  const editableSaved=upgradeProtocol(saved);
-  const dirty=editing&&!equal(content,editableSaved);
-  const validation=editing?structuredError(content,SECTIONS):null;
+  const members=authoringMembers(initial);
+  const dirty=editing&&(!equal(content,editBase)||pendingTags(tags,content));
+  const stale=editing&&(initial.draft?.revision??0)>editRevision;
+  const validation=editing?(structuredError(content,SECTIONS)??(pendingTags(tags,content)?"Add or clear pending tag values before saving.":null)):null;
   const committed=Boolean(current&&equal(saved,current.content));
-  const run=(operation:Parameters<typeof mutateProtocol>[1],success:string,onSuccess?:()=>void)=>{
+  const run=(operation:Parameters<typeof mutateProtocol>[1],success:string,onSuccess?:(result:Extract<Result,{ok:true}>)=>void)=>{
     setMessage(null);
     startTransition(async()=>{
       try{
         const result=await mutateProtocol(studyId,operation);
         if(!result.ok){setMessage({error:true,text:result.message});return;}
-        onSuccess?.(); setMessage({error:false,text:success}); router.refresh();
+        onSuccess?.(result); setMessage({error:false,text:success}); router.refresh();
       }catch{setMessage({error:true,text:"Unable to complete the action. Refresh and try again."});}
     });
   };
-  const beginEdit=()=>{setContent(upgradeProtocol(saved));setEditRevision(initial.draft?.revision??0);setEditing(true);setMessage(null);};
+  const beginEdit=()=>{const next=upgradeProtocol(saved);setContent(next);setEditBase(next);setEditRevision(initial.draft?.revision??0);setTags({});setEditing(true);setMessage(null);};
+  const saveDraft=(key?:string)=>{
+    if(pending||stale)return;
+    const candidate=key?sectionCandidate(editBase,content,key):content;
+    const error=structuredError(candidate,SECTIONS);
+    if(error||pendingTags(tags,content,key))return;
+    run({kind:"save",revision:editRevision,content:candidate},key?`${SECTIONS.find(s=>s.key===key)?.label??key} saved.`:"Draft saved.",result=>{
+      if(result.revision===undefined)throw new Error("Save revision unavailable.");
+      setEditBase(candidate);setEditRevision(result.revision);
+      if(!key){setEditing(false);setTags({});}
+    });
+  };
+  const cancelSection=(key:string)=>{
+    if(pending)return;
+    if((sectionDirty(editBase,content,key)||pendingTags(tags,content,key))&&!window.confirm("Discard unsaved changes in this section?"))return;
+    const ids=new Set(content[key].records.map(r=>r.id));
+    setTags(t=>Object.fromEntries(Object.entries(t).filter(([k])=>!ids.has(k.split(":")[0]))));
+    setContent(p=>({...p,[key]:editBase[key]}));setMessage(null);
+  };
   const changeApplicability=(key:string,na:boolean)=>{
     setContent(previous=>({...previous,[key]:normalizeSection({...previous[key],status:na?"not_applicable":"unspecified"})}));
   };
@@ -69,12 +92,30 @@ export function ProtocolWorkspace({studyId,initial}:{studyId:string;initial:Work
     {initial.protection==="recipient_e2ee_v1"&&<p className={muted}>Protocol metadata is managed storage, not recipient-only encrypted.</p>}
     {message&&<div role={message.error?"alert":"status"} className={`sticky top-2 z-10 rounded-lg border bg-background p-3 text-sm ${message.error?"border-red-500 text-red-700 dark:text-red-300":"border-black/15 dark:border-white/20"}`}>{message.text}</div>}
     <section className={panel}>
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Working draft</h2><p className={muted}>{initial.draft?`${addressedCount(saved)} of ${SECTIONS.length} sections addressed · Based on ${current?`version ${current.version}`:"no committed version"}`:"Not started"}</p></div><span className="rounded-full border border-black/10 px-3 py-1 text-xs dark:border-white/15">{current?`Version ${current.version} committed`:"No committed version"}</span></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Working draft</h2><p className={muted}>{(editing?editRevision>0:Boolean(initial.draft))?`${addressedCount(editing?editBase:saved)} of ${SECTIONS.length} sections addressed · Based on ${current?`version ${current.version}`:"no committed version"}`:"Not started"}</p></div><span className="rounded-full border border-black/10 px-3 py-1 text-xs dark:border-white/15">{current?`Version ${current.version} committed`:"No committed version"}</span></div>
       {editing&&writable?<div className="mt-4">
         <p className={muted}>Document what is known. Do not enter participant data, allocation secrets or blinding mappings.</p>
-        <div className="mt-3 divide-y divide-black/10 dark:divide-white/15">{SECTIONS.map(s=><details key={s.key} className="py-3"><summary className="cursor-pointer text-sm font-medium">{s.label} <span className="ml-2 font-normal text-black/55 dark:text-white/55">{STATUS_LABEL[saved[s.key].status]}{!equal({[s.key]:content[s.key]},{[s.key]:editableSaved[s.key]})?" · Unsaved changes":""}</span></summary><label className="mt-3 flex gap-2 text-sm"><input type="checkbox" checked={content[s.key].status==="not_applicable"} disabled={pending||(content[s.key].status!=="not_applicable"&&(Object.values(content[s.key].fields).some(v=>v!=="")||content[s.key].notes!==""||content[s.key].records.length>0||content[s.key].extras.length>0))} onChange={e=>changeApplicability(s.key,e.target.checked)}/>Not applicable</label>{content[s.key].status!=="not_applicable"&&<>{s.fields.map(f=><label key={f.key} className="mt-3 grid gap-1 text-sm">{f.label}<textarea className={field} rows={3} maxLength={4000} disabled={pending} value={content[s.key].fields[f.key]} onChange={e=>{const value=e.target.value;setContent(p=>({...p,[s.key]:normalizeSection({...p[s.key],fields:{...p[s.key].fields,[f.key]:value}})}));}}/></label>)}<StructuredEditor section={content[s.key]} sectionKey={s.key} content={content} disabled={pending} observations={initial.observations} onChange={section=>setContent(p=>({...p,[s.key]:section}))}/></>}</details>)}</div>
-        <div className="mt-4 flex flex-wrap gap-2"><button className={primary} disabled={pending||!!validation||(!dirty&&Boolean(initial.draft))} onClick={()=>run({kind:"save",revision:editRevision,content},"Draft saved.",()=>setEditing(false))}>Save draft</button><button className={secondary} disabled={pending} onClick={()=>{if(!dirty||window.confirm("Discard unsaved draft changes?"))setEditing(false);}}>Cancel</button></div>
-        {!!validation&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{validation}</p>}
+        <p className={`${muted} mt-2`}>Use structured entries, your own narrative, or both. Save sections individually, or save the draft together when sections depend on one another.</p>
+        {stale&&<p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">The saved draft changed elsewhere. Your unsaved work is still here. Copy it if needed, then reload before saving.</p>}
+        {validation&&<p className="mt-3 text-sm text-red-700 dark:text-red-300">{validation}</p>}
+        <div className="mt-3 divide-y divide-black/10 dark:divide-white/15">{SECTIONS.map(s=>{
+          const section=content[s.key];
+          const changed=sectionDirty(editBase,content,s.key)||pendingTags(tags,content,s.key);
+          const localError=changed?(pendingTags(tags,content,s.key)?"Add or clear pending tag values before saving this section.":sectionError(editBase,content,s.key)):null;
+          const narrative=<div className="space-y-2">{s.fields.map(f=><label key={f.key} className="mt-3 grid gap-1 text-sm">{f.label}<textarea className={field} rows={3} maxLength={4000} disabled={pending} value={section.fields[f.key]} placeholder={s.key==="background"?undefined:"Additional explanation, or narrative-only specification"} onChange={e=>{const value=e.target.value;setContent(p=>({...p,[s.key]:normalizeSection({...p[s.key],fields:{...p[s.key].fields,[f.key]:value}})}));}}/></label>)}</div>;
+          return <details key={s.key} className="py-3"><summary className="cursor-pointer text-sm font-medium">{s.label} <span className="ml-2 font-normal text-black/55 dark:text-white/55">{changed?"Saved: ":""}{STATUS_LABEL[editBase[s.key].status]}{changed?" · Unsaved changes":""}{localError?" · Needs attention":""}</span></summary>
+            <label className="mt-3 flex gap-2 text-sm"><input type="checkbox" checked={section.status==="not_applicable"} disabled={pending||(section.status!=="not_applicable"&&(Object.values(section.fields).some(v=>v!=="")||section.notes!==""||section.records.length>0||section.extras.length>0))} onChange={e=>changeApplicability(s.key,e.target.checked)}/>Not applicable</label>
+            {section.status!=="not_applicable"&&<>
+              {s.key==="background"&&narrative}
+              <StructuredEditor section={section} sectionKey={s.key} content={content} disabled={pending} members={members} tags={tags} onTagChange={(key,value)=>setTags(t=>({...t,[key]:value}))} onChange={next=>{const removed=new Set(section.records.filter(r=>!next.records.some(n=>n.id===r.id)).map(r=>r.id));if(removed.size)setTags(t=>Object.fromEntries(Object.entries(t).filter(([k])=>!removed.has(k.split(":")[0]))));setContent(p=>({...p,[s.key]:next}));}}/>
+              {s.key!=="background"&&<details className="mt-3" open={Object.values(editBase[s.key].fields).some(v=>v!=="")}><summary className="cursor-pointer text-sm font-medium">Narrative and rationale (optional)</summary><p className={`${muted} mt-2`}>Write your own explanation or document this section entirely in prose. No need to repeat structured entries.</p>{narrative}</details>}
+              {(section.records.length>0||section.extras.length>0||section.notes!=="")&&<details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Preview structured summary</summary><div className="mt-2"><StructuredRead section={section} content={content}/></div></details>}
+            </>}
+            <div className="mt-4 flex flex-wrap gap-2"><button type="button" className={primary} disabled={pending||stale||!changed||!!localError} onClick={()=>saveDraft(s.key)} aria-label={`Save section: ${s.label}`}>Save section</button><button type="button" className={secondary} disabled={pending||!changed} onClick={()=>cancelSection(s.key)} aria-label={`Cancel section changes: ${s.label}`}>Cancel changes</button></div>
+            {localError&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{localError}</p>}
+          </details>;
+        })}</div>
+        <div className="mt-4 flex flex-wrap gap-2"><button className={primary} disabled={pending||stale||!!validation||(!dirty&&editRevision>0)} onClick={()=>saveDraft()}>Save draft</button><button className={secondary} disabled={pending} onClick={()=>{if(!dirty||window.confirm("Discard unsaved draft changes?")){setEditing(false);setTags({});router.refresh();}}}>{dirty?"Cancel":"Done editing"}</button></div>
       </div>:<>{initial.draft&&<ReadContent content={saved}/>} {writable&&<button className={`${secondary} mt-4`} disabled={pending} onClick={beginEdit}>{initial.draft?"Edit draft":"Create draft"}</button>}</>}
       {initial.admin&&writable&&initial.draft&&!editing&&!committed&&addressedCount(saved)>0&&<div className="mt-5 border-t border-black/10 pt-4 dark:border-white/15">
         {current&&<label className="grid gap-1 text-sm">Amendment reason<textarea className={field} value={reason} onChange={e=>setReason(e.target.value)} maxLength={1000} rows={2} disabled={pending}/></label>}

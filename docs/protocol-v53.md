@@ -199,3 +199,82 @@ both `tests/sql/protocol-foundation.sql` (using the established deliberate rollb
 marker procedure) and `tests/sql/protocol-structured.sql` (BS998 success marker).
 The latter tests mixed v1/v2 history, invalid references, typed fields, account
 scope, stale revisions, downgrade prevention, reader and archived access.
+
+## Implementation 03: authoring usability (candidate)
+
+Implementation 02 accepted at fd676e5b9a2b4737627d44a21e59d65e7c73ee6e:
+588 application tests / 83 files, TypeScript/lint/local and hosted builds,
+46/46 Development migrations, only seven historical Collection lint warnings,
+foundation and structured rollback regressions passed. Preview
+https://blindstats-8bar7y3ey-blindstats.vercel.app (protected). Production unchanged.
+
+Enter information once, represent it in multiple useful ways. Structured entries
+come first where appropriate. Every section still supports narrative-only,
+structured-only or hybrid specification. Existing narrative and Notes are never
+discarded or automatically overwritten; blank legacy Notes controls are hidden.
+Add entry/section field supports multiline text for new notes and retains typed
+values. The generated section summary is an optional read-only preview, not a
+second editable copy. Standalone Markdown reports render structured facts before
+narrative (except Background), with readable labels; historical JSON retains
+exact IDs and committed content. No AI-generated or inferred facts.
+
+Section Save submits the last confirmed full snapshot with only the selected
+section replaced through the existing revision-checked RPC. The returned server
+revision is used for subsequent saves; other edits remain local. A newly created
+link across unsaved sections requires saving the target first or using Save draft
+for one atomic full snapshot. Deletions that would leave dangling references are
+rejected. Section Cancel restores only that section to its last confirmed state.
+The saved status is labeled explicitly when edits are pending; errors identify
+section, entry and field where possible. Pending tag text must be added or cleared
+before saving its section, without blocking an unrelated section. No auto-save,
+auto-commit, permission changes or automatic downstream configuration.
+
+New entries open and focus their optional name. Named entries and ordinal
+labels replace opaque UUID fragments in authoring; IDs remain stable. The
+optional related-entries disclosure groups references, including direct
+research-question-to-hypothesis and assignment-plan-to-stratum creation shortcuts.
+Stratum definition, capacity and allocation targets must apply to every linked
+plan; use separate strata for distinct plan-specific parameters. Design components
+can reference units, conditions, exposures and phases; questions, populations,
+assignments, outcomes, measurements and analyses may reference design components.
+These are optional additions to v2, so old snapshots need no rewrite. A new
+scoped roster RPC exposes published usernames first, administrator-authorized
+email second, then display name or readable placeholder. Private usernames and
+unauthorized emails are not exposed. The roster is authoring-only, not inserted
+into historical observations or reports. Selecting a link does not grant access.
+
+The instrument editor confirms discard of unsaved changes on Close draft;
+unchanged or successfully saved definitions close without a prompt. Other
+independent audit findings outside the protocol authoring scope are deferred.
+
+Acceptance: application tests with two Vitest workers, tsc, lint, build; apply
+20261211230000_refine_protocol_authoring.sql (47th migration) in Development only;
+strict lint (seven baseline Collection warnings only), both earlier rollback
+regressions and tests/sql/protocol-authoring.sql. No previous migration modified.
+Do not use the older Preview to edit newly extended protocol records; deploy the
+matching candidate after Development migration acceptance.
+
+### Automated browser scenario contract (external tooling)
+
+Developer tooling is a separate repository, blindstats-devtools, owned by its
+own chat. Keep the embedded tool unchanged until replacement is operational.
+New/updated accessible labels: Create draft / Edit draft; Save section: <section
+label>; Cancel section changes: <section label>; Save draft; Done editing;
+Narrative and rationale (optional); Preview structured summary; + Add entry field;
++ Add section field; Add research roles; + Add linked hypothesis; + Add linked
+stratum. New records auto-open, so do not click a summary to close them. Use
+human-readable record names and field labels, not raw UUIDs.
+
+Focused scenario (synthetic Development only; explicit write authorization):
+create a disposable Study or use an explicitly designated synthetic fixture;
+enter a background rationale, add an incomplete team entry, save background and
+verify the team entry is retained locally but absent in the saved report. Complete
+team entry and add a custom text/number field and role; save it. Create a design
+component and unit, then question and linked hypothesis, an outcome and analysis
+with linked design/outcome; verify a dependency cannot be saved alone until its
+target is saved, then save both. Commit once, download report and JSON history,
+verify snapshot provenance, references, Notes/narrative and the absence of live
+roster values. Capture only Protocol states relevant to the task. Report results
+and fixture disposition; never run mutating scenarios against Production or real
+Studies. Human evaluation should assess comprehensibility of a prepared state,
+not repeat exhaustive synthetic data entry.

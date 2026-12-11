@@ -48,18 +48,18 @@ describe("protocol workspace",()=>{
     const details=input.closest("details")!;details.open=true;
     expect(within(details).getByText("Unspecified",{exact:true})).toBeInTheDocument();
     fireEvent.change(input,{target:{value:"Research rationale"}});
-    expect(within(details).getByText("Unspecified · Unsaved changes")).toBeInTheDocument();
+    expect(within(details).getByText("Saved: Unspecified · Unsaved changes")).toBeInTheDocument();
     expect(within(details).getByLabelText("Not applicable")).toBeDisabled();
     expect(screen.getByRole("button",{name:"Save draft"})).toBeEnabled();
   });
-  it("saves a named structured team entry with notes without granting access",async()=>{
-    vi.mocked(mutateProtocol).mockResolvedValue({ok:true});
+  it("saves a named structured team entry without granting access",async()=>{
+    vi.mocked(mutateProtocol).mockResolvedValue({ok:true,revision:1});
     render(<ProtocolWorkspace studyId={study} initial={fixture()}/>);
     fireEvent.click(screen.getByRole("button",{name:"Create draft"}));
     const add=screen.getByText("+ Add planned team member",{exact:true});
     const section=add.closest("details")!;section.open=true;
     fireEvent.click(add);
-    const name=within(section).getByLabelText("Planned team member name");name.closest("details")!.open=true;
+    const name=within(section).getByLabelText("Planned team member name");expect(name.closest("details")!.open).toBe(true);expect(name).toHaveFocus();
     fireEvent.change(name,{target:{value:"Future analyst"}});
     fireEvent.change(within(section).getByLabelText("Responsibilities"),{target:{value:"Analyze study outcomes"}});
     fireEvent.click(screen.getByRole("button",{name:"Save draft"}));
@@ -83,4 +83,61 @@ describe("protocol workspace",()=>{
     render(<ProtocolWorkspace studyId={study} initial={{...initial,admin:false}}/>);
     expect(screen.queryByRole("button",{name:"Commit version"})).not.toBeInTheDocument();
   });
+  it("saves only the selected section and uses the returned revision on the next save",async()=>{
+    vi.mocked(mutateProtocol).mockResolvedValueOnce({ok:true,revision:1}).mockResolvedValueOnce({ok:true,revision:2});
+    render(<ProtocolWorkspace studyId={study} initial={fixture()}/>);
+    fireEvent.click(screen.getByRole("button",{name:"Create draft"}));
+    const background=screen.getByLabelText("Background and rationale",{exact:true});background.closest("details")!.open=true;
+    const add=screen.getByText("+ Add planned team member",{exact:true});const team=add.closest("details")!;team.open=true;fireEvent.click(add);
+    fireEvent.change(background,{target:{value:"Saved rationale"}});
+    // The unrelated empty team entry must not prevent saving the background.
+    fireEvent.click(screen.getByRole("button",{name:"Save section: Background and rationale"}));
+    await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Background and rationale saved."));
+    expect(mutateProtocol).toHaveBeenNthCalledWith(1,study,expect.objectContaining({kind:"save",revision:0,content:expect.objectContaining({team:expect.objectContaining({records:[]}),background:expect.objectContaining({fields:{rationale:"Saved rationale"}})})}));
+    const name=within(team).getByLabelText("Planned team member name");expect(name).toHaveValue("");fireEvent.change(name,{target:{value:"Analyst"}});
+    await waitFor(()=>expect(screen.getByRole("button",{name:"Save section: Research team"})).toBeEnabled());
+    fireEvent.click(screen.getByRole("button",{name:"Save section: Research team"}));
+    await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Research team saved."));
+    expect(mutateProtocol).toHaveBeenNthCalledWith(2,study,expect.objectContaining({kind:"save",revision:1,content:expect.objectContaining({background:expect.objectContaining({fields:{rationale:"Saved rationale"}}),team:expect.objectContaining({records:[expect.objectContaining({name:"Analyst"})]})})}));
+    // The success message can render before the async transition has settled.
+    await waitFor(()=>expect(screen.getByRole("button",{name:"Done editing"})).toBeEnabled());
+  });
+  it("keeps narrative optional, avoids empty Notes controls, and explicitly links a hypothesis",async()=>{
+    vi.mocked(mutateProtocol).mockResolvedValue({ok:true,revision:1});
+    render(<ProtocolWorkspace studyId={study} initial={fixture()}/>);
+    fireEvent.click(screen.getByRole("button",{name:"Create draft"}));
+    const add=screen.getByText("+ Add research question",{exact:true});const section=add.closest("details")!;section.open=true;fireEvent.click(add);
+    const name=within(section).getByLabelText("Research question name");expect(name).toHaveFocus();fireEvent.change(name,{target:{value:"Bias"}});
+    expect(within(section).queryByLabelText("Notes (optional)")).not.toBeInTheDocument();
+    expect(within(section).getByText("Narrative and rationale (optional)").closest("details")!.open).toBe(false);
+    fireEvent.click(within(section).getByRole("button",{name:"+ Add linked hypothesis"}));
+    const hypothesis=within(section).getByLabelText("Hypothesis name");expect(hypothesis).toHaveFocus();fireEvent.change(hypothesis,{target:{value:"Positive bias"}});
+    const h=hypothesis.closest("details")!;expect(within(h).getByRole("checkbox",{name:"Research question: Bias"})).toBeChecked();
+    expect(within(h).getByRole("button",{name:"+ Add entry field"})).toBeInTheDocument();expect(within(section).getByRole("button",{name:"+ Add section field"})).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button",{name:"Save section: Research questions and hypotheses"}));
+    await waitFor(()=>expect(mutateProtocol).toHaveBeenCalled());
+    const operation=vi.mocked(mutateProtocol).mock.calls[0][1];if(operation.kind!=="save")throw Error("Expected save");
+    const records=(operation.content.questions as import("@/lib/protocol/structured").StructuredSection).records;
+    expect(records[1].values.questions).toEqual([records[0].id]);
+    expect(operation.content.questions.fields).toEqual({questions:"",hypotheses:""});
+  });
+  it("does not silently discard typed tag text and retains another section on cancel",async()=>{
+    const confirm=vi.spyOn(window,"confirm").mockReturnValue(true);
+    render(<ProtocolWorkspace studyId={study} initial={fixture()}/>);
+    fireEvent.click(screen.getByRole("button",{name:"Create draft"}));
+    const background=screen.getByLabelText("Background and rationale",{exact:true});background.closest("details")!.open=true;fireEvent.change(background,{target:{value:"Other edit"}});
+    const add=screen.getByText("+ Add planned team member",{exact:true});const team=add.closest("details")!;team.open=true;fireEvent.click(add);
+    fireEvent.change(within(team).getByLabelText("Planned team member name"),{target:{value:"Analyst"}});
+    const tag=within(team).getByLabelText("Add research roles");fireEvent.change(tag,{target:{value:"Custom research role"}});
+    expect(tag).toHaveAttribute("placeholder",expect.stringContaining("Principal investigator"));
+    expect(screen.getByRole("button",{name:"Save section: Research team"})).toBeDisabled();
+    expect(screen.getByRole("button",{name:"Save draft"})).toBeDisabled();
+    expect(screen.getByRole("button",{name:"Save section: Background and rationale"})).toBeEnabled();
+    fireEvent.keyDown(tag,{key:"Enter"});expect(within(team).getByRole("button",{name:"Remove tag Custom research role"})).toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"Save section: Research team"})).toBeEnabled();
+    fireEvent.click(screen.getByRole("button",{name:"Cancel section changes: Research team"}));
+    expect(confirm).toHaveBeenCalled();expect(within(team).queryByLabelText("Planned team member name")).not.toBeInTheDocument();expect(background).toHaveValue("Other edit");
+    expect(mutateProtocol).not.toHaveBeenCalled();confirm.mockRestore();
+  });
+
 });
