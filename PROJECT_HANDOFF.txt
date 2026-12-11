@@ -4517,3 +4517,41 @@ Stripe/AI operations, dependency change or Production modification.
 Next: protected Preview and bounded screenshot-based acceptance;
 explicit Production authorization required.
 ============================================================
+
+============================================================
+V52 CONSOLIDATED UI SIMPLIFICATION RELEASE CLOSEOUT - 2026-12-10
+============================================================
+Status: RELEASED, ACCEPTED AND CLOSED.
+Accepted source: 5e1c18fc752b9d477b9937ae1c28673ef3ab6d65
+Production: https://blindstats.com
+Deployment: dpl_CmPtQyCrNyGXaho9AsD8chia2Umr
+Prior deployment: dpl_2gt3GDnN9mntNaEoWWobeKXkSQdT
+Accepted protected Preview: dpl_3BD6C2njWJyJ4tjReNGjBaRCBX6U
+User authorized Production release after screenshot acceptance.
+All eleven approved UI improvements delivered; no redesign.
+Full application suite: 551/551 across 79 files; test-only type
+ correction followed by targeted collection retry 11/11. TypeScript,
+ ESLint, local and hosted builds, and diff checks passed.
+Baseline audit: 15 states, 19 images, six skipped states.
+Candidate audit: 18 states, 22 images, four skipped states.
+Before/after screenshot review accepted all eleven changes.
+Profile and collection default pages shorter; preview and instrument
+ development remain accessible. Revocation styling visually verified;
+ other destructive actions covered by automated tests/source review.
+Archived synthetic fixture limited active editor and workflow coverage.
+No further manual browser acceptance required for this release.
+Anonymous live HTTP, signup cleanup, policies brand link, branding
+ assets and private-route checks passed. Live alias verified.
+No database commands, writes, migrations, billing/AI operations,
+ dependency changes or environment changes in this release.
+Both databases 42/42 at prior v51 checkpoint; not rechecked here.
+Reusable audit tool: scripts/ui-audit/Run.ps1 and README.md.
+Retain automated observation, independent AI review, source-level
+ evaluation and surgical implementation. Direct PNG batches and
+ targeted source exports avoid ZIP ingestion/truncation problems.
+Future audit tooling: reuse a dedicated local browser session with
+ automatic authentication-state detection and necessary synthetic-data
+ confirmation; automatically match before/after states. These are
+ deferred improvements, not release blockers; do not export sessions.
+Local Development database link preserved. No further v52 work planned.
+============================================================
