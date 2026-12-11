@@ -25,10 +25,9 @@ describe("Public landing page", () => {
     expect(redirect).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { level: 1, name: "Your research management system." })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Get started" })).toHaveAttribute("href", "/login?mode=signup");
-    expect(screen.getAllByRole("link", { name: "Sign in" })).toHaveLength(2);
-    expect(screen.getAllByRole("link", { name: "Sign in" }).every(link => link.getAttribute("href") === "/login")).toBe(true);
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
     expect(within(screen.getByRole("region", { name: "Research workflows" })).getAllByRole("heading", { level: 2 })).toHaveLength(6);
-    expect(screen.getByRole("link", { name: "Hosted research preview · Synthetic data only" })).toHaveAttribute("href", "/policies");
+    expect(screen.getByRole("link", { name: "Hosted research preview · Synthetic data only" })).toHaveAttribute("href", "/policies#research-preview");
     expect(screen.getByRole("link", { name: "Pricing" })).toHaveAttribute("href", "/policies#membership");
     expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/policies#terms");
     expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/policies#privacy");

@@ -28,10 +28,9 @@ export default async function Home() {
         <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-black/65 dark:text-white/65">Design, conduct and share rigorous research with transparent project history, auditable workflows and controlled disclosure.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link href="/login?mode=signup" className="rounded-lg bg-foreground px-6 py-3 text-sm font-medium text-background">Get started</Link>
-          <Link href="/login" className="rounded-lg border border-black/15 px-6 py-3 text-sm font-medium dark:border-white/20">Sign in</Link>
         </div>
         <p className="mt-4 text-sm text-black/60 dark:text-white/60">Free to get started.</p>
-        <Link href="/policies" className="mt-2 inline-block text-xs text-black/60 underline underline-offset-4 dark:text-white/60">Hosted research preview · Synthetic data only</Link>
+        <Link href="/policies#research-preview" className="mt-2 inline-block text-xs text-black/60 underline underline-offset-4 dark:text-white/60">Hosted research preview · Synthetic data only</Link>
       </section>
       <section aria-label="Research workflows" className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-black/10 bg-black/10 sm:grid-cols-2 dark:border-white/15 dark:bg-white/15">
         {features.map(({ name, path }) => (

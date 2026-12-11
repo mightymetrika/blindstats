@@ -10,6 +10,7 @@ describe("Public information and policies", () => {
     render(<PoliciesPage />);
     expect(screen.getByRole("heading", { name: "About BlindStats" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Early research preview — synthetic data only" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Research preview restriction" })).toHaveAttribute("id", "research-preview");
     expect(screen.getByRole("heading", { name: "Terms of use" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Privacy policy" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "contact@mightymetrika.com" })).toHaveAttribute("href", "mailto:contact@mightymetrika.com");

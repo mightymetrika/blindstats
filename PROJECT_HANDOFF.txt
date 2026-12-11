@@ -4448,3 +4448,17 @@ in each environment at the preceding v51 closeout.
 Next: protected Preview visual acceptance and explicit Production
 release authorization. Production remains v51 until released.
 ============================================================
+
+============================================================
+V51.1 LANDING PAGE - ACCEPTANCE REFINEMENT
+============================================================
+Previous candidate: 459912e042d3f3e7debedba0ed3f2e30f58c36b2.
+Initial browser feedback: remove duplicate sign-in button and
+link hosted synthetic-only notice directly to its policy section.
+Keep header Sign in and hero Get started. Policy wording unchanged.
+Targeted landing, login and policy tests, TypeScript, ESLint,
+local build and diff check passed. Previously validated 543 tests
+across original suite and isolated retry; no unrelated code changes.
+No database changes or Production operations. Next: protected
+Preview inspection and explicit Production release authorization.
+============================================================

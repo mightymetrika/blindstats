@@ -31,7 +31,7 @@ export default function PoliciesPage() {
       </header>
 
       <div className="mt-8 space-y-6 text-sm leading-relaxed">
-        <aside className={sectionStyle} aria-label="Research preview restriction">
+        <aside id="research-preview" className={`${sectionStyle} scroll-mt-6`} aria-label="Research preview restriction">
           <h2 className="text-lg font-semibold">Early research preview — synthetic data only</h2>
           <p className="mt-2">Use synthetic research materials only, on both Free and Pro. Do not upload or enter real participant, confidential, regulated, identifiable or client research data. Paid membership increases resource allowances; it does not change this restriction.</p>
         </aside>
