@@ -125,13 +125,16 @@ it("provides general Study team navigation without requesting unrelated workflow
 });
 it("provides the same dashboard entry to membership and capability managers",async()=>{
   setup(manager,false); await show();
-  expect(screen.getByRole("link",{name:"Open Team Dashboard"})).toHaveAttribute("href",`/studies/${studyId}/team`);
+  const dashboard = screen.getByRole("link",{name:"Open Team Dashboard"});
+  expect(dashboard).toHaveAttribute("href",`/studies/${studyId}/team`);
+  expect(dashboard).toHaveClass("bg-foreground", "text-background");
 });
 
 describe("Study protocol navigation", () => {
   it("shows protocol to administrators and delegated readers",async()=>{
     setup(["study.manage","membership.manage","capability.manage"],false);await show();
     expect(screen.getByRole("link",{name:"Open protocol"})).toHaveAttribute("href",`/studies/${studyId}/protocol`);
+    expect(screen.getByRole("link", {name:"Open Team Dashboard"})).toHaveAttribute("class", screen.getByRole("link", {name:"Open protocol"}).getAttribute("class"));
     cleanup();setup(["protocol.view"],null);await show();
     expect(screen.getByRole("link",{name:"Open protocol"})).toBeInTheDocument();
   });

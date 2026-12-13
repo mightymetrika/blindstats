@@ -146,6 +146,11 @@ describe("Team Dashboard navigation and overview", () => {
     expect(screen.getByRole("link", { name: "Blinding" })).toHaveAttribute("href", `${base}/blinding/${workflowId}`);
     expect(screen.getByRole("link", { name: "Random assignment" })).toHaveAttribute("href", `${base}/randomization`);
     expect(screen.getByRole("link", { name: "Data collection" })).toHaveAttribute("href", `${base}/collection`);
+    for (const label of ["Research protocol", "Blinding", "Random assignment", "Data collection"]) {
+      const link = screen.getByRole("link", { name: label });
+      expect(link.textContent).toBe(label);
+      expect(link.querySelector("span, svg")).toBeNull();
+    }
   });
   it("shows no restricted workflow shortcuts to a general member without a blinding workflow", async () => {
     setup(); await show();
@@ -220,6 +225,7 @@ describe("Team Dashboard Activity", () => {
     expect(rpc.mock.calls).toEqual([["get_study_team_v1", { p_study_id: studyId }], ["get_study_activity_v1", { p_study_id: studyId }]]);
     expect(from).toHaveBeenCalledExactlyOnceWith("studies");
     expect(navigation().getByRole("link", { name: "Activity" })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByText(/Up to 20 recent authorized events|Membership entries reflect current members|not a complete audit history/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Overview" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /Members/ })).not.toBeInTheDocument();
     expect(screen.getAllByRole("listitem").map(item => item.querySelector("p")?.textContent)).toEqual([

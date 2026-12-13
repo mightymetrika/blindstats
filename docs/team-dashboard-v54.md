@@ -148,3 +148,25 @@ Authoring validation: 14 mocked route smoke checks and TypeScript transpilation
 of both changed TSX files passed. No full app dependencies or Node 24 or
 PostgreSQL runtime available here; actual Vitest, typecheck, lint, build and SQL
 execution remain pending. No hosted connections or repository writes occurred.
+
+## Combined Preview and presentation refinement candidate
+
+Implementation 03 accepted locally (640/640 tests, 87 files, TypeScript, ESLint
+and build). Development migration 48 applied, alignment and final dry run
+verified; seven historical Collection lint warnings only. Rollback SQL regression
+reached its intentional BS998 success marker; the PowerShell wrapper incorrectly
+reported failure, but the database response established the expected regression
+completion and rollback. Commit `5506b1f43a047cccda50468083c43a1aa4c16cd9`
+synchronized on development and origin/development. Protected Preview:
+https://blindstats-j6vmdcm4a-blindstats.vercel.app (Vercel Authentication enabled).
+Hosted build passed. Human think-aloud accepted the overall Overview and Members
+layout and identified three presentation refinements: make the dashboard entry
+consistent with primary module buttons, remove redundant shortcut arrows (each
+row remains a single link), and omit the Activity explanatory paragraph. The
+20-event cap, authorization and current-member event semantics remain documented
+above and unchanged. No expansion panels, additional roles or other functionality.
+
+Presentation candidate changes two route files and strengthens existing test
+assertions without increasing the 640-test inventory. No database changes,
+new dependencies, permissions or DevTools changes. Full local acceptance and a
+focused protected Preview confirmation remain pending. Production is unchanged.

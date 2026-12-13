@@ -145,7 +145,7 @@ export default async function StudyTeamPage({ params, searchParams }: {
           <h3 className="mt-6 font-semibold">Research workflows</h3>
           {shortcuts.length ? <ul className="mt-2 divide-y divide-black/10 dark:divide-white/15">
             {shortcuts.map(shortcut => <li key={shortcut.href}>
-              <Link href={shortcut.href} className="flex items-center justify-between gap-3 py-3 text-sm font-medium underline underline-offset-4">{shortcut.label}<span aria-hidden="true">›</span></Link>
+              <Link href={shortcut.href} className="block py-3 text-sm font-medium underline underline-offset-4">{shortcut.label}</Link>
             </li>)}
           </ul> : <p className={`${muted} mt-2`}>No workflow shortcuts are available to you yet.</p>}
           <div className="mt-6 border-t border-black/10 pt-5 dark:border-white/15">
@@ -157,7 +157,6 @@ export default async function StudyTeamPage({ params, searchParams }: {
           </div>
         </section> : view === "activity" ? <section aria-labelledby="team-activity-heading" className={panel}>
           <h2 id="team-activity-heading" className="text-xl font-semibold">Activity</h2>
-          <p className={`${muted} mt-2`}>Up to 20 recent authorized events. Membership entries reflect current members. This is a coordination summary, not a complete audit history.</p>
           <ActivityList events={activity} base={base} />
         </section> : <section aria-labelledby="team-members-heading" className={panel}>
           <h2 id="team-members-heading" className="text-xl font-semibold">Members <span className="text-sm font-normal text-black/60 dark:text-white/60">({team.members.length})</span></h2>
