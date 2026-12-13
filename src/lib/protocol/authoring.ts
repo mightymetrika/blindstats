@@ -29,6 +29,9 @@ export function sectionError(saved:StructuredProtocol,working:StructuredProtocol
   const candidate=sectionCandidate(saved,working,key);
   const issue=structuredError(candidate,SECTIONS);
   if(!issue)return null;
-  if(issue.includes("reference points")||!structuredError(working,SECTIONS))return `${issue} Save the related section first, or use Save draft to save linked changes together.`;
+  const workingIssue=structuredError(working,SECTIONS);
+  if(issue.includes("reference points")&&!workingIssue)return "A linked reference depends on unsaved changes in another section. Save the related section first, or use Save draft to save linked changes together.";
+  if(issue.includes("reference points")&&workingIssue?.includes("reference points"))return issue;
+  if(issue.includes("reference points")||!workingIssue)return `${issue} Save the related section first, or use Save draft to save linked changes together.`;
   return issue;
 }

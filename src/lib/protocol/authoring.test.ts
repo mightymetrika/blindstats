@@ -14,9 +14,9 @@ describe("protocol authoring",()=>{
  });
  it("requires saved dependencies or a joint save, preserving referential integrity",()=>{
    const base=draft(),working=draft();working.collection=normalizeSection({...working.collection,records:[entry(1,"outcome","Bias")]});working.analysis=normalizeSection({...working.analysis,records:[entry(2,"analysis","Bias analysis",{outcomes:[id(1)]})]});
-   expect(sectionError(base,working,"analysis")).toContain("Save the related section first");expect(validateProtocol(working)).toBe(true);
+   expect(sectionError(base,working,"analysis")).toContain("A linked reference depends on unsaved changes in another section.");expect(sectionError(base,working,"analysis")).toContain("Save the related section first");expect(validateProtocol(working)).toBe(true);
    const saved=sectionCandidate(base,working,"collection");expect(sectionError(saved,working,"analysis")).toBeNull();
-   const both=sectionCandidate(saved,working,"analysis");const removed={...both,collection:draft().collection};expect(sectionError(both,removed,"collection")).toContain("reference");
+   const both=sectionCandidate(saved,working,"analysis");const removed={...both,collection:draft().collection};expect(sectionError(both,removed,"collection")).toContain("missing or incompatible entry");expect(sectionError(both,removed,"collection")).not.toContain("depends on unsaved changes");
  });
  it("supports multiple design components and checks links to the correct kind",()=>{
    const p=draft();p.design=normalizeSection({...p.design,records:[entry(1,"design","QED",{units:[id(3)],conditions:[id(4)]}),entry(2,"design","Single-group",{units:[id(3)],conditions:[id(5)]}),entry(3,"unit","Participant"),entry(4,"condition","Comparison"),entry(5,"condition","Intervention")]});
