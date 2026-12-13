@@ -119,13 +119,13 @@ it("opens the collection workspace for dedicated task personnel without granting
 
 it("provides general Study team navigation without requesting unrelated workflow access", async () => {
   const rpc=setup([],null); await show();
-  expect(screen.getByRole("link",{name:"View team"})).toHaveAttribute("href",`/studies/${studyId}/team`);
+  expect(screen.getByRole("link",{name:"Open Team Dashboard"})).toHaveAttribute("href",`/studies/${studyId}/team`);
   expect(screen.getByRole("link",{name:"Open publications"})).toHaveAttribute("href",`/studies/${studyId}/publications`);
   expect(rpc).not.toHaveBeenCalled();
 });
-it("shows team management to existing membership and capability managers",async()=>{
+it("provides the same dashboard entry to membership and capability managers",async()=>{
   setup(manager,false); await show();
-  expect(screen.getByRole("link",{name:"Manage team"})).toHaveAttribute("href",`/studies/${studyId}/team`);
+  expect(screen.getByRole("link",{name:"Open Team Dashboard"})).toHaveAttribute("href",`/studies/${studyId}/team`);
 });
 
 describe("Study protocol navigation", () => {

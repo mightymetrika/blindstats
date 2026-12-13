@@ -211,8 +211,8 @@ export default async function StudyPage({ params }: StudyPageProps) {
       </section>
 
       <section className="mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15">
-        <h2 className="text-lg font-semibold">Study team</h2>
-        <Link href={`/studies/${studyId}/team`} className="mt-3 inline-block rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20">{capabilitySet.has("membership.manage") && capabilitySet.has("capability.manage") ? "Manage team" : "View team"}</Link>
+        <h2 className="text-lg font-semibold">Team Dashboard</h2>
+        <Link href={`/studies/${studyId}/team`} className="mt-3 inline-block rounded-lg border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20">Open Team Dashboard</Link>
       </section>
 
       {protocolAccess(capabilitySet).view && (

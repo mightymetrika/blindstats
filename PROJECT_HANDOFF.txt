@@ -1,3 +1,25 @@
+# December 13, 2026 — v54 IMPLEMENTATION 02 CANDIDATE (not accepted)
+
+Base: owner-supplied closeout d26598984316e1e2b2a145b1c2215d1eb7cfd0d9.
+Accepted v53 Production d33a92ba617b0d8944ac1ae072a8c942e485760b;
+610/610 application tests; Development and Production 47/47 migrations.
+Implementation 01 MLS synthetic Node proof of concept passed; no production
+messaging SDK or architecture approved. OpenMLS integration and persistent
+history/recovery would require additional application infrastructure. Owner
+approved bounded validation, established implementations, independent dashboard
+delivery and no general-purpose messaging infrastructure project. At most one
+further messaging candidate evaluation before deferral if gates cannot be met.
+
+Implementation 02 extends existing Study team route with Overview and Members,
+Blinding-style section navigation and authorization-scoped workflow shortcuts.
+Preserves existing roster RPC, addition form/action, Study membership, email
+visibility and archived read-only behavior. No migration, dependency, cryptographic
+or DevTools changes. Activity is Implementation 03; Conversations are conditional.
+Expected 629 test cases after adding 19 dashboard cases; no acceptance claimed.
+See docs/team-dashboard-v54.md. Local application suite, TypeScript, lint, build
+and protected Preview verification pending. No hosted or Git writes performed
+at authoring time. Production remains unchanged and requires separate approval.
+
 # December 12, 2026 — v53 PRODUCTION RELEASE ACCEPTED
 
 Accepted application source: d33a92ba617b0d8944ac1ae072a8c942e485760b.
