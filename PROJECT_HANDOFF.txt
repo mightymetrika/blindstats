@@ -1,3 +1,66 @@
+# December 13, 2026 — v54 PRODUCTION RELEASE ACCEPTED
+
+Accepted application source: 7faef235666361551c6bbbad991430e96c4d6f3c.
+Production deployment dpl_7fnKBi5Q4xUsUBB6PpscbkMZFUnw, Ready, created
+December 13 at 09:03:58 PST (17:03:58 UTC). Immutable deployment:
+https://blindstats-bunkupa85-blindstats.vercel.app; live https://blindstats.com.
+Accepted protected Preview dpl_CnJedzFgRhWKymgKKQmu78X8x7ba:
+https://blindstats-qg4ilkdt0-blindstats.vercel.app. Prior v53 deployment
+ dpl_8Cp4ot3BYmZSCNfjoMKUBWyhAShh and closeout
+ d26598984316e1e2b2a145b1c2215d1eb7cfd0d9 retained as recovery references.
+Application rollback does not reverse the additive database migration.
+
+Scope delivered: Team Dashboard at the existing Study team route with Overview,
+Members and Activity. Existing roster and add-member authorization preserved.
+Overview displays capability-scoped workflow shortcuts and three recent events;
+Activity shows up to 20 authorized events from existing records. Current-member
+entries are not permanent membership history. Isolated blinded analysts do not
+receive workflow events. No new audit tables, messaging, cryptography, dependency,
+Stripe, OpenPayables or DevTools changes. One additive migration
+20261213160000_create_study_activity_projection.sql (48th). Human think-aloud
+accepted layout and Members; final Preview confirmed primary entry button,
+removal of shortcut arrows and removal of Activity explanatory paragraph.
+
+Acceptance: 640/640 tests in 87 files (30 dashboard route tests), TypeScript,
+ESLint, local and hosted builds passed. Development and Production 48/48
+migrations; final dry runs up to date. Seven historical Collection lint warnings
+only in both environments. Development rollback-only study-activity SQL regression
+reached intentional BS998 success marker. Production read-only function definition
+fingerprint 2f1992ab108c90b05e0e2a0ca5382aea matched Development; function
+security-definer, stable, JSONB return, authenticated execute and no anon or
+service_role execute verified. Production migration authorized and applied once.
+PowerShell inventory/lint/success-marker parsing issues were resolved or reviewed
+against actual output; no new database findings. Development link restored.
+Production built from isolated Git archive of accepted source. Vercel inspection
+confirmed new Ready deployment and live alias; public /, /login, /policies HTTP
+200 and anonymous /studies authentication redirect passed. No authenticated
+Production write test performed. Owner explicitly authorized v54 release.
+
+Secure messaging deferred by bounded architecture gate. Matrix documentation
+review identified browser SDK, history/recovery and room controls, but no proven
+fail-closed integration across Study authorization and Matrix membership.
+Executable Matrix probe blocked by absent Docker/WSL; not a cryptographic failure.
+Node-only ts-mls 2.0.0 synthetic independent-group smoke passed five assertions
+using unsafe testing authentication; not Production approval or actual in-place
+revocation evidence. OpenMLS remains credible but browser bindings, history,
+identity and recovery integration exceed this release's bounded scope. No custom
+protocol or server-readable messaging fallback. Future messaging must retain
+explicit conversation participation, independent device trust and recovery,
+fail-closed membership transitions, persistent encrypted history and research
+blinding boundaries. Independent security review before Production. No further
+v54 candidate experiments planned.
+
+Scope Discipline and Design Continuity retained. Dashboard is independently
+complete; future research team roles and contextual workflow information are
+possible enhancements, not current requirements. DevTools remains separately
+owned; automation using old team-entry labels may need adaptation there.
+
+Documentation-only closeout: synchronize both branches by fast-forward, verify
+all four refs and leave clean development active. This record identifies the
+accepted deployed application source, not a new deployment. Historical candidate
+entries below are superseded by this release record. No further v54 deployment
+or acceptance planned. Next substantive task to be selected with owner.
+
 # December 13, 2026 — v54 DASHBOARD PRESENTATION REFINEMENT CANDIDATE
 
 Base: 5506b1f43a047cccda50468083c43a1aa4c16cd9, synchronized development.

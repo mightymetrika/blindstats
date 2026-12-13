@@ -170,3 +170,40 @@ Presentation candidate changes two route files and strengthens existing test
 assertions without increasing the 640-test inventory. No database changes,
 new dependencies, permissions or DevTools changes. Full local acceptance and a
 focused protected Preview confirmation remain pending. Production is unchanged.
+
+## Production release accepted — December 13, 2026
+
+The historical candidate acceptance sections above are superseded by this record.
+
+- Accepted source: `7faef235666361551c6bbbad991430e96c4d6f3c`.
+- Accepted protected Preview: `dpl_CnJedzFgRhWKymgKKQmu78X8x7ba`.
+- Production: `dpl_7fnKBi5Q4xUsUBB6PpscbkMZFUnw`, Ready;
+  https://blindstats-bunkupa85-blindstats.vercel.app, aliased to https://blindstats.com.
+- 640/640 tests across 87 files; TypeScript, ESLint, local and hosted builds passed.
+- Development and Production 48/48 migrations; both final dry runs up to date.
+  Seven historical Collection lint warnings only. Development rollback regression
+  passed (intentional BS998 marker); Production read-only activity function and
+  execution grants verified against Development fingerprint
+  `2f1992ab108c90b05e0e2a0ca5382aea`.
+- Human usability acceptance completed: Overview, Members, Activity and three
+  final presentation corrections. No further UI changes required.
+- Owner-authorized deployment from isolated Git archive; new live alias verified.
+  Public home, login and policies HTTP 200; anonymous Study redirect passed.
+  Development link restored. No synthetic Production write tests performed.
+
+The initial dashboard is feature complete. Secure messaging is deferred, not
+replaced by server-readable chat. The final bounded Matrix documentation review
+did not establish fail-closed cross-system authorization; executable probe was
+blocked by the absence of Docker/WSL. The synthetic Node-only ts-mls experiment
+passed but used unsafe testing authentication and independently created groups,
+not production identity, history, recovery or in-place membership transitions.
+OpenMLS integration remains a future candidate; do not build custom browser
+bindings or a general-purpose messaging subsystem in v54. Future secure messaging
+requires established cryptographic implementation, explicit participation,
+trusted devices, recoverable encrypted history, fail-closed revocation and
+independent security review. Do not weaken these gates to deliver messaging.
+
+Documentation closeout does not change deployed application source, permissions,
+cryptography, database migrations, dependencies or the separate DevTools repo.
+Previous v53 Production deployment `dpl_8Cp4ot3BYmZSCNfjoMKUBWyhAShh` is a recovery
+reference; application rollback does not reverse the additive migration.
