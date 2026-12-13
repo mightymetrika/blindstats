@@ -40,6 +40,47 @@ describe("Randomization Study workspace",()=>{
     expect(screen.getByRole("status").parentElement).toHaveClass("sticky","top-0","z-10","bg-background");
     expect(fetcher).not.toHaveBeenCalled();expect(mocks.rpc).not.toHaveBeenCalled();
   });
+  it("initializes the existing controls once and preserves researcher edits across refresh",async()=>{
+    const initialPlan={method:"independent" as const,arms:[{id:"Control",ratio:"1"},{id:"Treatment",ratio:"2"}],strata:[{id:"North",capacity:"12",counts:["",""]}],blocks:"4"};
+    const props={workflow:null,capabilities:["randomization.configure"] as typeof defaults.capabilities,initialPlan};
+    const {rerender}=show(props);
+    expect(screen.getByLabelText("Method")).toHaveValue("independent");
+    expect(screen.getByLabelText("Arm 1")).toHaveValue("Control");
+    expect(screen.getByLabelText("Ratio 2")).toHaveValue(2);
+    expect(screen.getByLabelText("Stratum 1")).toHaveValue("North");
+    expect(screen.getByLabelText("Capacity")).toHaveValue(12);
+    expect(screen.queryByRole("button",{name:/accept configuration/i})).not.toBeInTheDocument();
+    const fetcher=vi.fn();vi.stubGlobal("fetch",fetcher);
+    change("Arm 1","Researcher control");change("Capacity","15");
+    rerender(<RandomizationWorkspace {...defaults} {...props} initialPlan={{...initialPlan,method:"merged-block",strata:[{id:"Changed",capacity:"18",counts:["",""]}]}}/>);
+    expect(screen.getByLabelText("Method")).toHaveValue("independent");
+    expect(screen.getByLabelText("Arm 1")).toHaveValue("Researcher control");
+    expect(screen.getByLabelText("Capacity")).toHaveValue(15);
+    expect(screen.getByLabelText("Stratum 1")).toHaveValue("North");
+    expect(fetcher).not.toHaveBeenCalled();expect(mocks.rpc).not.toHaveBeenCalled();
+    vi.mocked(window.confirm).mockReturnValueOnce(false);click("Activate plan");
+    await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Activation cancelled."));
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("activates edited Protocol-initialized values through the unchanged endpoint",async()=>{
+    const fetcher=vi.fn().mockResolvedValue({ok:true});vi.stubGlobal("fetch",fetcher);
+    show({workflow:null,capabilities:["randomization.configure"],initialPlan:{method:"complete",arms:[{id:"Control",ratio:"1"},{id:"Treatment",ratio:"1"}],strata:[{id:"North",capacity:"",counts:["4","8"]}],blocks:"4"}});
+    expect(screen.getByLabelText("Count: Control")).toHaveValue(4);
+    expect(screen.getByLabelText("Count: Treatment")).toHaveValue(8);
+    change("Count: Control","5");click("Activate plan");
+    await waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({workflowId:eventId,plan:{engineVersion:RANDOMIZATION_ENGINE_VERSION,armIds:["Control","Treatment"],method:{kind:"complete"},strata:[{id:"North",capacity:13,fixedCounts:[5,8]}]}});
+    await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Randomization plan activated."));
+  });
+  it("does not render initialized values for activated, archived or non-configurator views",()=>{
+    const initialPlan={method:"independent" as const,arms:[{id:"Private A",ratio:"1"},{id:"Private B",ratio:"1"}],strata:[{id:"Private stratum",capacity:"12",counts:["",""]}],blocks:"4"};
+    const {rerender}=show({initialPlan,capabilities:["randomization.configure"]});
+    expect(screen.queryByLabelText("Arm 1")).not.toBeInTheDocument();
+    rerender(<RandomizationWorkspace {...defaults} workflow={null} archived capabilities={["randomization.configure"]} initialPlan={initialPlan}/>);
+    expect(screen.queryByLabelText("Arm 1")).not.toBeInTheDocument();
+    rerender(<RandomizationWorkspace {...defaults} workflow={null} capabilities={["randomization.assign"]} initialPlan={initialPlan}/>);
+    expect(screen.queryByLabelText("Arm 1")).not.toBeInTheDocument();expect(screen.queryByText("Private stratum")).not.toBeInTheDocument();
+  });
   it("explains archived empty states without disclosing plan existence to permission-only managers",()=>{
     const {rerender}=show({archived:true,workflow:null,canManage:true});
     expect(screen.getByText("Randomization access not assigned.")).toBeInTheDocument();

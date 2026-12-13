@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { SignOutButton } from "@/components/SignOutButton";
 import { RandomizationWorkspace } from "@/components/randomization/RandomizationWorkspace";
 import { CAPABILITIES, historyOffsets, type Member, type Workflow } from "@/lib/randomization/workspace";
+import { mapProtocolRandomization } from "@/lib/randomization/protocol-defaults";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function RandomizationPage({ params, searchParams }: {
@@ -34,6 +35,11 @@ export default async function RandomizationPage({ params, searchParams }: {
   const mode = workflow.data && (caps.includes("randomization.assign") || caps.includes("randomization.reveal"))
     ? await client.rpc("collection_assignment_mode_v1", { p_study_id: studyId }) : { data: false, error: null };
   if (mode.error || typeof mode.data !== "boolean") throw new Error("Unable to verify enrollment linkage.");
+  // Optional assistance is scoped to an unactivated active Study and a configurator.
+  // The RPC independently enforces Protocol access and returns no full document.
+  const protocol = !workflow.data && study.data.lifecycle === "active" && caps.includes("randomization.configure")
+    ? await client.rpc("protocol_randomization_defaults_v1", { p_study_id: studyId }) : null;
+  const initialPlan = protocol && !protocol.error ? mapProtocolRandomization(protocol.data)?.form : undefined;
   return <main className="mx-auto min-h-screen w-full max-w-5xl px-6 py-12">
     <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
       <Link className="text-sm font-medium text-black/60 underline underline-offset-4 dark:text-white/60" href={`/studies/${studyId}`}>Back to Study</Link>
@@ -43,6 +49,6 @@ export default async function RandomizationPage({ params, searchParams }: {
       <p className="text-sm text-black/60 dark:text-white/60">{study.data.name}</p>
       <h1 className="mt-1 text-3xl font-semibold">Random assignment</h1>
     </header>
-    <RandomizationWorkspace key={`${studyId}:${userId}`} studyId={studyId} studyName={study.data.name} userId={userId} archived={study.data.lifecycle !== "active"} capabilities={caps} canManage={canManage} workflow={workflow.data as Workflow | null} members={(members.data ?? []) as Member[]} offsets={offsets} collectionIntegrated={mode.data}/>
+    <RandomizationWorkspace key={`${studyId}:${userId}`} studyId={studyId} studyName={study.data.name} userId={userId} archived={study.data.lifecycle !== "active"} capabilities={caps} canManage={canManage} workflow={workflow.data as Workflow | null} members={(members.data ?? []) as Member[]} offsets={offsets} collectionIntegrated={mode.data} initialPlan={initialPlan}/>
   </main>;
 }

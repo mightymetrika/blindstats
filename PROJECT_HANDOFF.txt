@@ -1,3 +1,20 @@
+# December 13, 2026 — v55 IMPLEMENTATION 01 CANDIDATE (not accepted)
+
+Base: da986874bb72df99ec856f012b33024c6a7e496d, accepted v54 closeout;
+Production app 7faef235666361551c6bbbad991430e96c4d6f3c unchanged.
+Scope: Protocol and Random Assignment prospective initialization only, existing
+form controls and activation preserved. No new configuration workflow or writes
+on opening. Narrow intersection-authorized RPC, saved draft/base comparison,
+one assignment plan only, exact compatible field mapping and React mount-only
+initialization. One additive migration 20261213190000_project_protocol_randomization_defaults.sql (49th).
+See docs/protocol-randomization-v55.md for exact mapping, material limitations,
+provenance transaction contract for Implementation 02 and acceptance gates.
+No provenance persisted in 01. No Production, Git remote, database, OpenPayables,
+DevTools or unrelated infrastructure changes during authoring. Strict standalone
+TS and 33 Node assertions passed; changed TS/TSX syntax checked. Full local app
+suite, SQL, protected Preview and user acceptance pending. Do not release 01
+alone as completed v55. Production release requires explicit authorization.
+
 # December 13, 2026 — v54 PRODUCTION RELEASE ACCEPTED
 
 Accepted application source: 7faef235666361551c6bbbad991430e96c4d6f3c.

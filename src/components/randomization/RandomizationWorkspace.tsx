@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { buildAllocationCsv, formatReadyRoster } from "@/lib/collection/assignment";
 import { createClient } from "@/lib/supabase/client";
+import { ordinaryPlanEditorInitial, type PlanEditorInitial } from "@/lib/randomization/protocol-defaults";
 import { RANDOMIZATION_LIMITS, type RandomizationMethod } from "@/lib/randomization/plan";
 import { CAPABILITIES, METHOD_LABELS, HISTORY_PAGE_SIZE, buildPlan, historyHref, parseRoster, parseUnitIds, type Capability, type Certificate, type Grant, type HistoryKind, type Member, type Offsets, type PlanArm, type PlanStratum, type Workflow } from "@/lib/randomization/workspace";
 
@@ -16,7 +17,7 @@ const muted = "text-sm text-black/60 dark:text-white/60";
 const panel = "mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15";
 const tableClass = "w-full text-left text-sm [&_td]:p-2 [&_th]:p-2 [&_tr]:border-b [&_tr]:border-black/10 dark:[&_tr]:border-white/15 [&_td]:break-words";
 
-interface Props { studyId: string; studyName: string; userId: string; archived: boolean; capabilities: Capability[]; canManage: boolean; workflow: Workflow | null; members: Member[]; offsets: Offsets; collectionIntegrated?: boolean }
+interface Props { studyId: string; studyName: string; userId: string; archived: boolean; capabilities: Capability[]; canManage: boolean; workflow: Workflow | null; members: Member[]; offsets: Offsets; collectionIntegrated?: boolean; initialPlan?: PlanEditorInitial }
 type RpcArgs = Record<string, unknown>;
 type Execute = (message: string, work: () => Promise<void | string>, refresh?: boolean) => Promise<boolean>;
 const safeErrors = new Set([
@@ -83,11 +84,13 @@ function PermissionForm({ member, adding, members, studyId, execute, busy, onAdd
     <button className={primary} disabled={busy || !email} type="submit">Save access</button>
   </form>;
 }
-function PlanEditor({ studyId, execute, busy, requestId }: { studyId: string; execute: Execute; busy: boolean; requestId: (key:string)=>string }) {
-  const [method,setMethod]=useState<RandomizationMethod["kind"]>("merged-block");
-  const [arms,setArms]=useState<PlanArm[]>([{id:"A",ratio:"1"},{id:"B",ratio:"1"}]);
-  const [strata,setStrata]=useState<PlanStratum[]>([{id:"All",capacity:"",counts:["",""]}]);
-  const [blocks,setBlocks]=useState("4");
+function PlanEditor({ studyId, execute, busy, requestId, initialPlan }: { studyId: string; execute: Execute; busy: boolean; requestId: (key:string)=>string; initialPlan?: PlanEditorInitial }) {
+  // Seed once per mount. Refreshes must never overwrite the researcher’s edits.
+  const [initial] = useState(() => initialPlan ?? ordinaryPlanEditorInitial());
+  const [method,setMethod]=useState<RandomizationMethod["kind"]>(initial.method);
+  const [arms,setArms]=useState<PlanArm[]>(initial.arms);
+  const [strata,setStrata]=useState<PlanStratum[]>(initial.strata);
+  const [blocks,setBlocks]=useState(initial.blocks);
   const complete=method==="complete";
   const basisSize=arms.reduce((total,a)=>total+Number(a.ratio),0);
   const zeroCount=complete&&strata.some(s=>s.counts.some(c=>c.trim()!==""&&Number(c)===0));
@@ -212,7 +215,7 @@ function CertificateView({ certificate:c,studyName,close,collectionIntegrated }:
     <div className="mt-4 flex flex-wrap gap-2 print:hidden"><button className={primary} onClick={()=>downloadCertificate(c)}>Download JSON</button>{collectionIntegrated&&c.kind==="revelation"&&<button className={secondary} onClick={()=>downloadAllocationCsv(c)}>Download authorized allocation CSV</button>}<button className={secondary} onClick={()=>window.print()}>Print / save PDF</button><button className={secondary} onClick={close}>Close certificate</button></div>
   </section>;
 }
-export function RandomizationWorkspace({studyId,studyName,userId,archived,capabilities,canManage,workflow,members,offsets,collectionIntegrated=false}:Props) {
+export function RandomizationWorkspace({studyId,studyName,userId,archived,capabilities,canManage,workflow,members,offsets,collectionIntegrated=false,initialPlan}:Props) {
   const router=useRouter();const [busy,setBusy]=useState(false);const lock=useRef(false);
   const [notice,setNotice]=useState("");const [error,setError]=useState("");const [certificate,setCertificate]=useState<Certificate|null>(null);
   const [selectedUnits,setSelectedUnits]=useState("");const ids=useRef(new Map<string,string>());
@@ -237,7 +240,7 @@ export function RandomizationWorkspace({studyId,studyName,userId,archived,capabi
       </div>}
       <div className="mt-4 flex items-center justify-between gap-3"><span className={muted}>{archived?"Archived Study":!capabilities.length?"Randomization access not assigned":workflow?"Plan active":"Plan not activated"}</span><button className={linkClass} disabled={busy} onClick={()=>{setCertificate(null);router.refresh();}}>Refresh</button></div>
       {canManage&&!archived&&<PermissionEditor members={members} userId={userId} studyId={studyId} execute={execute} busy={busy}/>}
-      {!workflow&&!archived&&can("randomization.configure")&&<PlanEditor studyId={studyId} execute={execute} busy={busy} requestId={requestId}/>}
+      {!workflow&&!archived&&can("randomization.configure")&&<PlanEditor studyId={studyId} execute={execute} busy={busy} requestId={requestId} initialPlan={initialPlan}/>}
       {!workflow&&archived&&<p className={`${muted} mt-6`}>{!capabilities.length ? "Randomization access not assigned." : can("randomization.configure") ? "No randomization plan was activated. Restore the Study to configure a plan." : "No randomization plan is available in this archived Study."}</p>}
       {!workflow&&!archived&&capabilities.length>0&&!can("randomization.configure")&&<p className={`${muted} mt-6`}>Waiting for a member with configuration access to activate a plan.</p>}
       {workflow&&<>
