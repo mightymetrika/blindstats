@@ -278,3 +278,42 @@ roster values. Capture only Protocol states relevant to the task. Report results
 and fixture disposition; never run mutating scenarios against Production or real
 Studies. Human evaluation should assess comprehensibility of a prepared state,
 not repeat exhaustive synthetic data entry.
+
+### Design continuity pass (candidate)
+
+The working draft now follows the Blinding module's responsive navigation and
+focused-content convention without adopting its sequential stage restrictions.
+All eleven sections are available in any order. On desktop the navigator is
+sticky beside the selected section; on narrower screens use the section selector.
+The selected section persists across read/edit transitions and saves. Unsaved
+entries, disclosure state and pending tag text remain in memory when navigating.
+The existing section-save and whole-draft revision/validation rules are unchanged.
+Record groups contain their Add actions; section-level custom fields and narrative
+have their own containers. Section Save/Cancel is available at either end, with
+non-overlapping feedback at the invoked action. The draft header distinguishes
+unsaved changes, saved-but-uncommitted content and the latest committed version.
+History, events, access, permissions, reports and persisted data are unchanged.
+
+External browser tooling compatibility: the former outer section `details` and
+summary clicks no longer apply to the working draft. Navigate by the exact button
+accessible name `Open section: <section label>` (desktop), or `Protocol section`
+select (narrow viewport, option value is section key). Each section has a named
+region and stable `data-protocol-section` attribute (e.g. `design`, `team`,
+`background`, `questions`, `analysis`); only the selected region is visible.
+Scope field queries to the visible region, not hidden editor controls. Existing
+`Create draft` / `Edit draft`, `Save section: <section label>` and
+`Cancel section changes: <section label>` labels remain. End-of-section actions
+have names `Save section at end: <section label>` and
+`Cancel section changes at end: <section label>`. Add buttons/entry names are
+unchanged; Version history and timeline are still disclosures. The old embedded
+audit and DevTools v0.2.4 selectors may require adapting; no tooling is modified
+here. Do not treat selector incompatibility as application failure. Use the
+separate tooling chat to inspect the new exact source and capture relevant prepared
+states. Prefer read-only captures and local, nonpersistent edit/navigation checks;
+if any writes are needed, require explicit synthetic Development authorization.
+
+Acceptance: focused Protocol tests and full suite, TypeScript, lint and build;
+verify selected section persists through editing, navigation preserves unsaved
+work, Save/Cancel is scoped, grouping is understandable, and commitment status
+is visible. A brief inspection of the prepared synthetic Study replaces another
+long think-aloud or full mutating scenario. No changes to applied migrations.

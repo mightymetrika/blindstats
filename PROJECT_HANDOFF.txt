@@ -4704,3 +4704,22 @@ See docs/protocol-v53.md for exact scenario contract and acceptance steps.
 Authoring environment has no installed application dependencies, Node 24,
 PowerShell or hosted PostgreSQL; full application/DB/browser acceptance pending.
 Production unchanged; explicit release authorization required.
+
+V53 DESIGN CONTINUITY CANDIDATE — BOUNDED PRESENTATION PASS
+Base: 742610f1187cb833cd19431121737e1a406818bd, protected Preview
+ dpl_6UQx9UCzWfuEtUUvZzaWV2uT1Ja7. 606/606 tests in 86 files, TypeScript,
+ESLint, local and hosted builds passed. Development 47/47 migrations and
+three prior rollback SQL regressions passed. Earlier focused DevTools v0.2.4
+acceptance passed 9/9 tasks, 6/6 screenshots and independent report/hash review.
+Human think-aloud on final feedback candidate confirmed difficult navigation,
+unclear visual containment and loss of context on entering edit mode.
+Design Continuity principle: prefer established successful BlindStats interface
+patterns over novel designs unless workflow requirements justify departure.
+User approved a bounded Protocol design continuity pass modeled on Blinding:
+nonsequential section navigator, one visible working section, local actions,
+record-type groups, preserved unsaved edits, prominent draft/commit status.
+No new migration, data model, dependencies, permissions, exports or other module
+changes. History/timeline/access retain existing presentation. The previous
+742610f candidate is a fallback; no Production authorization yet. Local full
+acceptance and focused browser verification pending. Do not rerun the entire
+manual protocol authoring exercise. See docs/protocol-v53.md for selector changes.

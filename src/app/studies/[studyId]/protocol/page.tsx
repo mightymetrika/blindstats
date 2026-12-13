@@ -21,7 +21,7 @@ export default async function ProtocolPage({params}:{params:Promise<{studyId:str
     const roster=await client.rpc("protocol_authoring_members_v1",{p_study_id:studyId});
     if(!roster.error&&Array.isArray(roster.data)) workspace.authoring_members=roster.data;
   }
-  return <main className="mx-auto min-h-screen w-full max-w-5xl px-6 py-12">
+  return <main className="mx-auto min-h-screen w-full max-w-7xl px-6 py-10">
     <div className="flex flex-wrap items-center justify-between gap-4"><Link className="text-sm font-medium text-black/60 underline underline-offset-4 dark:text-white/60" href={`/studies/${studyId}`}>Back to Study</Link><SignOutButton/></div>
     <header className="mt-6"><p className="text-sm text-black/60 dark:text-white/60">{workspace.study_name}</p><h1 className="mt-1 text-3xl font-semibold">Research protocol</h1></header>
     <ProtocolWorkspace key={`${studyId}:${claims.claims.sub}`} studyId={studyId} initial={workspace}/>
