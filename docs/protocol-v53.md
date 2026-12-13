@@ -1,4 +1,36 @@
-# v53 — Research Protocol Foundation (implementation candidate)
+# v53 — Research Protocol (released)
+
+## Production release record — December 12, 2026
+
+Accepted source `d33a92ba617b0d8944ac1ae072a8c942e485760b`; Production
+`dpl_8Cp4ot3BYmZSCNfjoMKUBWyhAShh`, Ready at https://blindstats.com,
+created 19:49 PST. Protected Preview `dpl_3Bk5KkM2kbeqM1p6t1f1mAsBh3Ff`.
+610/610 tests across 86 files, TypeScript, ESLint, local/hosted builds passed.
+All 40 accepted source checksums verified. Development and Production 47/47
+migrations; five additive v53 migrations applied in Production after exact
+dry-run. Seven previously documented Collection warnings only. Three
+Development rollback SQL regressions passed. Production read-only schema,
+RLS, RPC permissions and immutability-trigger checks passed. Public HTTP 200
+and anonymous private-route redirect verified. No authenticated Production
+write smoke performed. No environment, dependency, Stripe or OpenPayables
+changes. Documentation closeout does not redeploy application source.
+
+The final human Preview review accepted the section-oriented design, including
+local edit/save, grouping, context preservation and visible uncommitted state.
+Minor intermittent navigator scrollbar appearance deferred, without hiding
+necessary scrolling. The earlier automated nine-stage synthetic acceptance
+and export review preceded the design continuity pass; the final layout has
+full application regression and human visual acceptance, not a repeated full
+mutating browser scenario. DevTools v0.2.4 and embedded audit selectors may
+need adaptation; separate tooling repository owns that work. Future usability
+refinement is incremental and should incorporate external researcher feedback.
+
+The following historical implementation sections preserve the original design
+and acceptance plans; candidate/pending and Development-only migration rollout
+wording is historical, not a current release gate. Later implementation sections
+supersede earlier limits and contracts where explicitly changed. For current
+working-draft navigation use the final Design continuity pass section below.
+
 
 Baseline: `00e1efb2f360cd7155eff93ee1461566b7426c87`. Migration:
 `20261211160000_create_research_protocol.sql` (43rd migration). This is an

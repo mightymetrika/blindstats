@@ -1,3 +1,66 @@
+# December 12, 2026 — v53 PRODUCTION RELEASE ACCEPTED
+
+Accepted application source: d33a92ba617b0d8944ac1ae072a8c942e485760b.
+Production deployment dpl_8Cp4ot3BYmZSCNfjoMKUBWyhAShh, Ready, created
+December 12 at 19:49 PST (December 13 03:49 UTC), verified at
+https://blindstats-1cmdmhw83-blindstats.vercel.app and https://blindstats.com.
+Protected Preview dpl_3Bk5KkM2kbeqM1p6t1f1mAsBh3Ff, exact origin
+https://blindstats-3ulx8do74-blindstats.vercel.app. Prior v52.1 source baseline
+00e1efb2f360cd7155eff93ee1461566b7426c87 and Production deployment
+ dpl_FkznMyfrPHavHSV5i6SxB6tszf6w retained as historical recovery references;
+application rollback does not undo database migrations.
+
+Acceptance: 610/610 tests in 86 files (two workers, command-line 15-second
+per-test allowance), TypeScript, ESLint, local and hosted builds passed.
+Test-only synchronization and accessible-name option corrections accepted.
+40/40 cumulative source hashes verified before and after deployment. Development
+and Production 47/47 migrations aligned. Exactly five additive migrations
+20261211160000, 20261211180000, 20261211210000, 20261211220000, 20261211230000
+applied to Production after dry-run verification. Seven known Collection lint
+warnings only; no Protocol warnings/errors. Three rollback-only Protocol SQL
+regressions passed in Development; Production read-only schema, RLS, RPC
+permissions and immutability-trigger checks passed. Public /, /login and
+/policies HTTP 200; anonymous /studies redirect verified. No authenticated
+Production write scenario performed. Production deployment authorized by owner.
+Initial isolated archive checksum failure resolved with command-local Git
+core.autocrlf=false; no global settings changed. No database changes occurred
+in the failed attempt. No environment, Stripe, OpenPayables or dependency changes.
+
+Protocol is optional, hybrid structured/narrative, revision-checked and
+versioned. Retain stable references, typed custom fields, optional narrative,
+immutable commitments and reported events, restricted role-aware observations,
+permission-scoped exports and independent operational workflows. Study design
+is distinct from reusable research operations. No automatic registration,
+compliance determination, operational synchronization or AI assistance.
+
+Development synthetic acceptance of Implementation 03: DevTools v0.2.4
+9/9 stages, six captures and independent review of saved/committed exports.
+Human think-aloud found navigation/hierarchy problems despite functional success.
+Final feedback correction and design continuity pass replaced the outer working
+draft accordion with Blinding-style nonsequential navigation, one selected
+section, contained entity groups, local edit/save/cancel and visible draft versus
+commitment state. Final human Preview review accepted the design and showed
+section saving without overlay. Minor intermittent navigator scrollbar appearance
+deferred; retain accessible scrolling. No full mutating DevTools rerun on final
+layout; existing tooling selectors require adaptation in the separate repository.
+
+Design Continuity: prefer established successful BlindStats interface patterns
+over novel designs unless workflow requirements justify departure. Scope
+Discipline remains in force. Evaluate meaningful tasks, action proximity,
+context preservation and visual hierarchy, not merely static screenshots or
+functional test counts. Seek external researcher feedback over time; avoid
+open-ended manual acceptance cycles. Separate blindstats-devtools chat owns
+that repository and its configurable execution roadmap; application chat owns
+BlindStats. Keep synthetic writes Development-only and explicitly authorized.
+
+This documentation-only closeout records the deployed source above, not a new
+application deployment. Synchronize both GitHub branches by fast-forward only
+and leave local development clean; verify final refs in launcher output. Do not
+repeat v53 acceptance or redeploy for documentation. Next substantive application
+task to be selected with owner; no additional v53 design work scheduled.
+Historical candidate entries below are retained for provenance and superseded
+by this release record.
+
 # December 9, 2026 — v50 UI refinement candidate after functional Preview acceptance
 
 Authoritative accepted source: 22ec75f848d05e43a51d339ba8503abf37129035.
