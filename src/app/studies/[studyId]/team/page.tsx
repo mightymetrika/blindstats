@@ -13,9 +13,48 @@ export const dynamic = "force-dynamic";
 const sections = [
   { id: "overview", label: "Overview" },
   { id: "members", label: "Members" },
+  { id: "activity", label: "Activity" },
 ] as const;
 const panel = "rounded-2xl border border-black/10 p-6 dark:border-white/15";
 const muted = "text-sm text-black/60 dark:text-white/60";
+
+// The server projection contains only fixed event kinds and timestamps. Map
+// those kinds locally so user-authored workflow content cannot become feed text.
+const activityDetails = {
+  member_added: { label: "Current Study member added", destination: "team?view=members", link: "Members" },
+  protocol_committed: { label: "Protocol version committed", destination: "protocol", link: "Research protocol" },
+  randomization_activated: { label: "Random assignment plan activated", destination: "randomization", link: "Random assignment" },
+  instrument_published: { label: "Instrument version published", destination: "collection", link: "Data collection" },
+} as const;
+type Activity = { kind: keyof typeof activityDetails; occurred_at: string };
+const activityDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+
+function parseActivity(data: unknown): Activity[] {
+  if (!Array.isArray(data) || data.length > 20) throw new Error("Unable to load Study activity.");
+  return data.map((row: unknown) => {
+    if (!row || typeof row !== "object" || !("kind" in row) || !("occurred_at" in row)
+      || typeof row.kind !== "string" || !Object.hasOwn(activityDetails, row.kind)
+      || typeof row.occurred_at !== "string" || !Number.isFinite(Date.parse(row.occurred_at))) {
+      throw new Error("Unable to load Study activity.");
+    }
+    return { kind: row.kind as Activity["kind"], occurred_at: row.occurred_at };
+  });
+}
+
+function ActivityList({ events, base }: { events: Activity[]; base: string }) {
+  return events.length ? <ul className="mt-2 divide-y divide-black/10 dark:divide-white/15">
+    {events.map((event, index) => {
+      const detail = activityDetails[event.kind];
+      return <li key={`${event.kind}-${event.occurred_at}-${index}`} className="flex flex-wrap items-center justify-between gap-2 py-3">
+        <div>
+          <p className="text-sm font-medium">{detail.label}</p>
+          <time dateTime={event.occurred_at} className={muted}>{activityDate.format(new Date(event.occurred_at))} UTC</time>
+        </div>
+        <Link href={`${base}/${detail.destination}`} className="text-sm underline underline-offset-4">{detail.link}</Link>
+      </li>;
+    })}
+  </ul> : <p className={`${muted} mt-2`}>No activity is available to you yet.</p>;
+}
 
 export default async function StudyTeamPage({ params, searchParams }: {
   params: Promise<{ studyId: string }>;
@@ -23,7 +62,8 @@ export default async function StudyTeamPage({ params, searchParams }: {
 }) {
   const { studyId } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(studyId)) notFound();
-  const view = (await searchParams).view === "members" ? "members" : "overview";
+  const requestedView = (await searchParams).view;
+  const view = requestedView === "members" || requestedView === "activity" ? requestedView : "overview";
   const client = await createClient();
   const { data: claims, error: authError } = await client.auth.getClaims();
   const userId = claims?.claims?.sub;
@@ -59,6 +99,14 @@ export default async function StudyTeamPage({ params, searchParams }: {
     if (study.data.file_protection === "managed_at_rest_v1" && (canManageCollection(caps) || canEnterCollection(caps))) {
       shortcuts.push({ label: "Data collection", href: `${base}/collection` });
     }
+  }
+
+  let activity: Activity[] = [];
+  if (view !== "members") {
+    const { data: events, error: activityError } = await client.rpc("get_study_activity_v1", { p_study_id: studyId });
+    if (activityError?.code === "42501") notFound();
+    if (activityError) throw new Error("Unable to load Study activity.");
+    activity = parseActivity(events);
   }
 
   return <main className="mx-auto min-h-screen w-full max-w-7xl px-6 py-10">
@@ -100,6 +148,17 @@ export default async function StudyTeamPage({ params, searchParams }: {
               <Link href={shortcut.href} className="flex items-center justify-between gap-3 py-3 text-sm font-medium underline underline-offset-4">{shortcut.label}<span aria-hidden="true">›</span></Link>
             </li>)}
           </ul> : <p className={`${muted} mt-2`}>No workflow shortcuts are available to you yet.</p>}
+          <div className="mt-6 border-t border-black/10 pt-5 dark:border-white/15">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-semibold">Recent activity</h3>
+              <Link href={`${base}/team?view=activity`} className="text-sm underline underline-offset-4">View activity</Link>
+            </div>
+            <ActivityList events={activity.slice(0, 3)} base={base} />
+          </div>
+        </section> : view === "activity" ? <section aria-labelledby="team-activity-heading" className={panel}>
+          <h2 id="team-activity-heading" className="text-xl font-semibold">Activity</h2>
+          <p className={`${muted} mt-2`}>Up to 20 recent authorized events. Membership entries reflect current members. This is a coordination summary, not a complete audit history.</p>
+          <ActivityList events={activity} base={base} />
         </section> : <section aria-labelledby="team-members-heading" className={panel}>
           <h2 id="team-members-heading" className="text-xl font-semibold">Members <span className="text-sm font-normal text-black/60 dark:text-white/60">({team.members.length})</span></h2>
           <ul className="mt-4 divide-y divide-black/10 dark:divide-white/15">

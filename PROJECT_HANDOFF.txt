@@ -1,3 +1,27 @@
+# December 13, 2026 — v54 IMPLEMENTATION 03 CANDIDATE (not accepted)
+
+Implementation 02 locally accepted 629/629 tests across 87 files, TypeScript,
+ESLint and production build; checkpoint 3a9b85f5344520010f38f5cb89bac52b6d3129e9
+on development, clean and one commit ahead of origin/development. Hosted and
+human usability checks remain pending. This is the exact Implementation 03 base.
+Implementation 03 adds Activity and a three-event Overview summary from one
+new authenticated, read-only RPC get_study_activity_v1. One additive migration
+20261213160000_create_study_activity_projection.sql (48th); no new event tables,
+permissions, dependencies, messaging, cryptographic changes or DevTools changes.
+Only fixed event kinds and timestamps returned, capped at 20; no names/IDs,
+research content, participant records, blinding or disclosure details. Membership
+entries reflect current membership, not an immutable log. Protocol access and
+isolated analyst restrictions reused; randomization requires existing operational
+capability; instrument publication requires managed storage and collection admin.
+Expected 640 application cases (629 retained plus 11 additional cases).
+Isolated mocked route checks 14/14 and TypeScript transpilation passed in
+Node 22 authoring environment; full tests, typecheck, lint, build and SQL
+execution pending. See docs/team-dashboard-v54.md and rollback-only SQL test.
+Local acceptance first; then separately verified Development-only migration
+and SQL acceptance, then one combined protected Preview usability exercise.
+Production v53 and 47 migrations unchanged; no deployment authorized here.
+Secure communication remains conditional on the agreed bounded security gate.
+
 # December 13, 2026 — v54 IMPLEMENTATION 02 CANDIDATE (not accepted)
 
 Base: owner-supplied closeout d26598984316e1e2b2a145b1c2215d1eb7cfd0d9.

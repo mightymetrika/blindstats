@@ -1,10 +1,12 @@
 # v54 — Team Dashboard foundation
 
-## Implementation 02 candidate
+## Implementation 02 local acceptance
 
 Baseline: owner-supplied closeout `d26598984316e1e2b2a145b1c2215d1eb7cfd0d9`.
 Accepted v53 Production application source: `d33a92ba617b0d8944ac1ae072a8c942e485760b`;
-610 application tests; 47 migrations. This patch is not accepted or deployed.
+610 application tests; 47 migrations. Implementation 02 passed local acceptance
+(629/629, 87 files, TypeScript, ESLint and build) and was checkpointed at
+`3a9b85f5344520010f38f5cb89bac52b6d3129e9`. Hosted acceptance remains pending.
 
 The dashboard extends `/studies/[studyId]/team`. The Study landing page retains
 its existing team card location and destination, relabeled Team Dashboard.
@@ -80,3 +82,69 @@ Authoring limitation: Node 22 and global TypeScript are available, but Node 24,
 installed application dependencies and npm registry DNS resolution are absent.
 The full Vitest, Next.js build, lint and hosted acceptance are pending local
 execution. No claim of application test or deployment acceptance is made.
+
+## Implementation 03 candidate — Authorized Study Activity
+
+Base: `3a9b85f5344520010f38f5cb89bac52b6d3129e9`. This candidate is not yet
+locally or remotely accepted. One additive migration creates
+`public.get_study_activity_v1(uuid)`; it does not create or modify event tables,
+existing permissions, workflow RPCs or research audit records.
+
+The Overview includes the first three entries in a newest-first list; the
+Activity section includes up to 20 entries. Both use the same authenticated
+projection. Members does not query activity. The section retains the existing
+navigator. Timestamps are displayed in UTC; links target existing workflow
+pages, which retain their independent authorization boundaries. No actor names
+or IDs, event identifiers, user-authored text, reasons or research data are
+returned. Fixed presentation labels are mapped in the route. An unexpected or
+failed RPC response is an error, not an empty-success state.
+
+| Source | Visibility |
+| --- | --- |
+| Current membership creation timestamp (including creator) | Current Study members |
+| Committed Protocol versions | Existing Protocol reader, editor or administrator |
+| Randomization plan activation | Existing allowed randomization operational capability |
+| Instrument version publication | Existing collection administrator in a managed-storage Study |
+
+The existing isolated analyst classification excludes ALL three workflow event
+categories, even when earlier workflow grants are retained. The SQL function
+uses the current actor and Study membership check; a stable read-only call uses
+one statement snapshot. No client-supplied actor ID or capability is accepted.
+The new function is granted only to authenticated, and private schema access
+and existing RPC grants remain unchanged. This does not promise to erase any
+information a formerly authorized viewer already received.
+
+This projection is a coordination summary, not an authoritative audit record.
+Current-member entries disappear when membership is removed. No membership
+removal, lifecycle-history, response, participant, allocation, unblinding,
+blinding, grant, draft or other detailed events are included. No new notifications,
+real-time infrastructure, search, filters or messaging. The dashboard can ship
+without secure communication.
+
+### Acceptance order
+
+1. Apply to the exact clean Implementation 02 local commit, then full Vitest
+   (expected 640 cases across 87 files), TypeScript, ESLint and Next.js build.
+   This step makes no remote or database changes. The route tests use mocks.
+2. After local success, independently verify linked Development reference
+   `kfrfemqoalzxwzecyjjf` (Production `nafujgfnylnvmmhpbpot` is prohibited).
+   Review migration history and dry-run; exactly the new
+   `20261213160000_create_study_activity_projection.sql` should be pending.
+   Apply only to verified Development, then require 48/48 migration alignment
+   and DB lint (compare historical warnings to baseline).
+3. Run `tests/sql/study-activity.sql` using the verified Development database
+   operator. Expected notice: `V54 STUDY ACTIVITY SQL VALIDATION PASSED
+   (fixtures rolled back)`. It uses synthetic accounts, actual workflow RPCs
+   and a small additional operator-seeded committed-version fixture for the
+   limit test; a rollback subtransaction removes all fixtures on success or
+   error. Require authorization, projection fields, ordering, cap, isolated
+   analyst, revoked/outsider, cross-Study and archived behavior checks to pass.
+4. One combined protected Preview acceptance for Overview, Members and Activity.
+   Compare a lead and restricted user on synthetic Studies. Evaluate navigation,
+   layout, labels, visibility and usefulness; avoid lengthy unrelated workflows.
+   Production release and migration require separate authorization.
+
+Authoring validation: 14 mocked route smoke checks and TypeScript transpilation
+of both changed TSX files passed. No full app dependencies or Node 24 or
+PostgreSQL runtime available here; actual Vitest, typecheck, lint, build and SQL
+execution remain pending. No hosted connections or repository writes occurred.
