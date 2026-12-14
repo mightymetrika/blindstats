@@ -1,5 +1,22 @@
 # v55 — Protocol and Random Assignment integration
 
+## Release status — December 14, 2026
+
+v55 is accepted and deployed to Production. Exact application source
+`04b8d444bc3b5c71f84be9f13806fa450a45c991`; deployment
+`dpl_GRTfuRRt9WEV9BCDzVNBmAwqdFo5`, live https://blindstats.com.
+Production and Development 50/50 migrations; 691/691 application tests,
+80/80 focused, six rollback SQL regressions, two true concurrency races.
+Primary hosted persisted-state scenario passed; independent recovery review
+18/18 checks, 44/44 scoped source comparisons and seven screenshot hashes.
+Owner approved the documented narrower hosted coverage before release.
+Production environment URL, Ready/live alias and public / and /login HTTP 200
+verified; no authenticated Production workflow or write test. See
+[Implementation 01 acceptance](protocol-randomization-v55-implementation01-acceptance.md)
+and [Implementation 02 acceptance](protocol-randomization-v55-implementation02-acceptance.md).
+The candidate sections below are historical design and acceptance contracts,
+not current release status. No application changes in documentation closeout.
+
 ## Implementation 01 candidate; not accepted or released
 
 Authoritative baseline: `da986874bb72df99ec856f012b33024c6a7e496d`.

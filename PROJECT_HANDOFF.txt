@@ -1,3 +1,55 @@
+# December 14, 2026 — v55 PRODUCTION RELEASE ACCEPTED
+
+Accepted application source: 04b8d444bc3b5c71f84be9f13806fa450a45c991.
+Production deployment dpl_GRTfuRRt9WEV9BCDzVNBmAwqdFo5, Ready, created
+December 14 at 15:19:41 PST (23:19:41 UTC).
+https://blindstats-15klhpn17-blindstats.vercel.app; live https://blindstats.com.
+Protected Preview dpl_EAe4XkPRCbYpCLrUh7W92XkUWNkk:
+https://blindstats-4yyv6o25e-blindstats.vercel.app.
+Previous Production dpl_7fnKBi5Q4xUsUBB6PpscbkMZFUnw; v54 closeout
+ da986874bb72df99ec856f012b33024c6a7e496d. Application rollback does not
+reverse the two additive database migrations.
+
+Scope: Protocol and Random Assignment only. Compatible saved Protocol values
+initialize existing form controls; researcher edits are retained, with no extra
+approval or write on opening. Activation records immutable server-verified
+initialization evidence atomically when original source remains eligible.
+Actual configuration is separate; no judgment of adherence. Existing engine,
+certificates, permissions and ordinary activation preserved. No dependency,
+secret, other module, OpenPayables or DevTools changes in this app release.
+
+Acceptance: 691/691 tests (90 files), 80/80 focused, TypeScript, ESLint, local
+and hosted builds passed. Development and Production 50/50 migrations, final
+dry runs up to date, seven historical Collection lint warnings only. Six
+Development rollback SQL regressions passed. Two genuine concurrent transaction
+scenarios passed using distinct PostgreSQL sessions with verified TLS; both
+synthetic Studies archived. Concurrency archive SHA-256
+ b4830c4f5647ee40158fa9b663fa13e726116f98d489143f3a35072babb9f35b
+verified locally; detailed archive not independently inspected. Implementation 01
+hosted 36/36 operations. Implementation 02 independent review: 18/18 recovery
+checks, 44/44 scoped source comparisons, seven screenshot hashes, six distinct
+images. North initialized 12, activated 13, provenance 12; South 6; ratio 1:2.
+Original activation dispatch stalled; receipt unavailable. Persisted result
+verified by read-only recovery; no repeated activation, zero units assigned.
+Archived state verified, attribution unknown. Restricted-role, committed-source,
+stale-source and ordinary no-evidence hosted activations not demonstrated;
+backend coverage accepted in lieu of these additional hosted cases. Offline
+DevTools 83/83 reported, logs not included. Deployment/backend mapping based on
+operator evidence. No new human usability evaluation. Owner explicitly approved
+release with these limitations. See both implementation acceptance records.
+
+Production applied exactly migrations 20261213190000 and 20261214010000,
+verified 50/50 parity and historical lint only, restored Development linkage.
+Vercel deployed exact archived accepted source, verified Production Supabase
+URL, Ready status and live alias. Public / and /login HTTP 200. Sensitive
+server credentials not independently attested. No authenticated Production
+workflow/write test, synthetic Production fixture or additional DB change.
+
+Documentation-only closeout: retain exact deployed application source above;
+fast-forward main and development to the same documentation commit, verify
+all four refs, restore clean development active. No further v55 feature work.
+Historical candidate records below are not current release status.
+
 # December 13, 2026 — v55 IMPLEMENTATION 02 CANDIDATE (not accepted)
 
 Implementation 01 accepted for progression, source d4882d241c448774a4f44efe4741114f04464349;
