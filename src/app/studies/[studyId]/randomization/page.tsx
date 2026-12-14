@@ -4,6 +4,8 @@ import { SignOutButton } from "@/components/SignOutButton";
 import { RandomizationWorkspace } from "@/components/randomization/RandomizationWorkspace";
 import { CAPABILITIES, historyOffsets, type Member, type Workflow } from "@/lib/randomization/workspace";
 import { mapProtocolRandomization } from "@/lib/randomization/protocol-defaults";
+import { issueProtocolReference } from "@/lib/randomization/protocol-provenance-server";
+import type { ProtocolProvenance } from "@/lib/randomization/protocol-provenance";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function RandomizationPage({ params, searchParams }: {
@@ -39,7 +41,12 @@ export default async function RandomizationPage({ params, searchParams }: {
   // The RPC independently enforces Protocol access and returns no full document.
   const protocol = !workflow.data && study.data.lifecycle === "active" && caps.includes("randomization.configure")
     ? await client.rpc("protocol_randomization_defaults_v1", { p_study_id: studyId }) : null;
-  const initialPlan = protocol && !protocol.error ? mapProtocolRandomization(protocol.data)?.form : undefined;
+  const initial = protocol && !protocol.error ? mapProtocolRandomization(protocol.data) : null;
+  const initialPlan = initial?.form;
+  const protocolReference = initial ? issueProtocolReference(studyId, userId, protocol?.data, initial) : undefined;
+  const provenance = workflow.data && caps.includes("randomization.configure")
+    ? await client.rpc("get_randomization_protocol_provenance_v1", { p_study_id: studyId }) : null;
+  const planProvenance = provenance && !provenance.error ? provenance.data as ProtocolProvenance | null : null;
   return <main className="mx-auto min-h-screen w-full max-w-5xl px-6 py-12">
     <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
       <Link className="text-sm font-medium text-black/60 underline underline-offset-4 dark:text-white/60" href={`/studies/${studyId}`}>Back to Study</Link>
@@ -49,6 +56,6 @@ export default async function RandomizationPage({ params, searchParams }: {
       <p className="text-sm text-black/60 dark:text-white/60">{study.data.name}</p>
       <h1 className="mt-1 text-3xl font-semibold">Random assignment</h1>
     </header>
-    <RandomizationWorkspace key={`${studyId}:${userId}`} studyId={studyId} studyName={study.data.name} userId={userId} archived={study.data.lifecycle !== "active"} capabilities={caps} canManage={canManage} workflow={workflow.data as Workflow | null} members={(members.data ?? []) as Member[]} offsets={offsets} collectionIntegrated={mode.data} initialPlan={initialPlan}/>
+    <RandomizationWorkspace key={`${studyId}:${userId}`} studyId={studyId} studyName={study.data.name} userId={userId} archived={study.data.lifecycle !== "active"} capabilities={caps} canManage={canManage} workflow={workflow.data as Workflow | null} members={(members.data ?? []) as Member[]} offsets={offsets} collectionIntegrated={mode.data} initialPlan={initialPlan} protocolReference={protocolReference} planProvenance={planProvenance}/>
   </main>;
 }

@@ -2,6 +2,8 @@ import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient as createUserClient } from "@/lib/supabase/server";
 import { RANDOMIZATION_ENGINE_VERSION } from "@/lib/randomization/plan";
+import { issueProtocolReference } from "@/lib/randomization/protocol-provenance-server";
+import { mapProtocolRandomization } from "@/lib/randomization/protocol-defaults";
 import { POST } from "./route";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
@@ -69,6 +71,25 @@ describe("server-controlled randomization activation", () => {
       p_sequences: [{ stratumId: "all", armIds: expect.arrayContaining(["A", "B"]) }], p_salt: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
     expect(rpc.mock.calls[0][1].p_sequences[0].armIds).toHaveLength(6);
+  });
+  const projection={source:{kind:"draft",revision:1,baseVersion:0},assignment:{id:workflowId,method:["independent"],destinations:[],strata:[],hasOtherDestinations:false,ratio:null}};
+  function token(){return issueProtocolReference(studyId,actor,projection,mapProtocolRandomization(projection)!,"server-only-test");}
+  it("rederives signed initialization evidence and sends it only to the transaction wrapper",async()=>{
+    const userRpc=auth();userRpc.mockResolvedValueOnce({data:true,error:null}).mockResolvedValueOnce({data:true,error:null}).mockResolvedValueOnce({data:projection,error:null});
+    const rpc=activate();const result=await POST(request({workflowId,plan,protocolReference:token()}),ctx);
+    expect(result.status).toBe(200);expect(await result.json()).toEqual(safe);
+    expect(userRpc).toHaveBeenCalledWith("get_randomization_protocol_source_v1",{p_study_id:studyId,p_source:projection.source});
+    expect(rpc).toHaveBeenCalledWith("activate_randomization_with_protocol_v1",expect.objectContaining({p_projection:projection,p_provenance:{source:projection.source,assignmentId:workflowId,mappingVersion:"blindstats.protocol.randomization.v1",mapped:{method:"independent"}}}));
+  });
+  it.each([null,{...projection,source:{kind:"draft",revision:2,baseVersion:0}}])("falls back when the original source cannot be verified %j",async source=>{
+    const userRpc=auth();userRpc.mockResolvedValueOnce({data:true,error:null}).mockResolvedValueOnce({data:true,error:null}).mockResolvedValueOnce({data:source,error:null});
+    const rpc=activate();expect((await POST(request({workflowId,plan,protocolReference:token()}),ctx)).status).toBe(200);
+    expect(rpc.mock.calls[0][0]).toBe("activate_randomization_v1");
+  });
+  it("ignores invalid evidence without making a source request",async()=>{
+    const userRpc=auth();const rpc=activate();
+    expect((await POST(request({workflowId,plan,protocolReference:"invalid.token"}),ctx)).status).toBe(200);
+    expect(userRpc).toHaveBeenCalledTimes(2);expect(rpc.mock.calls[0][0]).toBe("activate_randomization_v1");
   });
   it("checks total sponsored plan capacity before sequence generation or privileged calls", async () => {
     const rpc = auth();

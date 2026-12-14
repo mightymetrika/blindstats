@@ -78,7 +78,7 @@ props do not reset method, arm edits, capacities, counts or block sizes. Existin
 page remount behavior (navigation away and return) is unchanged, with no new
 client persistence. Activated plans and archived views remain unchanged.
 
-### Implementation 02 transaction and provenance contract (not implemented)
+### Implementation 02 transaction and provenance contract (original design)
 
 The baseline activation route checks authentication/configure capability,
 request shape, engine validation, capacity preflight, server-generated sequences
@@ -157,3 +157,78 @@ workspace and 33 standalone Node assertions passed. Six changed TS/TSX files
 syntax-transpiled. Full Next.js typecheck, Vitest, lint, build, PowerShell,
 PostgreSQL and browser checks not run here (no installed app dependencies,
 Node 24, PowerShell or PostgreSQL). These are required local/Development gates.
+
+
+## Implementation 02 candidate — retrospective traceability
+
+Base: accepted 01 `d4882d241c448774a4f44efe4741114f04464349`.
+The 01 acceptance record is included separately. The earlier candidate sections
+above are retained as historical design/authoring evidence, not current status.
+
+The page signs a compact reference to the exact authorized projection and mapped
+values using SHA-256 canonical JSON and a purpose-separated HMAC key derived from
+the existing server-only Supabase service role secret. The reference is bound to
+Study, actor, source identity, stable assignment ID and mapping version. It contains
+no raw projection or mapped values (base64url is encoding, not encryption).
+There is no new secret or dependency. A rotated key invalidates older references
+without blocking independent activation. No time expiry is imposed on a valid
+open form; source availability and permission are rechecked at activation.
+The reference is captured on the same React mount as the form values; refresh
+cannot replace either. The optional request field is bounded by the token parser
+and existing request size cap. Unknown request fields remain rejected.
+
+The route verifies the signed reference, reads the specific original source via
+an authenticated narrow RPC, and independently reruns the deterministic mapper.
+Committed versions remain eligible after later amendments. A mutable draft must
+still match revision, base version and draft classification. A missing, invalid,
+changed or denied source falls back to the legacy independent activation.
+The service-only wrapper obtains the existing Study row lock and repeats the
+source and intersection authorization checks using the verified actor, then
+requires exact JSONB equality with the server-read projection. The trusted Node
+route is responsible for deriving the mapping; SQL verifies the original source
+under lock rather than implementing a second mapping algorithm. The wrapper
+uses the existing activation RPC unchanged and inserts one private evidence row
+only for a new successful activation. An insert failure rolls back activation and
+positions; an existing workflow never gets backfilled or modified. No retries
+are made automatically after an uncertain activation outcome.
+
+The evidence row contains source kind/number, assignment ID, mapping version and
+verified mapped values only. It is linked by workflow ID and is immutable via the
+existing randomization trigger. The raw projection, signature, secret, ordinary
+fallback values and actual plan are not persisted in this row. Authorized users
+can inspect the source separately from actual configuration in collapsed Plan
+details; the separate RPC enforces both configure and Protocol reader permission,
+including isolated analyst exclusion. Archived authorized reads follow the existing
+read-only workflow. No evidence in ordinary workflow reads, certificates or
+assignment/revelation payloads. An issued reference is not proof of human review
+or adherence; no automatic deviation judgment is made.
+
+### Implementation 02 acceptance gates
+
+1. Apply local package against exact accepted 01 HEAD and clean development.
+   TypeScript first, focused tests, full suite, lint, build. No DB or Git write
+   except candidate files. Verify complete manifest inventory before commit.
+2. Development only: exact linked project `kfrfemqoalzxwzecyjjf`; 49 applied plus
+   one pending migration. Apply only the new migration, check 50/50 alignment,
+   final dry run, schema lint returns to seven historical Collection warnings.
+   Run `tests/sql/protocol-randomization-provenance.sql` and all five accepted
+   01 regressions with the normalized intentional BS998 procedure. New regression
+   verifies original-source selection, changed projection, unauthorized actor,
+   stale draft, actual configuration, committed evidence, immutable row, retry,
+   visibility and a forced evidence insert failure rolling back the activation.
+3. Before release, verify the concurrency boundary with two independent sessions
+   on Development synthetic fixtures (Protocol save versus activation; competing
+   activation/retry). The rollback SQL test simulates drift between read and lock,
+   but is not a true concurrent execution test. Document the result separately.
+4. Deploy exact clean local candidate to protected Development Preview only.
+   Use focused DevTools scenarios for draft and committed provenance, actual edited
+   capacity, no extra approval, ordinary activation without evidence, stale source,
+   authorized Plan details and denied viewer. Synthetic Studies only; no assignment
+   of research units or disclosure. Archive fixtures. Do not repeat unrelated UI
+   checks. Record source, deployment, task results, screenshots, limitations.
+5. Production requires explicit authorization after consolidated v55 acceptance.
+
+Authoring limitations: no installed application dependencies, Node 24, PowerShell,
+PostgreSQL or hosted browser access in this environment. Standalone type checking
+and runtime assertions cover the signing/mapping helper; full application and
+SQL tests are candidate tests and require actual execution in Development.

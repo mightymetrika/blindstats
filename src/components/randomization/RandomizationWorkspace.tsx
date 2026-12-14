@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { buildAllocationCsv, formatReadyRoster } from "@/lib/collection/assignment";
 import { createClient } from "@/lib/supabase/client";
+import { mappedSummary, type ProtocolProvenance } from "@/lib/randomization/protocol-provenance";
 import { ordinaryPlanEditorInitial, type PlanEditorInitial } from "@/lib/randomization/protocol-defaults";
 import { RANDOMIZATION_LIMITS, type RandomizationMethod } from "@/lib/randomization/plan";
 import { CAPABILITIES, METHOD_LABELS, HISTORY_PAGE_SIZE, buildPlan, historyHref, parseRoster, parseUnitIds, type Capability, type Certificate, type Grant, type HistoryKind, type Member, type Offsets, type PlanArm, type PlanStratum, type Workflow } from "@/lib/randomization/workspace";
@@ -17,7 +18,7 @@ const muted = "text-sm text-black/60 dark:text-white/60";
 const panel = "mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15";
 const tableClass = "w-full text-left text-sm [&_td]:p-2 [&_th]:p-2 [&_tr]:border-b [&_tr]:border-black/10 dark:[&_tr]:border-white/15 [&_td]:break-words";
 
-interface Props { studyId: string; studyName: string; userId: string; archived: boolean; capabilities: Capability[]; canManage: boolean; workflow: Workflow | null; members: Member[]; offsets: Offsets; collectionIntegrated?: boolean; initialPlan?: PlanEditorInitial }
+interface Props { studyId: string; studyName: string; userId: string; archived: boolean; capabilities: Capability[]; canManage: boolean; workflow: Workflow | null; members: Member[]; offsets: Offsets; collectionIntegrated?: boolean; initialPlan?: PlanEditorInitial; protocolReference?: string; planProvenance?: ProtocolProvenance | null }
 type RpcArgs = Record<string, unknown>;
 type Execute = (message: string, work: () => Promise<void | string>, refresh?: boolean) => Promise<boolean>;
 const safeErrors = new Set([
@@ -84,9 +85,10 @@ function PermissionForm({ member, adding, members, studyId, execute, busy, onAdd
     <button className={primary} disabled={busy || !email} type="submit">Save access</button>
   </form>;
 }
-function PlanEditor({ studyId, execute, busy, requestId, initialPlan }: { studyId: string; execute: Execute; busy: boolean; requestId: (key:string)=>string; initialPlan?: PlanEditorInitial }) {
+function PlanEditor({ studyId, execute, busy, requestId, initialPlan, protocolReference }: { studyId: string; execute: Execute; busy: boolean; requestId: (key:string)=>string; initialPlan?: PlanEditorInitial; protocolReference?: string }) {
   // Seed once per mount. Refreshes must never overwrite the researcher’s edits.
   const [initial] = useState(() => initialPlan ?? ordinaryPlanEditorInitial());
+  const [sourceReference] = useState(() => initialPlan ? protocolReference : undefined);
   const [method,setMethod]=useState<RandomizationMethod["kind"]>(initial.method);
   const [arms,setArms]=useState<PlanArm[]>(initial.arms);
   const [strata,setStrata]=useState<PlanStratum[]>(initial.strata);
@@ -104,7 +106,7 @@ function PlanEditor({ studyId, execute, busy, requestId, initialPlan }: { studyI
       const warning=plan.method.kind==="complete"&&plan.strata.some(s=>s.fixedCounts?.some(n=>n===0))?" Some strata exclude at least one treatment arm; verify that this is intentional.":"";
       if (!window.confirm(`Activate ${METHOD_LABELS[plan.method.kind]} for ${total} units across ${plan.strata.length} stratum/strata? Treatment arms, method and capacities cannot be changed after activation.${warning}`)) return "Activation cancelled.";
       const id=requestId(`activate:${JSON.stringify(plan)}`);
-      const response=await fetch(`/api/studies/${studyId}/randomization/activate`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({workflowId:id,plan})});
+      const response=await fetch(`/api/studies/${studyId}/randomization/activate`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({workflowId:id,plan,...(sourceReference ? {protocolReference:sourceReference} : {})})});
       if(!response.ok){const result=await response.json().catch(()=>null);throw new Error(safeErrors.has(result?.error)?result.error:"Unable to confirm activation. Refresh the workflow before retrying.");}
     });
   }
@@ -215,7 +217,7 @@ function CertificateView({ certificate:c,studyName,close,collectionIntegrated }:
     <div className="mt-4 flex flex-wrap gap-2 print:hidden"><button className={primary} onClick={()=>downloadCertificate(c)}>Download JSON</button>{collectionIntegrated&&c.kind==="revelation"&&<button className={secondary} onClick={()=>downloadAllocationCsv(c)}>Download authorized allocation CSV</button>}<button className={secondary} onClick={()=>window.print()}>Print / save PDF</button><button className={secondary} onClick={close}>Close certificate</button></div>
   </section>;
 }
-export function RandomizationWorkspace({studyId,studyName,userId,archived,capabilities,canManage,workflow,members,offsets,collectionIntegrated=false,initialPlan}:Props) {
+export function RandomizationWorkspace({studyId,studyName,userId,archived,capabilities,canManage,workflow,members,offsets,collectionIntegrated=false,initialPlan,protocolReference,planProvenance}:Props) {
   const router=useRouter();const [busy,setBusy]=useState(false);const lock=useRef(false);
   const [notice,setNotice]=useState("");const [error,setError]=useState("");const [certificate,setCertificate]=useState<Certificate|null>(null);
   const [selectedUnits,setSelectedUnits]=useState("");const ids=useRef(new Map<string,string>());
@@ -240,14 +242,14 @@ export function RandomizationWorkspace({studyId,studyName,userId,archived,capabi
       </div>}
       <div className="mt-4 flex items-center justify-between gap-3"><span className={muted}>{archived?"Archived Study":!capabilities.length?"Randomization access not assigned":workflow?"Plan active":"Plan not activated"}</span><button className={linkClass} disabled={busy} onClick={()=>{setCertificate(null);router.refresh();}}>Refresh</button></div>
       {canManage&&!archived&&<PermissionEditor members={members} userId={userId} studyId={studyId} execute={execute} busy={busy}/>}
-      {!workflow&&!archived&&can("randomization.configure")&&<PlanEditor studyId={studyId} execute={execute} busy={busy} requestId={requestId} initialPlan={initialPlan}/>}
+      {!workflow&&!archived&&can("randomization.configure")&&<PlanEditor studyId={studyId} execute={execute} busy={busy} requestId={requestId} initialPlan={initialPlan} protocolReference={protocolReference}/>}
       {!workflow&&archived&&<p className={`${muted} mt-6`}>{!capabilities.length ? "Randomization access not assigned." : can("randomization.configure") ? "No randomization plan was activated. Restore the Study to configure a plan." : "No randomization plan is available in this archived Study."}</p>}
       {!workflow&&!archived&&capabilities.length>0&&!can("randomization.configure")&&<p className={`${muted} mt-6`}>Waiting for a member with configuration access to activate a plan.</p>}
       {workflow&&<>
         <Section title="Active randomization plan">
           <p className="font-medium">{METHOD_LABELS[workflow.method]}</p><p className={muted}>Plan {workflow.planVersion} · Activated {date(workflow.activatedAt)}</p>
           {workflow.strata&&<div className="overflow-x-auto"><table className={tableClass}><thead><tr><th>Stratum</th><th>Assigned</th><th>Capacity</th><th>Remaining</th></tr></thead><tbody>{workflow.strata.map(s=><tr key={s.id}><td>{s.id}</td><td>{s.assignedCount}</td><td>{s.capacity}</td><td>{s.capacity-s.assignedCount}</td></tr>)}</tbody></table></div>}
-          <details className="text-sm"><summary className="cursor-pointer font-medium">Plan details</summary><p className="mt-2 break-all">Commitment: {workflow.commitment}</p><p className="mt-2">Engine: {workflow.engineVersion}</p>{workflow.plan&&<div className="mt-2 space-y-2"><p>Treatment arms: {workflow.plan.armIds.join(", ")}</p>{workflow.plan.method.kind!=="complete"&&<p>Ratio: {workflow.plan.method.ratio.join(":")}</p>}{workflow.plan.method.kind==="permuted-block"&&<p>Block sizes: {workflow.plan.method.blockSizes.join(", ")}</p>}{workflow.plan.method.kind==="complete"&&<div className="overflow-x-auto"><table className={tableClass}><thead><tr><th>Stratum</th>{workflow.plan.armIds.map(a=><th key={a}>{a}</th>)}</tr></thead><tbody>{workflow.plan.strata.map(s=><tr key={s.id}><td>{s.id}</td>{s.fixedCounts?.map((count,i)=><td key={i}>{count}</td>)}</tr>)}</tbody></table></div>}</div>}<p className={`${muted} mt-2`}>Concealed from ordinary research users; trusted infrastructure operators can access stored allocations. Study file encryption settings do not apply to this workflow.</p></details>
+          <details className="text-sm"><summary className="cursor-pointer font-medium">Plan details</summary><p className="mt-2 break-all">Commitment: {workflow.commitment}</p><p className="mt-2">Engine: {workflow.engineVersion}</p>{workflow.plan&&<div className="mt-2 space-y-2"><p>Treatment arms: {workflow.plan.armIds.join(", ")}</p>{workflow.plan.method.kind!=="complete"&&<p>Ratio: {workflow.plan.method.ratio.join(":")}</p>}{workflow.plan.method.kind==="permuted-block"&&<p>Block sizes: {workflow.plan.method.blockSizes.join(", ")}</p>}{workflow.plan.method.kind==="complete"&&<div className="overflow-x-auto"><table className={tableClass}><thead><tr><th>Stratum</th>{workflow.plan.armIds.map(a=><th key={a}>{a}</th>)}</tr></thead><tbody>{workflow.plan.strata.map(s=><tr key={s.id}><td>{s.id}</td>{s.fixedCounts?.map((count,i)=><td key={i}>{count}</td>)}</tr>)}</tbody></table></div>}</div>}{workflow.plan&&can("randomization.configure")&&planProvenance&&<div className="mt-2 space-y-1"><p className="font-medium">Protocol initialization source</p><p>{planProvenance.source.kind==="committed"?`Committed version ${planProvenance.source.version}`:`Saved draft revision ${planProvenance.source.revision} (base version ${planProvenance.source.baseVersion})`}</p><p className="break-all">Assignment plan ID: {planProvenance.assignmentId}</p><p>Mapping: {planProvenance.mappingVersion}</p><ul className="list-disc pl-5">{mappedSummary(planProvenance.mapped).map((line,i)=><li key={i}>{line}</li>)}</ul><p className={muted}>Verified initialization values, not a statement of adherence to the Protocol.</p></div>}<p className={`${muted} mt-2`}>Concealed from ordinary research users; trusted infrastructure operators can access stored allocations. Study file encryption settings do not apply to this workflow.</p></details>
         </Section>
         {!archived&&can("randomization.assign")&&<AssignmentForm collectionIntegrated={collectionIntegrated} workflow={workflow} busy={busy} execute={execute} requestId={requestId} finish={finish}/>}
         {!archived&&can("randomization.release")&&<div id="release-form"><ReleaseForm workflow={workflow} members={members} selectedUnits={selectedUnits} setSelectedUnits={setSelectedUnits} execute={execute} busy={busy} requestId={requestId} clear={clear}/></div>}

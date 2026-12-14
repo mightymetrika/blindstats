@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 
 import { validateRandomizationPlan } from "@/lib/randomization/plan";
 import { generateSecureRandomization } from "@/lib/randomization/server";
+import { readProtocolReference, verifyProtocolProjection } from "@/lib/randomization/protocol-provenance-server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -43,7 +44,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ stu
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
     body = parsed as Record<string, unknown>;
-    if (Object.keys(body).length !== 2 || !Object.hasOwn(body, "plan") || typeof body.workflowId !== "string" || !UUID.test(body.workflowId)) throw new Error();
+    if (Object.keys(body).some(key => !["plan", "workflowId", "protocolReference"].includes(key)) || !Object.hasOwn(body, "plan") || typeof body.workflowId !== "string" || !UUID.test(body.workflowId)) throw new Error();
   } catch {
     return response({ error: "Invalid activation request." }, 400);
   }
@@ -67,10 +68,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ stu
     const generated = generateSecureRandomization(plan);
     const { url } = getSupabaseConfig();
     const admin = createAdminClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
-    const { data, error } = await admin.rpc("activate_randomization_v1", {
+    // Optional evidence must never obstruct otherwise valid independent activation.
+    const ref = readProtocolReference(body.protocolReference, studyId, actor, secret);
+    let evidence: { projection: unknown; provenance: NonNullable<ReturnType<typeof verifyProtocolProjection>> } | null = null;
+    if (ref) {
+      try {
+        const source = await user.rpc("get_randomization_protocol_source_v1", { p_study_id: studyId, p_source: ref.source });
+        const provenance = !source.error ? verifyProtocolProjection(ref, source.data) : null;
+        if (provenance) evidence = {projection: source.data, provenance};
+      } catch { /* Original source unavailable; independent activation remains possible. */ }
+    }
+    const args = {
       p_study_id: studyId, p_actor_id: actor, p_workflow_id: body.workflowId,
       p_plan: generated.plan, p_sequences: generated.sequences, p_salt: randomBytes(32).toString("hex"),
-    });
+    };
+    const { data, error } = evidence
+      ? await admin.rpc("activate_randomization_with_protocol_v1", {...args, p_projection: evidence.projection, p_provenance: evidence.provenance})
+      : await admin.rpc("activate_randomization_v1", args);
     if (error?.code === "BS001") return response({ error: quotaError }, 409);
     if (error?.code === "BS002") return response({ error: sponsorshipError }, 409);
     if (error?.code === "42501") return response({ error: "Randomization activation not authorized." }, 403);

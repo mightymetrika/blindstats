@@ -1,4 +1,22 @@
-# December 13, 2026 — v55 IMPLEMENTATION 01 CANDIDATE (not accepted)
+# December 13, 2026 — v55 IMPLEMENTATION 02 CANDIDATE (not accepted)
+
+Implementation 01 accepted for progression, source d4882d241c448774a4f44efe4741114f04464349;
+675/675 application tests (89 files), 49/49 Development migrations, 5/5 rollback
+SQL regressions, protected Preview dpl_KfMCVCzxEWybBEW73Qfo6A5E81Dj;
+36/36 hosted DevTools operations, 5/5 screenshots, 34/34 source comparisons.
+See docs/protocol-randomization-v55-implementation01-acceptance.md for evidence
+and limitations. Production remains v54; no release authorization.
+Implementation 02: signed initialization reference, exact original-source
+verification, private append-only workflow-associated evidence, service-only
+atomic activation wrapper, intersection-authorized Plan details. No adherence
+judgment, additional configuration step, engine or certificate changes.
+Migration 20261214010000_record_randomization_protocol_provenance.sql (50th)
+corrects the three projection volatility warnings to STABLE without editing
+migration 49. See docs/protocol-randomization-v55.md for acceptance contract.
+Local full app, Development SQL, concurrency and hosted acceptance pending.
+No Git remote, DB, deployment, DevTools or OpenPayables changes by authoring.
+
+# December 13, 2026 — v55 IMPLEMENTATION 01 HISTORICAL CANDIDATE RECORD
 
 Base: da986874bb72df99ec856f012b33024c6a7e496d, accepted v54 closeout;
 Production app 7faef235666361551c6bbbad991430e96c4d6f3c unchanged.

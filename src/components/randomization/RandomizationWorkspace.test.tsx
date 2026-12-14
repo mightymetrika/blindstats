@@ -72,6 +72,27 @@ describe("Randomization Study workspace",()=>{
     expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({workflowId:eventId,plan:{engineVersion:RANDOMIZATION_ENGINE_VERSION,armIds:["Control","Treatment"],method:{kind:"complete"},strata:[{id:"North",capacity:13,fixedCounts:[5,8]}]}});
     await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Randomization plan activated."));
   });
+  it("retains the original signed reference through refresh and submits edited values",async()=>{
+    const fetcher=vi.fn().mockResolvedValue({ok:true});vi.stubGlobal("fetch",fetcher);
+    const initialPlan={method:"independent" as const,arms:[{id:"Control",ratio:"1"},{id:"Treatment",ratio:"2"}],strata:[{id:"North",capacity:"12",counts:["",""]}],blocks:"4"};
+    const props={workflow:null,capabilities:["randomization.configure"] as typeof defaults.capabilities,initialPlan,protocolReference:"original.reference"};
+    const {rerender}=show(props);change("Capacity","13");
+    rerender(<RandomizationWorkspace {...defaults} {...props} protocolReference="new.reference"/>);
+    click("Activate plan");await waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toMatchObject({protocolReference:"original.reference",plan:{strata:[{id:"North",capacity:13}]}});
+    await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Randomization plan activated."));
+  });
+  it("shows verified source separately from actual plan only to a configurator",()=>{
+    const planProvenance={source:{kind:"draft" as const,revision:1,baseVersion:0},assignmentId:eventId,mappingVersion:"blindstats.protocol.randomization.v1" as const,mapped:{strata:[{id:"North",capacity:12}]}};
+    const active={...workflow,plan:{engineVersion:RANDOMIZATION_ENGINE_VERSION,armIds:["A","B"],method:{kind:"merged-block" as const,ratio:[1,1]},strata:[{id:"North",capacity:13}]}};
+    const {rerender}=show({workflow:active,capabilities:["randomization.configure"],planProvenance});
+    expect(screen.getByText("Protocol initialization source").closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("Saved draft revision 1 (base version 0)")).toBeInTheDocument();
+    expect(screen.getByText("North: capacity 12")).toBeInTheDocument();
+    expect(screen.getByText(/not a statement of adherence/)).toBeInTheDocument();
+    rerender(<RandomizationWorkspace {...defaults} workflow={{...active,plan:null}} capabilities={["randomization.review"]} planProvenance={planProvenance}/>);
+    expect(screen.queryByText("Protocol initialization source")).not.toBeInTheDocument();
+  });
   it("does not render initialized values for activated, archived or non-configurator views",()=>{
     const initialPlan={method:"independent" as const,arms:[{id:"Private A",ratio:"1"},{id:"Private B",ratio:"1"}],strata:[{id:"Private stratum",capacity:"12",counts:["",""]}],blocks:"4"};
     const {rerender}=show({initialPlan,capabilities:["randomization.configure"]});
