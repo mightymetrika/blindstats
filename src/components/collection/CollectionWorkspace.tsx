@@ -2,8 +2,10 @@
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { PAGE_SIZE, parseDefinition, validateAnswers, type Answers, type Definition, type Instrument, type Lists, type Occasion, type TaskDetail, type Unit, type SavedDraft, type TaskGrant } from "@/lib/collection/model";
+import { PAGE_SIZE, blankDefinition, parseDefinition, validateAnswers, type Answers, type Definition, type Instrument, type Lists, type Occasion, type TaskDetail, type Unit, type SavedDraft, type TaskGrant } from "@/lib/collection/model";
 import { InstrumentEditor, button, downloadJson, field, panel, secondary } from "./InstrumentEditor";
+import { singleRecommendation, type CollectionProtocolDefaults } from "@/lib/collection/protocol-defaults";
+import { ProtocolRecommendations } from "./ProtocolRecommendations";
 import { ResponseFields } from "./ResponseFields";
 import { EnrollmentLink } from "./EnrollmentLink";
 import { buildCollectionExport, type ExportSnapshot } from "@/lib/collection/export";
@@ -21,7 +23,9 @@ function safeError(e: unknown): string {
   return "The collection request or refresh failed. A write may have completed; refresh before retrying.";
 }
 
-export function CollectionWorkspace({ studyId, archived, initial, initialDrafts, admin, aiAvailable = false }: { studyId: string; archived: boolean; initial: Lists; initialDrafts: SavedDraft[]; admin: boolean; aiAvailable?: boolean }) {
+export function CollectionWorkspace({ studyId, archived, initial, initialDrafts, admin, aiAvailable = false, protocolDefaults }: { studyId: string; archived: boolean; initial: Lists; initialDrafts: SavedDraft[]; admin: boolean; aiAvailable?: boolean; protocolDefaults?: CollectionProtocolDefaults | null }) {
+  const recommendations = admin && !archived ? protocolDefaults : null;
+  const defaultUnitType = singleRecommendation(recommendations?.unitTypes);
   const [lists, setLists] = useState(initial);
   const [developmentOpen, setDevelopmentOpen] = useState(initialDrafts.length > 0 || (!archived && initial.instruments.length === 0));
   const [collectionOpen, setCollectionOpen] = useState(true);
@@ -32,10 +36,10 @@ export function CollectionWorkspace({ studyId, archived, initial, initialDrafts,
   const [busy, setBusy] = useState(false), locked = useRef(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [researchId, setResearchId] = useState(""), [unitType, setUnitType] = useState(""), [parent, setParent] = useState<Unit | null>(null);
+  const [researchId, setResearchId] = useState(""), [unitType, setUnitType] = useState(() => defaultUnitType), [parent, setParent] = useState<Unit | null>(null);
   const [occasionLabel, setOccasionLabel] = useState("");
   const [unit, setUnit] = useState<Unit | null>(null), [instrument, setInstrument] = useState<Instrument | null>(null), [occasion, setOccasion] = useState<Occasion | null>(null);
-  const [draft, setDraft] = useState<{ id: string; version: number; revision: number; definition?: Definition } | null>(null);
+  const [draft, setDraft] = useState<{ id: string; version: number; revision: number; definition?: Definition; newInstrument?: boolean } | null>(null);
   const [drafts, setDrafts] = useState(initialDrafts), [draftOffset, setDraftOffset] = useState(0);
   const [grants, setGrants] = useState<TaskGrant[] | null>(null), [grantOffset, setGrantOffset] = useState(0), [email, setEmail] = useState("");
   const [exportTarget, setExportTarget] = useState<Instrument | null>(null), [exportOccasion, setExportOccasion] = useState("");
@@ -102,7 +106,7 @@ export function CollectionWorkspace({ studyId, archived, initial, initialDrafts,
     {admin && <section className={panel}>
       <h2 className="text-lg font-semibold"><button type="button" className="flex w-full items-center justify-between gap-2 text-left" aria-expanded={developmentOpen} onClick={() => setDevelopmentOpen(open => !open)}>Instrument development<span aria-hidden="true">{developmentOpen ? "▾" : "▸"}</span></button></h2>
       <div hidden={!developmentOpen}>
-        {!archived && <button className={`${button} mt-3`} disabled={busy || !!draft} onClick={() => setDraft({ id: crypto.randomUUID(), version: 0, revision: 0 })}>Create instrument</button>}
+        {!archived && <button className={`${button} mt-3`} disabled={busy || !!draft} onClick={() => setDraft({ id: crypto.randomUUID(), version: 0, revision: 0, newInstrument: true, definition: { ...blankDefinition(), title: singleRecommendation(recommendations?.instrumentTitles) } })}>Create instrument</button>}
         <div className="mt-4 border-t border-black/10 pt-3 dark:border-white/15">
           <h3 className="font-medium">Saved drafts</h3>
           {!drafts.length && <p className="mt-2 text-sm">No saved drafts on this page.</p>}
@@ -113,7 +117,7 @@ export function CollectionWorkspace({ studyId, archived, initial, initialDrafts,
           </div></li>)}</ul>
           <div className="mt-2 flex gap-2 text-sm">{(draftOffset > 0 || drafts.length > PAGE_SIZE) && <><button className={secondary} disabled={busy || draftOffset === 0} onClick={() => void run(() => reloadDrafts(Math.max(0, draftOffset - PAGE_SIZE)))}>Previous drafts</button><button className={secondary} disabled={busy || drafts.length <= PAGE_SIZE} onClick={() => void run(() => reloadDrafts(draftOffset + PAGE_SIZE))}>Next drafts</button></>}<button className={secondary} disabled={busy} onClick={() => void run(() => reloadDrafts())}>Refresh drafts</button></div>
         </div>
-        {draft && !archived && <div ref={focusEditor} tabIndex={-1} className="mt-4 scroll-mt-16"><InstrumentEditor key={`${draft.id}:${draft.version}`} initial={draft.definition} aiStudyId={aiAvailable ? studyId : undefined} version={draft.version} disabled={busy} onCancel={() => setDraft(null)} onSave={definition => run(async () => { const revision = await rpc<number>("collection_save_draft_v1", { p_instrument_id: draft.id, p_base_version: draft.version, p_expected_revision: draft.revision, p_definition: definition }); setDraft({ ...draft, revision, definition }); await reloadDrafts(0); }, "Draft saved.")} onPublish={definition => run(async () => { await rpc("collection_publish_draft_v1", { p_instrument_id: draft.id, p_expected_version: draft.version, p_expected_revision: draft.revision, p_definition: definition }); setDraft(null); await reload("instruments", 0); await reloadDrafts(0); }, "Instrument published.")}/></div>}
+        {draft && !archived && <div ref={focusEditor} tabIndex={-1} className="mt-4 scroll-mt-16"><InstrumentEditor key={`${draft.id}:${draft.version}`} initial={draft.definition} titleRecommendations={draft.newInstrument ? { values: recommendations?.instrumentTitles, source: recommendations?.source } : undefined} aiStudyId={aiAvailable ? studyId : undefined} version={draft.version} disabled={busy} onCancel={() => setDraft(null)} onSave={definition => run(async () => { const revision = await rpc<number>("collection_save_draft_v1", { p_instrument_id: draft.id, p_base_version: draft.version, p_expected_revision: draft.revision, p_definition: definition }); setDraft({ ...draft, revision, definition }); await reloadDrafts(0); }, "Draft saved.")} onPublish={definition => run(async () => { await rpc("collection_publish_draft_v1", { p_instrument_id: draft.id, p_expected_version: draft.version, p_expected_revision: draft.revision, p_definition: definition }); setDraft(null); await reload("instruments", 0); await reloadDrafts(0); }, "Instrument published.")}/></div>}
       </div>
     </section>}
     <section className={admin ? panel : undefined}>
@@ -122,8 +126,8 @@ export function CollectionWorkspace({ studyId, archived, initial, initialDrafts,
     {(admin ? kinds : kinds.filter(k => k === "tasks")).map(kind => <section className={panel} key={kind}>
       {admin ? <h3 className="text-lg font-semibold">{titles[kind]}</h3> : <h2 className="text-lg font-semibold">{titles[kind]}</h2>}
       {kind === "units" && <>
-        {!archived && <form className="mt-3 grid gap-3" onSubmit={e => { e.preventDefault(); void run(async () => { await rpc("collection_register_unit_v1", { p_research_id: researchId.trim(), p_unit_type: unitType.trim(), p_parent_id: parent?.id ?? null }); setResearchId(""); setUnitType(""); setParent(null); await reload("units", 0); }, "Research unit registered."); }}>
-          <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">Pseudonymous research ID<input className={field} value={researchId} required maxLength={128} onChange={e => setResearchId(e.target.value)}/></label><label className="grid gap-1 text-sm">Unit type<input className={field} value={unitType} required maxLength={80} placeholder="e.g. participant, school, specimen" onChange={e => setUnitType(e.target.value)}/></label></div>
+        {!archived && <form className="mt-3 grid gap-3" onSubmit={e => { e.preventDefault(); void run(async () => { await rpc("collection_register_unit_v1", { p_research_id: researchId.trim(), p_unit_type: unitType.trim(), p_parent_id: parent?.id ?? null }); setResearchId(""); setUnitType(defaultUnitType); setParent(null); await reload("units", 0); }, "Research unit registered."); }}>
+          <div className="grid items-start gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">Pseudonymous research ID<input className={field} value={researchId} required maxLength={128} onChange={e => setResearchId(e.target.value)}/></label><div className="grid gap-1"><label className="grid gap-1 text-sm">Unit type<input className={field} value={unitType} required maxLength={80} placeholder="e.g. participant, school, specimen" onChange={e => setUnitType(e.target.value)}/></label><ProtocolRecommendations target="unit type" values={recommendations?.unitTypes} source={recommendations?.source} disabled={busy} onSelect={setUnitType}/></div></div>
           <p className="text-sm">Parent unit: {parent?.research_id ?? "None"} {parent && <button type="button" className="underline" onClick={() => setParent(null)}>Clear</button>}</p>
           <div><button className={button} disabled={busy}>Register research unit</button></div>
         </form>}
@@ -154,7 +158,7 @@ export function CollectionWorkspace({ studyId, archived, initial, initialDrafts,
         </div>}
       </>}
       {kind === "occasions" && <>
-        {!archived && <form className="mt-3 grid gap-2" onSubmit={e => { e.preventDefault(); void run(async () => { await rpc("collection_create_occasion_v1", { p_label: occasionLabel.trim() }); setOccasionLabel(""); await reload("occasions", 0); }, "Collection occasion created."); }}><label className="grid gap-1 text-sm">Occasion label<input className={field} value={occasionLabel} required maxLength={120} placeholder="e.g. Baseline, Week 4" onChange={e => setOccasionLabel(e.target.value)}/></label><div><button className={button} disabled={busy}>Create occasion</button></div></form>}
+        {!archived && <form className="mt-3 grid gap-2" onSubmit={e => { e.preventDefault(); void run(async () => { await rpc("collection_create_occasion_v1", { p_label: occasionLabel.trim() }); setOccasionLabel(""); await reload("occasions", 0); }, "Collection occasion created."); }}><label className="grid gap-1 text-sm">Occasion label<input className={field} value={occasionLabel} required maxLength={120} placeholder="e.g. Baseline, Week 4" onChange={e => setOccasionLabel(e.target.value)}/></label><ProtocolRecommendations target="occasion label" values={recommendations?.occasionLabels} source={recommendations?.source} disabled={busy} onSelect={setOccasionLabel}/><div><button className={button} disabled={busy}>Create occasion</button></div></form>}
         <ul className="mt-4 grid gap-2">{lists.occasions.slice(0, PAGE_SIZE).map(o => <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-black/10 pt-2 text-sm dark:border-white/15"><span>{o.label}</span>{!archived && <button className={secondary} disabled={busy} onClick={() => setOccasion(o)}>Select for task</button>}</li>)}</ul>
       </>}
       {kind === "tasks" && <>

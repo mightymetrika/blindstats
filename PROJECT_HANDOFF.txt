@@ -4997,3 +4997,17 @@ changes. History/timeline/access retain existing presentation. The previous
 742610f candidate is a fallback; no Production authorization yet. Local full
 acceptance and focused browser verification pending. Do not rerun the entire
 manual protocol authoring exercise. See docs/protocol-v53.md for selector changes.
+
+V56 IMPLEMENTATION 01 CANDIDATE — PROTOCOL AND COLLECTION INTEGRATION
+Base closed v55: 14fe0a553c5a6223c72e8387dbff1a2dc155b8c4.
+Accepted v55 application 04b8d444bc3b5c71f84be9f13806fa450a45c991;
+Production dpl_GRTfuRRt9WEV9BCDzVNBmAwqdFo5 unchanged by authoring.
+Scope: prospective name recommendations for unit registration, occasion creation,
+and new instrument title. Common selector including neutral disabled empty state;
+ordinary editable fields retained. Single unit type/title defaults, occasion
+selection only. No inferred items, persisted provenance, new registry, dependency,
+migration, or new AI. Existing authorized Protocol read; server-only narrow mapping.
+Saved drafts and published instrument revisions protected. See
+ docs/protocol-collection-v56.md for source policy, local and hosted acceptance.
+Authoring cannot execute full application or PowerShell suite; acceptance pending.
+No remote or hosted mutations performed; Production separately authorized.

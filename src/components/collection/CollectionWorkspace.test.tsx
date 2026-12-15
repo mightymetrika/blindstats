@@ -214,3 +214,88 @@ it("uses the observed default without recording an answer until a value or missi
   fireEvent.change(screen.getByLabelText("Response state"), { target: { value: "observed" } });
   expect(changed).toHaveBeenLastCalledWith({});
 });
+
+describe("prospective Protocol recommendations", () => {
+  const committed = { source: {kind:"committed" as const,version:2}, unitTypes:["Participant"], occasionLabels:["Baseline"], instrumentTitles:["Outcome from Protocol"] };
+  const multiple = { source: {kind:"draft" as const,revision:8,baseVersion:2}, unitTypes:["Participant","School"], occasionLabels:["Baseline","Follow-up"], instrumentTitles:["Outcome","Survey"] };
+  const props = { studyId:"study", archived:false, initial, initialDrafts:[], admin:true };
+  const recommendations = (target:string) => screen.getByLabelText(`Protocol recommendations for ${target}`);
+  it("keeps the same editable controls and disabled selectors with no Protocol source", () => {
+    render(<CollectionWorkspace {...props}/>);
+    expect(screen.getByLabelText("Unit type")).toHaveValue("");
+    expect(screen.getByLabelText("Occasion label")).toHaveValue("");
+    expect(recommendations("unit type")).toBeDisabled(); expect(recommendations("occasion label")).toBeDisabled();
+    fireEvent.click(screen.getByRole("button",{name:"Create instrument"}));
+    expect(screen.getByLabelText("Instrument title")).toHaveValue(""); expect(recommendations("instrument title")).toBeDisabled(); expect(rpc).not.toHaveBeenCalled();
+  });
+  it("initializes one unit type and new instrument title but only suggests occasions; no writes", () => {
+    render(<CollectionWorkspace {...props} protocolDefaults={committed}/>);
+    expect(screen.getByLabelText("Unit type")).toHaveValue("Participant");
+    expect(screen.getByLabelText("Pseudonymous research ID")).toHaveValue("");
+    expect(screen.getByLabelText("Occasion label")).toHaveValue("");
+    expect(screen.getAllByText("Protocol recommendations · Protocol version 2")).toHaveLength(2);
+    fireEvent.change(recommendations("occasion label"),{target:{value:"Baseline"}});
+    expect(screen.getByLabelText("Occasion label")).toHaveValue("Baseline");
+    fireEvent.click(screen.getByRole("button",{name:"Create instrument"}));
+    expect(screen.getByLabelText("Instrument title")).toHaveValue("Outcome from Protocol");
+    expect(screen.getByLabelText("Variable identifier")).toHaveValue("item_1");
+    expect(screen.getByLabelText("Question or field wording")).toHaveValue("");
+    expect(screen.getByLabelText("Response type")).toHaveValue("text");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("offers multiple choices and never overwrites manual edits on rerender", () => {
+    const {rerender}=render(<CollectionWorkspace {...props} protocolDefaults={multiple}/>);
+    expect(screen.getByLabelText("Unit type")).toHaveValue("");
+    fireEvent.change(recommendations("unit type"),{target:{value:"School"}});
+    expect(screen.getByLabelText("Unit type")).toHaveValue("School");
+    fireEvent.change(screen.getByLabelText("Unit type"),{target:{value:"Specimen"}});
+    fireEvent.change(recommendations("occasion label"),{target:{value:"Follow-up"}});
+    fireEvent.change(screen.getByLabelText("Occasion label"),{target:{value:"Custom visit"}});
+    fireEvent.click(screen.getByRole("button",{name:"Create instrument"}));
+    expect(screen.getByLabelText("Instrument title")).toHaveValue("");
+    fireEvent.change(recommendations("instrument title"),{target:{value:"Survey"}});
+    expect(screen.getByLabelText("Instrument title")).toHaveValue("Survey");
+    fireEvent.change(screen.getByLabelText("Instrument title"),{target:{value:"Custom title"}});
+    expect(screen.getAllByText("Protocol recommendations · Saved Protocol draft · Revision 8")).toHaveLength(3);
+    rerender(<CollectionWorkspace {...props} protocolDefaults={committed}/>);
+    expect(screen.getByLabelText("Unit type")).toHaveValue("Specimen");
+    expect(screen.getByLabelText("Occasion label")).toHaveValue("Custom visit");
+    expect(screen.getByLabelText("Instrument title")).toHaveValue("Custom title");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("uses ordinary explicit writes, resets unit type to the single default and clears occasion label", async () => {
+    rpc.mockImplementation(async(name:string)=>({data:name==="collection_list_v1"?[]:"created",error:null}));
+    render(<CollectionWorkspace {...props} protocolDefaults={committed}/>);
+    fireEvent.change(screen.getByLabelText("Pseudonymous research ID"),{target:{value:"SYN-1"}});
+    fireEvent.change(screen.getByLabelText("Unit type"),{target:{value:"Custom"}});
+    fireEvent.click(screen.getByRole("button",{name:"Register research unit"}));
+    await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Research unit registered."));
+    expect(rpc).toHaveBeenCalledWith("collection_register_unit_v1",{p_study_id:"study",p_research_id:"SYN-1",p_unit_type:"Custom",p_parent_id:null});
+    expect(screen.getByLabelText("Unit type")).toHaveValue("Participant");
+    fireEvent.change(recommendations("occasion label"),{target:{value:"Baseline"}});
+    fireEvent.click(screen.getByRole("button",{name:"Create occasion"}));
+    await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Collection occasion created."));
+    expect(rpc).toHaveBeenCalledWith("collection_create_occasion_v1",{p_study_id:"study",p_label:"Baseline"});
+    expect(screen.getByLabelText("Occasion label")).toHaveValue("");
+  });
+  it("does not offer title recommendations or overwrite a resumed saved draft", async () => {
+    const saved={instrument_id:"instrument",base_version:0,revision:7,title:"Outcome"};
+    rpc.mockResolvedValue({data:{...saved,definition},error:null});
+    render(<CollectionWorkspace {...props} initialDrafts={[saved]} protocolDefaults={committed}/>);
+    fireEvent.click(screen.getByRole("button",{name:"Resume draft"}));
+    expect(await screen.findByLabelText("Instrument title")).toHaveValue("Outcome");
+    expect(screen.queryByLabelText("Protocol recommendations for instrument title")).not.toBeInTheDocument();
+  });
+  it("does not offer title recommendations or overwrite a published revision", async () => {
+    rpc.mockResolvedValue({data:{definition},error:null});
+    render(<CollectionWorkspace {...props} initial={{...initial,instruments:[{instrument_id:"instrument",version:1,title:"Outcome"}]}} protocolDefaults={committed}/>);
+    fireEvent.click(screen.getByRole("button",{name:"Revise"}));
+    expect(await screen.findByLabelText("Instrument title")).toHaveValue("Outcome");
+    expect(screen.queryByLabelText("Protocol recommendations for instrument title")).not.toBeInTheDocument();
+  });
+  it.each([{archived:true,admin:true},{archived:false,admin:false}])("never renders recommendations in read-only or personnel forms %j", options=>{
+    render(<CollectionWorkspace {...props} {...options} protocolDefaults={committed}/>);
+    expect(screen.queryByLabelText("Protocol recommendations for unit type")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Protocol recommendations for occasion label")).not.toBeInTheDocument();
+  });
+});

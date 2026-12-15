@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { ITEM_TYPES, blankDefinition, isChoice, parseDefinition, validateDraft, type Definition, type Item, type ItemType, type Option } from "@/lib/collection/model";
+import type { CollectionProtocolSource } from "@/lib/collection/protocol-defaults";
+import { ProtocolRecommendations } from "./ProtocolRecommendations";
 import { InstrumentAssistant } from "./InstrumentAssistant";
 import { ResponseFields } from "./ResponseFields";
 import type { Answers } from "@/lib/collection/model";
@@ -14,7 +16,7 @@ export function downloadJson(name: string, value: unknown) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2) + "\n"], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
 }
-export function InstrumentEditor({ initial, version, disabled, onPublish, onSave, onCancel, aiStudyId }: { initial?: Definition; version: number; disabled: boolean; onPublish: (def: Definition) => Promise<boolean>; onSave: (def: Definition) => Promise<boolean>; onCancel: () => void; aiStudyId?: string }) {
+export function InstrumentEditor({ initial, version, disabled, onPublish, onSave, onCancel, aiStudyId, titleRecommendations }: { initial?: Definition; version: number; disabled: boolean; onPublish: (def: Definition) => Promise<boolean>; onSave: (def: Definition) => Promise<boolean>; onCancel: () => void; aiStudyId?: string; titleRecommendations?: { values?: readonly string[]; source?: CollectionProtocolSource } }) {
   const [draft, setDraft] = useState<Definition>(() => initial ? structuredClone(initial) : blankDefinition());
   const [savedDefinition, setSavedDefinition] = useState(() => JSON.stringify(draft));
   const [saving, setSaving] = useState(false);
@@ -36,7 +38,7 @@ export function InstrumentEditor({ initial, version, disabled, onPublish, onSave
     <h2 className="text-lg font-semibold">{version ? `Revision draft for version ${version + 1}` : "New instrument draft"}</h2>
     <p className="mt-1 text-sm text-black/60 dark:text-white/60">Save a draft to resume editing later. Blank wording is allowed in saved drafts; identifiers and codes must be valid. Published definitions cannot be edited in place.</p>
     <fieldset disabled={disabled || saving} className="mt-4 grid gap-4">
-      <label className="grid gap-1 text-sm">Instrument title<input className={field} value={draft.title} maxLength={200} onChange={e => update({ ...draft, title: e.target.value })}/></label>
+      <div className="grid gap-1"><label className="grid gap-1 text-sm">Instrument title<input className={field} value={draft.title} maxLength={200} onChange={e => update({ ...draft, title: e.target.value })}/></label>{titleRecommendations && <ProtocolRecommendations target="instrument title" {...titleRecommendations} onSelect={title => update({ ...draft, title })}/>}</div>
       <label className="text-sm">Import instrument JSON<input className="mt-1 block text-sm" type="file" accept=".json,application/json" onChange={e => { void importFile(e.target.files?.[0]); e.target.value = ""; }}/></label>
       {aiStudyId && <InstrumentAssistant studyId={aiStudyId} draft={draft} onAccept={update} field={field} secondary={secondary}/>}
       {draft.items.map((item, i) => <div key={i} className="grid gap-3 rounded-lg border border-black/10 p-3 dark:border-white/15">
