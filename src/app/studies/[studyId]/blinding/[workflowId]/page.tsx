@@ -6,6 +6,8 @@ import { notFound, redirect } from "next/navigation";
 
 import { AnalysisLockWorkspace } from "@/components/blinding/AnalysisLockWorkspace";
 import { AuthorizationPolicyField } from "@/components/blinding/AuthorizationPolicyField";
+import { ProtectionTargetField } from "@/components/blinding/ProtectionTargetField";
+import { blindingProtocolSourceLabel, blindingProtocolWarnings, loadBlindingProtocolDefaults } from "@/lib/blinding/protocol-defaults";
 import { ResearchPackageWorkspace, RegisteredPackageVerification } from "@/components/blinding/ResearchPackageWorkspace";
 import { parsePackageReceipt } from "@/lib/blinding/package-v05/receipt";
 import { UnblindingWorkspace } from "@/components/blinding/UnblindingWorkspace";
@@ -135,7 +137,7 @@ export default async function BlindingWorkflowPage({
   ] = await Promise.all([
     supabase
       .from("studies")
-      .select("id, name, file_protection")
+      .select("id, name, file_protection, lifecycle")
       .eq("id", studyId)
       .maybeSingle(),
     supabase
@@ -491,6 +493,13 @@ export default async function BlindingWorkflowPage({
       requestedSetupView && requestedSetupViewIsAvailable
         ? requestedSetupView
         : recommendedSetupView;
+
+    const protocolDefaults = await loadBlindingProtocolDefaults({
+      lifecycle: study.lifecycle, state: workflow.state, view: setupView,
+      active: workflow.active_plan_version_id !== null, caps: capabilitySet,
+    }, () => supabase.rpc("protocol_get_v1", { p_study_id: study.id }));
+    const protocolSource = protocolDefaults ? blindingProtocolSourceLabel(protocolDefaults.source) : undefined;
+    const protocolWarnings = blindingProtocolWarnings(protocolDefaults, draft);
 
     const workflowHref = `/studies/${study.id}/blinding/${workflow.id}`;
 
@@ -862,26 +871,12 @@ export default async function BlindingWorkflowPage({
                     <input type="hidden" name="studyId" value={study.id} />
                     <input type="hidden" name="workflowId" value={workflow.id} />
 
-                    <div>
-                      <label
-                        className="text-sm font-medium"
-                        htmlFor="protectionTarget"
-                      >
-                        Protection target
-                      </label>
-                      <input
-                        className="mt-1 w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
-                        defaultValue={protectionTarget}
-                        id="protectionTarget"
-                        maxLength={200}
-                        name="protectionTarget"
-                        placeholder="Treatment identity"
-                        type="text"
-                      />
-                      <p className="mt-1 text-xs text-black/50 dark:text-white/50">
-                        What substantive information should the analyst not know?
-                      </p>
-                    </div>
+                    <ProtectionTargetField
+                      key={`${workflow.id}:${draft.updated_at}`}
+                      initialTarget={protectionTarget}
+                      suggestion={protectionTarget === "" ? protocolDefaults?.target ?? undefined : undefined}
+                      sourceLabel={protocolSource}
+                    />
 
                     <details open={Boolean(draft.protection_rationale)}>
                       <summary className="cursor-pointer text-sm font-medium">
@@ -923,11 +918,21 @@ export default async function BlindingWorkflowPage({
                           </option>
                           <option value="not_required">Not required</option>
                         </select>
+                        {protocolDefaults?.analysisLock === true ? (
+                          <p className={`mt-1 text-xs ${protocolWarnings.analysisLock ? "text-amber-700 dark:text-amber-300" : "text-black/50 dark:text-white/50"}`}>
+                            {protocolSource}: required.{protocolWarnings.analysisLock ? " Saved plan is weaker." : ""}
+                          </p>
+                        ) : null}
                       </div>
 
-                      <AuthorizationPolicyField
-                        initialPolicy={draft.authorization_policy}
-                      />
+                      <div>
+                        <AuthorizationPolicyField initialPolicy={draft.authorization_policy} />
+                        {protocolDefaults?.independentAuthorization === true ? (
+                          <p className={`mt-1 text-xs ${protocolWarnings.independentAuthorization ? "text-amber-700 dark:text-amber-300" : "text-black/50 dark:text-white/50"}`}>
+                            {protocolSource}: independent authorization.{protocolWarnings.independentAuthorization ? " Saved plan is weaker." : ""}
+                          </p>
+                        ) : null}
+                      </div>
                     </div>
 
                     <button

@@ -5063,3 +5063,15 @@ Saved drafts and published instrument revisions protected. See
  docs/protocol-collection-v56.md for source policy, local and hosted acceptance.
 Authoring cannot execute full application or PowerShell suite; acceptance pending.
 No remote or hosted mutations performed; Production separately authorized.
+
+V57 IMPLEMENTATION 01 CANDIDATE — PROTOCOL AND BLINDING INTEGRATION
+Baseline fe53ff9b02d6bc09877caabea892f8bec150d5ee; v56 fully closed.
+Accepted v56 application f50df034b56930f2b73c8aa903d775573453a6c4;
+Production dpl_TUy5XU7Zcs8GZGzRL52RBJ8J4v1K unchanged by authoring.
+Single compatible protection record, optional authorized Protocol read on editable
+Plan only, ghost target with explicit keyboard/click acceptance, saved values
+preserved, affirmative governance requirements and directional saved-plan warnings.
+No automatic weakening, role changes, provenance, new migrations, dependencies,
+cryptography or authorization changes. See docs/protocol-blinding-v57.md.
+Local full suite and hosted Development acceptance pending; no remote mutations.
+Research Unit Lifecycle remains next major initiative. Production separately authorized.
