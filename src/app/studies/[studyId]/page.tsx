@@ -6,6 +6,7 @@ import { StudyLifecycleControl } from "@/components/studies/StudyLifecycleContro
 import { SignOutButton } from "@/components/SignOutButton";
 import { createClient } from "@/lib/supabase/server";
 import { protocolAccess } from "@/lib/protocol/model";
+import { canOpenResearchUnits } from "@/lib/research-units/model";
 import { canEnterCollection, canManageCollection } from "@/lib/collection/model";
 
 import { createBlindingWorkflow } from "./blinding/actions";
@@ -220,6 +221,14 @@ export default async function StudyPage({ params }: StudyPageProps) {
           <h2 className="text-lg font-semibold">Research protocol</h2>
           <p className="mt-2 text-sm text-black/60 dark:text-white/60">Research plans, committed versions and deviations.</p>
           <Link href={`/studies/${studyId}/protocol`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open protocol</Link>
+        </section>
+      )}
+
+      {canOpenResearchUnits(capabilitySet, study.file_protection) && (
+        <section className="mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15">
+          <h2 className="text-lg font-semibold">Research units</h2>
+          <p className="mt-2 text-sm text-black/60 dark:text-white/60">Study registry, unit hierarchy and recorded assessment activity.</p>
+          <Link href={`/studies/${studyId}/research-units`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open research units</Link>
         </section>
       )}
 

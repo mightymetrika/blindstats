@@ -11,6 +11,12 @@ const initial: Lists = { units: [], instruments: [], occasions: [], tasks: [{ id
 const definition: Definition = { schemaVersion: 1, title: "Outcome", items: [{ id: "score", label: "Score", type: "integer" }] };
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 describe("standalone collection personnel", () => {
+  it("opens an explicitly requested existing task even when not on the initial task page", () => {
+    render(<CollectionWorkspace studyId="study" archived={false} initial={{...initial,tasks:[]}} initialDrafts={[]} admin initialTask={{id:"requested",research_id:"P99",occasion:"Follow-up",instrument_id:"instrument",instrument_version:1,definition,latest_revision:0,response:null}}/>);
+    expect(screen.getByRole("heading",{name:"P99 — Follow-up: Outcome v1"})).toBeVisible();
+    expect(screen.getByRole("button",{name:"Record response"})).toBeVisible();
+    expect(rpc).not.toHaveBeenCalled();
+  });
   it("keeps the idle live region mounted without a grid track and shows working and error feedback", async () => {
     let finish!: (value:unknown)=>void;
     rpc.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));

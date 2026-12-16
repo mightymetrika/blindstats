@@ -144,3 +144,16 @@ describe("Study protocol navigation", () => {
     expect(screen.queryByRole("link",{name:"Open protocol"})).not.toBeInTheDocument();
   });
 });
+
+
+describe("Study research unit navigation",()=>{
+  it("offers the workspace to Study administrators",async()=>{
+    setup(["study.manage","membership.manage","capability.manage"],false);await show();
+    expect(screen.getByRole("link",{name:"Open research units"})).toHaveAttribute("href",`/studies/${studyId}/research-units`);
+  });
+  it("does not offer the workspace to isolated analysts or collection personnel",async()=>{
+    setup(["study.manage","membership.manage","capability.manage","analysis.lock"],false);await show();
+    expect(screen.queryByRole("link",{name:"Open research units"})).not.toBeInTheDocument();cleanup();
+    setup(["collection.enter"],false);await show();expect(screen.queryByRole("link",{name:"Open research units"})).not.toBeInTheDocument();
+  });
+});
