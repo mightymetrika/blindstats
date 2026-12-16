@@ -1,3 +1,58 @@
+# December 16, 2026 - v57 PRODUCTION RELEASE ACCEPTED
+
+Accepted application: 497499e3076b268f6836ce7d527e2f6ba13e5067.
+Closed v56 baseline: fe53ff9b02d6bc09877caabea892f8bec150d5ee.
+Production dpl_5Gx17svWFQTmA3wwbCuu4bpn9Nxo, Ready, December 16
+08:42:19 PST; https://blindstats-3cos2bnq7-blindstats.vercel.app;
+live https://blindstats.com. Previous Production dpl_TUy5XU7Zcs8GZGzRL52RBJ8J4v1K.
+Protected Preview dpl_9661G5RG5ZvWajbnFB7VqzF7jPwF:
+https://blindstats-onn7nqamm-blindstats.vercel.app.
+
+Scope: prospective Protocol and Blinding integration on editable setup Plans.
+Single compatible protection record; ghost target explicitly accepted by click
+or keyboard; ordinary editable fields and saved values preserved. Existing
+stronger governance defaults retained; affirmative requirements and directional
+saved-plan warnings displayed. No automatic weakening, inferred dataset columns,
+role changes, persisted provenance, new dependencies, migrations, cryptographic
+or authorization changes. See docs/protocol-blinding-v57.md.
+
+Acceptance: 773/773 tests across 95 files, 48/48 new tests; ESLint, TypeScript,
+local and hosted builds passed. Three unchanged Collection/Protocol tests timed
+out on the first run; all passed with two Vitest workers and the original
+five-second timeout. No test modifications. DevTools v0.6.1 Implementation 03c:
+36/36 hosted steps, 9/9 authorized persistent operations across reconciled runs,
+44/44 source fingerprints, 6/6 screenshots independently reviewed and hashes
+verified, six Protocol export hashes verified. Exact synthetic Study archived.
+Ghost text initially empty in actual input; explicit acceptance/editability,
+no implicit persistence, saved target persistence, draft revision 3 precedence
+over committed version 1, existing target preservation, weaker warnings and
+restored protections verified. Original record identity and committed snapshot
+unchanged. Initial workflow-creation dispatch was blocked; continuation verified
+absence before proceeding. Zero blocked non-read requests in final continuation.
+Evidence ZIP SHA-256:
+ 8c2764e47f13b2ac22cce2301030db980b660424a40c66d01d1e31ca3afc78b4.
+Limitations: reconciled continuation, not uninterrupted; isolated analyst access
+covered locally, not hosted; nonactivation verified through server-rendered UI,
+not direct DB inspection; deployment/backend mapping operator supplied and
+checked by release tooling. No authenticated Production workflow test.
+
+Owner explicitly authorized Production release December 16. Exact candidate
+archive SHA-256:
+ 87e4f105f5ad209a8f38b6cd40692680b59ec4feea1adf9ee89f77dcb1627c5e.
+Development and Production migration inventories each 50/50, unchanged.
+Production public Supabase URL verified (nafujgfnylnvmmhpbpot); real repository
+Development linkage preserved (kfrfemqoalzxwzecyjjf). Historical seven Collection
+lint warnings carried forward; no new schema lint run. Preview protection and
+Production Ready/live alias verified; public /, /login, /policies HTTP 200.
+No database migration, credential change or Git push during deployment.
+Documentation-only closeout uses atomic fast-forward remote synchronization,
+local main fast-forward and verification of all four refs and live alias.
+
+Next major initiative: Research Unit Lifecycle (v58), separate conversation.
+Review existing Collection registry as a potential Study-level foundation;
+avoid duplicate registries and premature architecture decisions. DevTools
+remains separately owned. Historical records below are not current status.
+
 # December 15, 2026 - v56 PRODUCTION RELEASE ACCEPTED
 
 Accepted application source: f50df034b56930f2b73c8aa903d775573453a6c4.
