@@ -570,3 +570,57 @@ not establish scientific semantics. Structural validity and authorization are
 enforced independently of methodological judgment. Preserve committed content
 and schema versions, and render deterministic reports from selected snapshots.
 Study design and reusable methodological operations remain independent.
+
+## 19. One coordinated Study workspace
+
+Agreed December 16, 2026. Apply this principle to new modules and changes to
+existing workflows. A researcher who has supplied a fact once should be able
+to reuse it wherever its meaning, permissions and timing allow. A researcher
+may start with a Protocol, start with operational work or alternate between
+them. Keep each workflow usable on its own.
+
+### Decide what can travel
+
+- **Shared definitions.** Reuse the same record and stable identity when two
+  views describe the same thing. Research Units and Collection already share
+  one registry. A matching label alone cannot establish identity.
+- **Plans and commitments.** Use compatible structured information in existing
+  editable controls. Keep the source and version clear. Preserve unsaved
+  edits, saved drafts and committed snapshots. A change to a commitment uses
+  the existing amendment process and retains the earlier version.
+- **Operational evidence.** Show what was actually recorded. An authorized
+  researcher may choose to reuse a definition in a working draft after work
+  has begun. Preserve when it was added and the original operational history.
+  Later documentation cannot establish prior intent.
+
+### Minimize the work of staying aligned
+
+Prefer a shared view when possible. For separate records, offer useful
+defaults or choices at the point of entry. Use deterministic mappings when
+the meaning is clear. If values differ, show the relevant difference beside
+the editable field and let the researcher keep their value. Do not silently
+propagate edits, create duplicate records on repeated use or require a
+separate synchronization task. Avoid extra confirmation for ordinary edits.
+Keep consequential decisions explicit.
+
+Check access to the source and what the destination's readers may see,
+including exports and history. Preserve Study boundaries, analyst isolation,
+blinding, storage protections and archived read-only behavior. Do not reveal
+restricted values through suggestions, counts or warnings. Opening, searching
+or previewing must not create persistent records.
+
+### Acceptance questions for each proposed integration
+
+1. Walk through both starting orders. What can the researcher now omit?
+   Record a concrete before-and-after example, including any new clicks,
+   confirmations or reconciliation work. If neither effort nor a specific
+   error risk improves, leave the workflows independent.
+2. Show that an existing Study still works with no source data, inaccessible
+   data, multiple candidates and conflicting edits. Reuse must be optional.
+3. Verify that revisiting the workflow preserves edits, creates no duplicates
+   and leaves prior commitments and operational evidence intact. Check the
+   relevant permissions from both sides, including downstream readers.
+
+Use these questions during design and focused acceptance. Researchers should
+never have to complete a checklist to use the feature. See the
+[Research Units review examples](research-units-v58.md#v59-information-flow-review).

@@ -65,3 +65,31 @@ Hosted evidence ZIP SHA-256
 ## Deferred design
 
 Lifecycle phase/event configuration, Protocol-assisted phase recommendations, planned versus actual dates, cohort membership beyond existing parent relationships, enrollment/consent workflows, assignment continuity, bulk workflows, and coordinated dashboard visualizations are subsequent increments. No D3 or other charting dependency has been selected for future work; select the technology based on the actual visualization needs.
+
+## v59 information flow review
+
+This is the agreed next design review. The examples below describe proposals
+for discussion, separate from the accepted v58 release. Apply the
+[coordinated workspace principle](vision.md#19-one-coordinated-study-workspace)
+before introducing phases, milestones or additional configuration.
+
+| Starting point | Existing behavior through v58 | Question for the review |
+| --- | --- | --- |
+| Protocol first | A single compatible unit type can initialize registration. Multiple types are offered as choices. Collection offers occasion labels for explicit selection. | Can the researcher use these names without retyping them while retaining local edits? |
+| Research Units first | A school and a child unit registered here are already available in Collection with the same identities. | Can an authorized author reuse the type names in a Protocol draft without copying unit IDs, individual relationships or counts? |
+| Collection first | Registering a unit updates the shared registry. An occasion label belongs to Collection. | Can an author choose an existing occasion label in the Protocol draft without implying a planned visit date or a completed assessment? |
+| Work has already started | The Protocol preserves committed versions. Collection keeps response revisions. | How can a researcher see a relevant discrepancy, keep the existing wording or explicitly document a change while preserving chronology? |
+
+For example, a researcher who already entered “School” and “Participant”
+should be able to choose those names when drafting the design. One observed
+parent link does not establish a universal nesting rule. A recorded response
+does not establish eligibility, enrollment, attendance or analysis inclusion.
+Keep identifiers, responses and allocation details out of these suggestions.
+
+For each candidate, identify its authoritative source, intended audience,
+compatible destination, save action and behavior on later edits. Compare the
+typing and decisions required in each starting order. Test repeated use,
+inaccessible sources and preservation of unsaved edits. A future phase plan
+should also distinguish a shared template from a unit-specific schedule and
+actual dates. No new schema, automatic synchronization or phase model has
+been approved by this review brief.

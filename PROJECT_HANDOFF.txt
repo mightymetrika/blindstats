@@ -1,3 +1,27 @@
+# December 16, 2026 - Standing product principle and v59 starting point
+
+v58 closed at a5509d4256bcba8fa2ce0c9cf5bdd1241f984ca7. The Production
+application and acceptance record below remain unchanged.
+
+Design each Study as one coordinated workspace. Researchers should be able
+to start in the Protocol or in an operational module and reuse compatible
+information in either direction. For every new or revised workflow, identify
+what the researcher can stop retyping or reconciling. Keep existing controls
+where they work. An integration should save effort or prevent a specific
+inconsistency without adding routine approvals or a required starting order.
+
+Before designing phases or milestones, review information flow between
+Protocol, Research Units and Collection. Trace both starting points using
+unit types and assessment occasions. Identify what can be shared, what can
+be suggested in a draft and what must remain operational evidence. Bring
+the smallest useful change and any unresolved decisions back for discussion.
+Reverse suggestions into Protocol are proposed. v58 does not implement them.
+
+See docs/vision.md section 19 for the standing design and acceptance criteria
+and docs/research-units-v58.md for the v59 review examples. Preserve edits,
+permissions, blinding and chronology. Never backdate intent or silently
+change a commitment. Opening or browsing a workspace must create no records.
+
 # December 16, 2026 - v58 PRODUCTION RELEASE ACCEPTED
 
 The owner authorized release of application 243ab1739482aa943309e1fcd12a00b7576d44ac
