@@ -1,4 +1,6 @@
 "use client";
+import type { CollectionNames } from "@/lib/protocol/collection-names";
+import { CollectionNameChoices } from "./CollectionNameChoices";
 import { useId, useState } from "react";
 import { RECORDS, type FieldSpec } from "@/lib/protocol/structured-spec";
 import { allEntries, isStructured, normalizeSection, valueLabel, type Entry, type Extra, type Value, type StructuredSection } from "@/lib/protocol/structured";
@@ -35,14 +37,16 @@ function Extras({items,disabled,onChange,addLabel}:{items:Extra[];disabled:boole
 // A newly added hypothesis/stratum is linked to the context it was created from.
 // The record remains independently identifiable and its links are still editable.
 const childrenByKind:Record<string,{kind:string;field:string;label:string}>={question:{kind:"hypothesis",field:"questions",label:"Add linked hypothesis"},assignment:{kind:"stratum",field:"plans",label:"Add linked stratum"}};
-export function StructuredEditor({section,content,sectionKey,onChange,disabled,members,tags,onTagChange}:{section:StructuredSection;content:Protocol;sectionKey:string;onChange:(s:StructuredSection)=>void;disabled:boolean;members:AuthoringMember[];tags:TagDrafts;onTagChange:(key:string,value:string)=>void}){
+export function StructuredEditor({suggestions,section,content,sectionKey,onChange,disabled,members,tags,onTagChange}:{suggestions?:CollectionNames;section:StructuredSection;content:Protocol;sectionKey:string;onChange:(s:StructuredSection)=>void;disabled:boolean;members:AuthoringMember[];tags:TagDrafts;onTagChange:(key:string,value:string)=>void}){
  const [newEntry,setNewEntry]=useState("");
  const change=(patch:Partial<StructuredSection>)=>onChange(normalizeSection({...section,...patch}));
  const recordChange=(entry:Entry)=>change({records:section.records.map(r=>r.id===entry.id?entry:r)});
- const add=(kind:string,values:Entry["values"]={})=>{const id=uid();setNewEntry(id);change({records:[...section.records,{id,kind,name:"",notes:"",values,extras:[]}]});};
+ const add=(kind:string,values:Entry["values"]={},name="")=>{const id=uid();setNewEntry(id);change({records:[...section.records,{id,kind,name,notes:"",values,extras:[]}]});};
  const recordLabel=(r:Entry)=>r.kind==="member"&&!r.name.trim()&&typeof r.values.account==="string"?members.find(m=>m.id===r.values.account)?.label??authoringLabel(content,r):authoringLabel(content,r);
  return <div className="mt-3 space-y-3">
- {Object.entries(RECORDS).filter(([,s])=>s.section===sectionKey).map(([kind,spec])=><section key={kind} className={groupClass}><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold">{groupLabel(spec.label)}</h4><button type="button" className={button} disabled={disabled||section.records.length>=100} onClick={()=>add(kind)}>+ Add {spec.label.toLowerCase()}</button></div>{section.records.filter(r=>r.kind===kind).map(r=>{
+ {Object.entries(RECORDS).filter(([,s])=>s.section===sectionKey).map(([kind,spec])=><section key={kind} className={groupClass}><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold">{groupLabel(spec.label)}</h4><button type="button" className={button} disabled={disabled||section.records.length>=100} onClick={()=>add(kind)}>+ Add {spec.label.toLowerCase()}</button></div>
+ <CollectionNameChoices options={suggestions} kind={kind} records={section.records} disabled={disabled} onAdd={name=>add(kind,{},name)}/>
+ {section.records.filter(r=>r.kind===kind).map(r=>{
  const child=childrenByKind[r.kind];const linked=child?section.records.filter(e=>e.kind===child.kind&&Array.isArray(e.values[child.field])&&(e.values[child.field] as string[]).includes(r.id)):[];
  const renderValue=([key,f]:[string,FieldSpec])=><ValueEditor key={key} spec={f} value={r.values[key]} content={content} entry={r} members={members} disabled={disabled} tagInput={tags[`${r.id}:${key}`]??""} onTagInput={v=>onTagChange(`${r.id}:${key}`,v)} onChange={v=>{const values={...r.values};if(v===undefined)delete values[key];else values[key]=v;recordChange({...r,values});}}/>;
  const referenceFields=Object.entries(spec.fields).filter(([,f])=>f.type==="refs");

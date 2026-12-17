@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { mutateProtocol } from "@/app/studies/[studyId]/protocol/actions";
 import { SECTIONS, STATUS_LABEL, emptyProtocol, addressedCount, timingNote, type Protocol, type Workspace, type Member } from "@/lib/protocol/model";
 
+import { canSuggestNames, type CollectionNames } from "@/lib/protocol/collection-names";
 import { StructuredEditor, StructuredRead } from "./StructuredEditor";
 import { canonical, upgradeProtocol, normalizeSection, structuredError } from "@/lib/protocol/structured";
 import { authoringMembers, pendingTags, sectionCandidate, sectionDirty, sectionError, type TagDrafts } from "@/lib/protocol/authoring";
@@ -24,7 +25,7 @@ function AccessRow({member,disabled,onSave}:{member:Member;disabled:boolean;onSa
   const [access,setAccess]=useState<"none"|"reader"|"editor">(member.access==="editor"||member.access==="reader"?member.access:"none");
   return <div className="flex flex-wrap items-center justify-between gap-2 py-3"><span className="break-all text-sm">{member.name}</span>{member.access==="administrator"||member.access==="restricted"?<span className={muted}>{member.access==="administrator"?"Administrator":"Restricted analyst access"}</span>:<div className="flex items-center gap-2"><select aria-label={`Protocol access for ${member.name}`} value={access} disabled={disabled} className={field} onChange={e=>setAccess(e.target.value as typeof access)}><option value="none">No access</option><option value="reader">Reader</option><option value="editor">Editor</option></select><button className={secondary} disabled={disabled||access===member.access} onClick={()=>onSave(access)}>Save access</button></div>}</div>;
 }
-export function ProtocolWorkspace({studyId,initial}:{studyId:string;initial:Workspace}){
+export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;initial:Workspace;suggestions?:CollectionNames}){
   const router=useRouter();
   const [editing,setEditing]=useState(false);
   const [selected,setSelected]=useState<string>(SECTIONS[0].key);
@@ -165,7 +166,7 @@ export function ProtocolWorkspace({studyId,initial}:{studyId:string;initial:Work
             <label className="mt-3 flex gap-2 text-sm"><input type="checkbox" checked={section.status==="not_applicable"} disabled={pending||(section.status!=="not_applicable"&&(Object.values(section.fields).some(v=>v!=="")||section.notes!==""||section.records.length>0||section.extras.length>0))} onChange={e=>changeApplicability(s.key,e.target.checked)}/>Not applicable</label>
             {section.status!=="not_applicable"&&<>
               {s.key==="background"&&narrative}
-              <StructuredEditor section={section} sectionKey={s.key} content={content} disabled={pending} members={members} tags={tags} onTagChange={(key,value)=>{clearSuccess();setTags(t=>({...t,[key]:value}));}} onChange={next=>{clearSuccess();const removed=new Set(section.records.filter(r=>!next.records.some(n=>n.id===r.id)).map(r=>r.id));if(removed.size)setTags(t=>Object.fromEntries(Object.entries(t).filter(([k])=>!removed.has(k.split(":")[0]))));setContent(p=>({...p,[s.key]:next}));}}/>
+              <StructuredEditor suggestions={canSuggestNames(initial)?suggestions:undefined} section={section} sectionKey={s.key} content={content} disabled={pending} members={members} tags={tags} onTagChange={(key,value)=>{clearSuccess();setTags(t=>({...t,[key]:value}));}} onChange={next=>{clearSuccess();const removed=new Set(section.records.filter(r=>!next.records.some(n=>n.id===r.id)).map(r=>r.id));if(removed.size)setTags(t=>Object.fromEntries(Object.entries(t).filter(([k])=>!removed.has(k.split(":")[0]))));setContent(p=>({...p,[s.key]:next}));}}/>
               {s.key!=="background"&&<details className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15" open={Object.values(editBase[s.key].fields).some(v=>v!=="")}><summary className="cursor-pointer text-sm font-medium">Narrative and rationale (optional)</summary><p className={`${muted} mt-2`}>Write your own explanation or document this section entirely in prose. No need to repeat structured entries.</p>{narrative}</details>}
               {(section.records.length>0||section.extras.length>0||section.notes!=="")&&<details className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15"><summary className="cursor-pointer text-sm font-medium">Preview structured summary</summary><div className="mt-2"><StructuredRead section={section} content={content}/></div></details>}
             </>}
