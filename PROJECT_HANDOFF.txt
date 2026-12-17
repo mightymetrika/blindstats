@@ -1,21 +1,65 @@
-# December 17, 2026 - v60 Implementation 01 local candidate
+# December 17, 2026 - v60 PRODUCTION RELEASE ACCEPTED
 
-Baseline 08f3a2431708355a20e02ffd50471e5b957c2742. v59 is closed.
-See docs/vision.md section 20 for Protocol-first planning, independent
-execution, deliberate amendments and access checks before disclosure.
+Structured Protocol phase durations, Implementation 01a, is accepted.
+Baseline 08f3a2431708355a20e02ffd50471e5b957c2742.
+Accepted application 12f0f3e428110b949281b93184e7e395a8030bcb.
+Production dpl_AXEhP1AZq4hvP59fsUge517HG2pD verified Ready at
+https://blindstats.com and https://blindstats-hlezxobm2-blindstats.vercel.app.
+Previous Production dpl_CLzbGPWxLdA1i27x6Ck7mm9iXSLY.
+Protected Preview dpl_2nEko7CHqkepyM4EUkQKHuFdx8XL,
+https://blindstats-8661hva2e-blindstats.vercel.app.
 
-Study design phase entries now accept an optional fixed duration, range,
-minimum or maximum. Bounded plans may include an explicit default. Preserve
-timing prose and existing typed extra fields. No parsing of old descriptions,
-calendar arithmetic, unit schedules, dashboard access or allocation changes.
-A default describes intent. It establishes no decision about a unit.
+See docs/protocol-phase-durations-v60.md for feature scope, validation,
+evidence checksums, limitations and the proposed next increment.
+Protocol Study design now supports optional fixed, range, minimum-only
+and maximum-only durations, with a compatible optional planned default.
+Narrative and existing typed fields remain available. No arbitrary
+default, inferred schedule or individual participation decision.
+No new registry, permission, allocation or outcome disclosure changes.
 
-Migration 20261217170000_protocol_phase_durations.sql extends the existing
-v2 validator. No stored document rewrite. Check the Development inventory,
-validator and rollback suites before Preview. Include a description-only
-phase, a range with no default, explicit save, reload, exports and preservation
-of earlier commitments. Review temporal relationships separately.
-No v60 deployment or database change is implied by this candidate.
+Authoring full suite 829/829 in 102 files; Windows initial full run 828/829,
+then the corrected focused suite 5/5. TypeScript, lint and build passed.
+Development passed six rollback suites and 20 duration validation probes.
+DevTools hosted acceptance 111/111 reviewed steps, 6/6 authorized writes,
+17/17 screenshots and 14 exports independently reviewed. Reconciled runs
+retained the original evidence without replaying completed writes. Version
+1 history was unchanged after amendment; the synthetic Study was archived.
+Scope was synthetic managed storage and lead role, not a comprehensive
+restricted-role, encrypted-Study or historical-upgrade exercise.
+All 417 accepted source fingerprints matched. No authenticated Production
+test. Production public routes /, /login and /policies returned HTTP 200.
+
+Only 20261217170000_protocol_phase_durations.sql applied to Production.
+Development kfrfemqoalzxwzecyjjf and Production nafujgfnylnvmmhpbpot
+verified 53/53 migrations, stable private validator, empty search path,
+restricted grants and matching normalized body MD5
+fc239f623afad099da7b882df8376403. Seven historical Collection lint warnings
+only. Documentation closeout is separate from the deployed application.
+
+Standing DevTools acceptance assignment guidance
+When preparing an acceptance assignment for BlindStats DevTools, consult
+the current TASK_AUTHORING.md in the separate repository
+mightymetrika/blindstats-devtools. Once published to main, access it at
+https://github.com/mightymetrika/blindstats-devtools/blob/main/TASK_AUTHORING.md.
+If repository access is unavailable or the needed version is not published,
+request that the current repository copy be attached. Reuse supported
+semantic operations wherever practical. Describe unsupported behavior
+through intended outcomes and expected verification; do not invent selectors,
+bindings or write authorization. Distinguish local UI operations from
+persistent writes, each requiring a reviewed contract and independent
+verification. Do not duplicate the operation vocabulary here. DevTools
+remains separately maintained.
+
+Next proposed bounded increment: reuse committed phase plans for optional
+unit-specific planning. Prefer fixed or expressly specified defaults; leave
+undetermined values unresolved. Support either starting point without
+overwriting researcher edits, prior commitments or actual evidence.
+Review indirect disclosure and permission boundaries before connecting
+phase data to dashboards. Treat timing rules, calendar calculation and
+amendment assistance as separate decisions. Apply docs/vision.md sections
+19 and 20. The proposal is not implementation approval.
+Nearby validation feedback is a non-blocking future refinement.
+All entries below are historical.
 
 # December 16, 2026 - v59 PRODUCTION RELEASE ACCEPTED
 

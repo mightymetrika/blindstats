@@ -93,3 +93,15 @@ inaccessible sources and preservation of unsaved edits. A future phase plan
 should also distinguish a shared template from a unit-specific schedule and
 actual dates. No new schema, automatic synchronization or phase model has
 been approved by this review brief.
+
+## v60 structured phase planning
+
+The [v60 Protocol duration increment](protocol-phase-durations-v60.md)
+is released. Phase timing can now be recorded as reusable structured data
+or narrative. Fixed durations and explicit planned defaults may become
+useful downstream starting values. Bounds without a default are not an
+individualized plan. No unit schedules, actual phase events, new lifecycle
+status or date calculation are implemented yet. The next proposed
+increment should reuse the existing registry and committed plan references,
+preserve researcher edits and respect allocation, blinding and outcome
+access boundaries. See the standing [Protocol-first principle](vision.md#20-protocol-first-flexible-execution).
