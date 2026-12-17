@@ -624,3 +624,30 @@ or previewing must not create persistent records.
 Use these questions during design and focused acceptance. Researchers should
 never have to complete a checklist to use the feature. See the
 [Research Units review examples](research-units-v58.md#v59-information-flow-review).
+
+## 20. Protocol first, flexible execution
+
+Encourage prospective planning by making later work easier. A formal
+Protocol remains optional. Prefer structured values where the next workflow
+can use them. Keep explanatory text for rationale, sources and exceptions.
+Offer an appropriate choice of types for custom information. Constrain types
+where calculations or consistent interpretation require it.
+
+- **From Protocol to operations**, offer compatible starting values,
+  autocomplete and defaults with their source. Preserve local edits.
+  A permissible range alone supplies no individual default.
+- **From operations to Protocol**, offer deliberate reuse and, where
+  comparisons are reliable, flag differences for authorized review.
+  A difference may be expected individual variation. Never automatically
+  classify a deviation or rewrite the plan. A recurring change may prompt a
+  proposed draft amendment. Preserve the original commitment, the reason,
+  the later commitment and the operational record separately.
+- **Before disclosure**, check role, Study scope, allocation reveal authority,
+  blinding and decisions that should precede outcome access. Review indirect
+  clues in labels, timing, filters, counts, exports and even discrepancy
+  messages. Enforce restrictions before sending data to a viewer. Permission
+  to schedule a unit alone does not justify showing assignments or outcomes.
+
+For each increment, identify both an action saved and an inference the
+system must avoid. These are design criteria. Automated comparison and
+amendment assistance remain prospective.

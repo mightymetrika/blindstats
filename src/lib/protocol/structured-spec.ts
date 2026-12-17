@@ -1,3 +1,4 @@
+import { durationFields } from "./phase-duration";
 export type FieldSpec = {label:string;type:"text"|"number"|"boolean"|"date"|"tags"|"refs"|"choice"|"account";targets?:string[];options?:string[]};
 export type RecordSpec = {section:string;label:string;fields:Record<string,FieldSpec>};
 export const RECORDS: Record<string,RecordSpec> = {
@@ -147,6 +148,7 @@ export const RECORDS: Record<string,RecordSpec> = {
     "section": "design",
     "label": "Study phase",
     "fields": {
+      ...durationFields,
       "description": {
         "label": "Timing or description",
         "type": "text"

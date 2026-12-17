@@ -277,3 +277,26 @@ describe("protocol workspace",()=>{
   });
 
 });
+
+it("saves a bounded phase with its rationale only on explicit section save",async()=>{
+  vi.mocked(mutateProtocol).mockResolvedValueOnce({ok:true,revision:1});
+  render(<ProtocolWorkspace studyId={study} initial={fixture()}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Create draft"}));
+  const design=within(openSection("Study design"));
+  fireEvent.click(design.getByRole("button",{name:"+ Add study phase"}));
+  const change=(label:string,value:string)=>fireEvent.change(design.getByLabelText(label),{target:{value}});
+  change("Study phase name","Observation");
+  change("Timing or description","Based on site availability");
+  change("Duration specification","Range");
+  change("Time unit","Weeks");
+  change("Minimum duration","2");
+  change("Maximum duration","6");
+  expect(mutateProtocol).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button",{name:"Save section: Study design"}));
+  await waitFor(()=>expect(mutateProtocol).toHaveBeenCalledTimes(1));
+  const action=vi.mocked(mutateProtocol).mock.calls[0][1];
+  expect(action).toMatchObject({kind:"save",revision:0,content:{design:{records:[{
+    kind:"phase",name:"Observation",values:{durationMode:"Range",durationUnit:"Weeks",minimum:2,maximum:6,description:"Based on site availability"}
+  }]}}});
+  expect(JSON.stringify(action)).not.toContain("plannedDefault");
+});

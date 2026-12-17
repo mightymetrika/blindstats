@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import {afterEach,expect,it,vi} from "vitest";
-import {cleanup,render,screen,fireEvent,waitFor} from "@testing-library/react";
+import {act,cleanup,render,screen,fireEvent,waitFor} from "@testing-library/react";
 import {ProtocolWorkspace} from "./ProtocolWorkspace";
 import {CollectionNameChoices} from "./CollectionNameChoices";
 import {collectionNames} from "@/lib/protocol/collection-names";
@@ -47,12 +47,14 @@ it("saves only selected names through the existing section save and preserves ot
   click("Add name Student");
   click("Open section: Data collection plan");
   click("Add name Baseline");
-  click("Save section: Data collection plan");
-  await waitFor(()=>expect(mutateProtocol).toHaveBeenCalledTimes(1));
+  // Flush the asynchronous save transition before inspecting navigation.
+  await act(async()=>{click("Save section: Data collection plan");});
+  expect(mutateProtocol).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("Data collection plan saved.")).toBeInTheDocument();
   expect(mutateProtocol).toHaveBeenCalledWith(study,expect.objectContaining({kind:"save",revision:0,
     content:expect.objectContaining({design:expect.objectContaining({records:[]}),
       collection:expect.objectContaining({records:[{id:expect.any(String),name:"Baseline",kind:"occasion",notes:"",values:{},extras:[]}]})})}));
-  await waitFor(()=>expect(screen.getByRole("button",{name:"Open section: Study design"})).toBeEnabled());
+  expect(screen.getByRole("button",{name:"Open section: Study design"})).toBeEnabled();
   click("Open section: Study design");
   expect(screen.getByLabelText("Research unit name")).toHaveValue("Student");
 });

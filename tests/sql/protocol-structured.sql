@@ -18,6 +18,19 @@ begin
  begin perform public.protocol_save_v2(s,2,jsonb_set(upgraded,'{analysis,extras,0,value}','"false"')); raise exception 'Wrong extra type accepted'; exception when invalid_parameter_value then null; end;
  begin perform public.protocol_save_v2(s,2,jsonb_set(upgraded,'{team,records,0,values,account}',to_jsonb(b::text))); raise exception 'Nonmember account link accepted'; exception when invalid_parameter_value then null; end;
  begin perform public.protocol_save_v2(s,2,jsonb_set(upgraded,'{analysis,status}','"not_applicable"')); raise exception 'Hidden content accepted'; exception when invalid_parameter_value then null; end;
+ -- Exercise the public save and commit path without changing revision history on rejection.
+ upgraded:=jsonb_set(upgraded,'{design,records}',jsonb_build_array(jsonb_build_object(
+   'id',gen_random_uuid(),'kind','phase','name','Observation','notes','','extras','[]'::jsonb,
+   'values','{"description":"Review individually","durationMode":"Range","durationUnit":"Weeks","minimum":2,"maximum":6}'::jsonb)));
+ for result in select x.v from jsonb_array_elements('[
+   {"plannedDefault":7},{"minimum":0},{"maximum":1},{"duration":3},
+   {"durationUnit":"Unknown"},{"durationMode":"Fixed"},{"minimum":"2"},{"maximum":null}
+ ]'::jsonb) x(v) loop
+  begin
+   perform public.protocol_save_v2(s,2,jsonb_set(upgraded,'{design,records,0,values}',(upgraded#>'{design,records,0,values}')||result));
+   raise exception 'Invalid phase accepted %',result;
+  exception when invalid_parameter_value then null; end;
+ end loop;
  if public.protocol_save_v2(s,2,upgraded)<>3 then raise exception 'v2 upgrade failed'; end if;
  begin perform public.protocol_save_v2(s,2,upgraded); raise exception 'Stale save accepted'; exception when serialization_failure then null; end;
  begin perform public.protocol_save_v1(s,3,old_content); raise exception 'Downgrade accepted'; exception when invalid_parameter_value then null; end;

@@ -1,3 +1,4 @@
+import { durationError } from "./phase-duration";
 import { RECORDS, type FieldSpec } from "./structured-spec";
 import type { Protocol, Section, SectionStatus } from "./model";
 export type Scalar = string | number | boolean;
@@ -59,6 +60,7 @@ export function structuredError(p:unknown,sections:readonly {key:string;label?:s
    const spec=RECORDS[e.kind];for(const [k,v] of Object.entries(e.values))if(!Object.hasOwn(spec.fields,k)||!validValue(spec.fields[k],v))return `${location}: check ${spec.fields[k]?.label??k}.`;
    if(!e.name.trim()&&!e.notes.trim()&&!Object.keys(e.values).length&&!e.extras.length)return `${location}: enter some information or remove the empty entry.`;
    if((e.kind==="sample"&&Object.hasOwn(e.values,"target")&&(!Number.isInteger(e.values.target)||Number(e.values.target)<1))||(e.kind==="stratum"&&Object.hasOwn(e.values,"capacity")&&(!Number.isInteger(e.values.capacity)||Number(e.values.capacity)<1)))return `${location}: sample sizes and capacities must be positive integers.`;
+   if(e.kind==="phase"){const issue=durationError(e.values as Entry["values"]);if(issue)return location+": "+issue;}
    entries.set(e.id,e as Entry);
   }
   const filled=Object.values(x.fields).some(v=>(v as string).trim())||x.notes.trim()||x.records.length||x.extras.length;

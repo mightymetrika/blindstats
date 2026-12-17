@@ -1,3 +1,22 @@
+# December 17, 2026 - v60 Implementation 01 local candidate
+
+Baseline 08f3a2431708355a20e02ffd50471e5b957c2742. v59 is closed.
+See docs/vision.md section 20 for Protocol-first planning, independent
+execution, deliberate amendments and access checks before disclosure.
+
+Study design phase entries now accept an optional fixed duration, range,
+minimum or maximum. Bounded plans may include an explicit default. Preserve
+timing prose and existing typed extra fields. No parsing of old descriptions,
+calendar arithmetic, unit schedules, dashboard access or allocation changes.
+A default describes intent. It establishes no decision about a unit.
+
+Migration 20261217170000_protocol_phase_durations.sql extends the existing
+v2 validator. No stored document rewrite. Check the Development inventory,
+validator and rollback suites before Preview. Include a description-only
+phase, a range with no default, explicit save, reload, exports and preservation
+of earlier commitments. Review temporal relationships separately.
+No v60 deployment or database change is implied by this candidate.
+
 # December 16, 2026 - v59 PRODUCTION RELEASE ACCEPTED
 
 Operational Recommendations in Protocol completes the first bidirectional
