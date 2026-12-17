@@ -1,6 +1,6 @@
 # v59 Implementation 01 — Operational recommendations in Protocol
 
-Development candidate based on 8c4b5b9e099384f0560344a0c8e89c5226c92c35.
+Released December 16, 2026. Application baseline 8c4b5b9e099384f0560344a0c8e89c5226c92c35.
 The [workspace principle](vision.md#19-one-coordinated-study-workspace) applies in both directions.
 
 ## Authoring
@@ -38,7 +38,39 @@ matches in that record kind are hidden, including unsaved entries. Case is
 preserved. Manual additions remain available under the existing section limit.
 No new stored state, dependencies, automatic synchronization or model calls.
 
-## Acceptance
+## Acceptance on December 16, 2026
+
+A synthetic Study lead reused four names in four clicks with four focus
+transfers, no retyping and no selection confirmations. All three groups
+appeared beside their manual controls. These observations measure actions
+in a desktop scenario. Time saved and comprehension were not measured.
+One possible refinement is to keep draft status clear after the final
+choice and its explanatory text disappear.
+
+The 11 exports showed revision 2 unchanged through opening, cancellation
+and selection. Revision 3 changed only Study design. Revision 4 saved the
+Collection choices and the preserved Background edit. Reload matched the
+saved draft. Committed version 1 stayed identical. The operational lists
+retained the same two units, one occasion and one published instrument.
+Archival retained the units and removed registration controls.
+
+DevTools reported 200 offline checks and 22 browser fixture checks passed.
+Hosted evidence covered 45 verified steps, 10 authorized writes, 23
+validated RPC reads and 16 reviewed screenshots. Restricted roles, revoked
+membership and encrypted access were outside the lead-only hosted run.
+Development SQL tests separately exercised denial cases. The server-side
+Preview mapping relied on operator evidence. No Production data was used
+for that exercise.
+
+Accepted source archive SHA-256
+`964880f787c8ece32de83e4e02a913ec383b81c78c289389db71583dff0194a8`
+
+Hosted evidence archive SHA-256
+`19f63ba86ddd6b889083a74186f43020b9ce3b8821764542b9dee637eccfb433`
+
+## Original acceptance procedure
+
+Retained for reference. The v59 checks are complete.
 
 Local checks use the complete application suite, lint, type checking and build.
 For Development only, verify the 51 baseline migrations and single pending

@@ -68,8 +68,8 @@ Lifecycle phase/event configuration, Protocol-assisted phase recommendations, pl
 
 ## v59 information flow review
 
-This is the agreed next design review. The examples below describe proposals
-for discussion, separate from the accepted v58 release. Apply the
+The [v59 outcome](protocol-operational-names-v59.md) documents the released
+name suggestions. The original review questions below remain historical. Apply the
 [coordinated workspace principle](vision.md#19-one-coordinated-study-workspace)
 before introducing phases, milestones or additional configuration.
 

@@ -1,3 +1,43 @@
+# December 16, 2026 - v59 PRODUCTION RELEASE ACCEPTED
+
+Operational Recommendations in Protocol completes the first bidirectional
+name reuse review. See docs/protocol-operational-names-v59.md for the
+authoring workflow, disclosure boundary and acceptance evidence.
+
+Accepted application 581d327c88627dad672f0907b3ab402152dc2ea3
+Application baseline 8c4b5b9e099384f0560344a0c8e89c5226c92c35
+Previous synchronized closeout a5509d4256bcba8fa2ce0c9cf5bdd1241f984ca7
+Production dpl_CLzbGPWxLdA1i27x6Ck7mm9iXSLY verified Ready at https://blindstats.com
+https://blindstats-6oiuje3qd-blindstats.vercel.app
+Previous Production dpl_DaBAeicKKvSPqKsQEbifr9eM1ciw
+Protected Preview dpl_5yeMKSyozapfiaBZbVTk1TjXKErS
+https://blindstats-fvwtbl9ah-blindstats.vercel.app
+
+An authorized researcher can add existing unit types, assessment occasion
+labels and published instrument titles to an editable Protocol draft.
+Only explicit saves persist edits. Committed versions remain unchanged.
+In the synthetic hosted exercise, four clicks reused four names without
+retyping or confirmation. No new operational records resulted from reuse.
+
+803/803 application tests in 100 files, TypeScript, lint and build passed.
+Development passed 6/6 rollback suites. Hosted acceptance passed 45/45
+steps, with 10/10 approved writes. Independent review covered 11 exports,
+16 screenshots, 85 scoped hashes and the full 412-file candidate.
+Production applied only 20261217030000_protocol_collection_names.sql.
+Development kfrfemqoalzxwzecyjjf and Production nafujgfnylnvmmhpbpot
+verified 52/52 migrations and the RPC definition, security and grants.
+Seven historical Collection lint warnings only. Production alias verified
+with HTTP 200 on /, /login and /policies. No authenticated Production test.
+The documentation commit is separate from the deployed application.
+
+Proposed next discussion, subject to researcher review
+Compare rolling entry with variable-duration intervention phases. Identify
+what can be reused from Protocol and Collection, including existing Study
+phases. Distinguish shared plans, per-unit schedules and recorded events.
+Show what researchers can stop entering twice before adding any controls.
+No phase model, new registry or enrollment module has been approved.
+Continue to apply docs/vision.md section 19. Entries below are historical.
+
 # December 16, 2026 - Standing product principle and v59 starting point
 
 v58 closed at a5509d4256bcba8fa2ce0c9cf5bdd1241f984ca7. The Production
