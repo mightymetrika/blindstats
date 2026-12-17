@@ -1,6 +1,6 @@
-# v58 Implementation 01 — Research Unit Foundation and Collection Continuity
+# v58 Implementation 01a — Research Unit Foundation and Collection Continuity
 
-Candidate against authoritative v57 documentation closeout `673424f6e8c9681b7c6fc711485a386365d8c05e`. Not yet accepted or deployed.
+Released December 16, 2026. See the acceptance record below.
 
 ## Researcher experience
 
@@ -18,12 +18,49 @@ Projection is limited to registry metadata, parent identities, registration and 
 
 Study-wide totals and matching count are computed in the database, independent of the 50-row list page. Task counts use existence of response revisions, not the number of revisions. The selected unit and task lookup remain Study-scoped. Offset pagination is not a historical snapshot: concurrent registrations can change subsequent pages. No new dependency or visualization library is added.
 
-## Acceptance gates
+## Production release and acceptance
 
-1. Local: exact baseline and normalized source hashes, changed-file allowlist, complete existing/new Vitest suite (`--maxWorkers=2`), lint, TypeScript and local Next build. Historical seven Collection schema lint warnings may remain; investigate new warnings/errors.
-2. Development only: confirm linked project `kfrfemqoalzxwzecyjjf`, 50/50 baseline inventory before adding migration, then 51/51 after approved migration. Run `tests/sql/research-units-foundation.sql` and existing Collection foundation, standalone, exact export, AI continuity, randomization and relevant Study activity regressions. The new SQL fixture rolls back synthetic rows, including the usage changes. Test mixed access, protection, pagination and corrected responses. Never run fixture SQL in Production.
-3. Protected Preview of exact accepted candidate: use DevTools from its separate repository if supported; otherwise use a minimal authorized browser fallback. Provision only a synthetic Development Study. Verify empty state, register parent and child with explicit parent, verify shared UUID in Collection, register in Collection and observe in Research units, set up and record/correct a synthetic task, confirm counts and direct task link, search/filter, read-only archive, unauthorized access and no scientific writes on opening/filtering. Preserve screenshot evidence and archive the fixture after acceptance when authorized.
-4. Review any findings before commit/push/release. Verify GitHub identity `mightymetrika` before remote mutations. Production `nafujgfnylnvmmhpbpot` is explicitly excluded from this checkpoint. Never deploy without separate approval.
+The owner authorized release of application 243ab1739482aa943309e1fcd12a00b7576d44ac
+from v57 closeout 673424f6e8c9681b7c6fc711485a386365d8c05e.
+Production dpl_DaBAeicKKvSPqKsQEbifr9eM1ciw was created December 16, 2026
+at 16:37:17 PST and verified Ready at https://blindstats.com.
+Deployment URL https://blindstats-5f276fgm3-blindstats.vercel.app
+Previous Production dpl_5Gx17svWFQTmA3wwbCuu4bpn9Nxo
+Protected Preview dpl_25jxB6zYgDksynzwWkwfQMDrcfyQ
+Preview URL https://blindstats-m2f57tgdh-blindstats.vercel.app
+
+Study administrators can register and inspect units through the existing
+Collection registry. The workspace retains parent links, offers Protocol
+unit type recommendations and counts each task with a recorded response
+once across corrections. Registration and task counts establish neither
+enrollment nor actual assessment dates, attrition or analysis inclusion.
+
+Local acceptance included 787/787 tests in 97 files with two workers and a
+20-second timeout before the final JSX correction. After correction, 6/6
+focused tests, lint, TypeScript and local build passed. Development ran
+seven rollback SQL suites. DevTools v0.6.2 Implementation 03a verified
+33/33 hosted steps and 13/13 approved writes across reconciled runs.
+The interrupted run was retained. Completed writes were not replayed.
+Independent review confirmed 71/71 normalized source hashes, 9/9 screenshot
+hashes and visual states, unchanged committed Protocol and archived fixture.
+Hosted testing used one account. Isolated analyst access was not separately
+exercised in the browser. Development SQL covered unauthorized access.
+Preview server-side mapping relied on operator evidence. No authenticated
+Production workflow or synthetic Production fixture was run.
+
+Production applied only 20261216190000_create_research_unit_projection.sql.
+Development kfrfemqoalzxwzecyjjf and Production nafujgfnylnvmmhpbpot both
+verified 51/51. The normalized function definition MD5 matched across both
+projects (12a82391994c93b155330d6a0b34a168). Security-definer, stability
+and execute privilege checks passed. Only seven historical Collection lint
+warnings remained. The repository stayed linked to Development. Production
+public Supabase URL, live alias and HTTP 200 on /, /login and /policies
+were verified. Release checks covered 72 scoped fingerprints and all 404
+archived files. The Production source ZIP matched the hosted evidence.
+Source ZIP SHA-256
+238a3181aaf8aaa37e3ce33d38f7daeda3a55802bc20b2b5b4008a6968fc995c
+Hosted evidence ZIP SHA-256
+8a4c339e8fa9467f37939b74bc3770fc4ae98b48a62fb060008c868b1fbd29fb
 
 ## Deferred design
 
