@@ -1,6 +1,7 @@
 "use client";
+import { AssessmentSchedule } from "./AssessmentSchedule";
 import { PhaseEditor, UnitPhases, type Job } from "./PhasePlanning";
-import { phaseFilters, type PhaseFilter } from "@/lib/research-units/phases";
+import { phaseFilters, type PhaseFilter, type PhaseOverview } from "@/lib/research-units/phases";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -53,8 +54,12 @@ export function ResearchUnitsWorkspace({
   const [returnUnit, setReturnUnit] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const editor = useRef<HTMLDivElement>(null);
+  const selectedPhase = phases?.catalog?.find((entry) => entry.key === filters.focus);
+  const phaseLabel = (entry: NonNullable<PhaseOverview["catalog"]>[number]) =>
+    entry.name + " · " + (entry.version ? "Protocol v" + entry.version + " entry " + entry.position : "Study phase");
   const phaseEnabled = !!phases && !archived;
-  const canSelect = phaseEnabled && !job;
+  const [scheduling, setScheduling] = useState(false);
+  const canSelect = phaseEnabled && !job && !scheduling;
   const chosen = (id: string) => targets.some((t) => t.id === id);
   const extra = overview.units.filter((t) => !chosen(t.id));
   const allOnPage = extra.length === 0;
@@ -249,13 +254,13 @@ export function ResearchUnitsWorkspace({
               }),
             );
           }}
-          className="mt-3 flex flex-wrap items-end gap-2"
+          className={phases ? "mt-3 grid items-end gap-3 md:grid-cols-2 lg:grid-cols-3" : "mt-3 flex flex-wrap items-end gap-2"}
         >
-          <label className="grid flex-1 gap-1 text-sm">
+          <label className={phases ? "grid min-w-0 gap-1 text-sm" : "grid flex-1 gap-1 text-sm"}>
             Search ID or unit type
             <input className={field} name="q" defaultValue={filters.q} maxLength={128} />
           </label>
-          <label className="grid gap-1 text-sm">
+          <label className={phases ? "grid min-w-0 gap-1 text-sm" : "grid gap-1 text-sm"}>
             Assessment activity
             <select className={field} name="progress" defaultValue={filters.progress}>
               <option value="all">All units</option>
@@ -266,21 +271,21 @@ export function ResearchUnitsWorkspace({
           </label>
           {phases && (
             <>
-              <label className="grid gap-1 text-sm">
+              <label className="grid min-w-0 gap-1 text-sm">
                 Saved phase
-                <select className={field + " max-w-56"} name="focus" defaultValue={filters.focus ?? ""}>
+                <select className={field} name="focus" defaultValue={filters.focus ?? ""}>
                   <option value="">All phases</option>
                   {filters.focus && !phases.catalog?.some((c) => c.key === filters.focus) && (
                     <option value={filters.focus}>Unavailable phase</option>
                   )}
                   {phases.catalog?.map((c) => (
                     <option key={c.key} value={c.key}>
-                      {c.name} · {c.version ? "Protocol v" + c.version + " entry " + c.position : "Study phase"}
+                      {phaseLabel(c)}
                     </option>
                   ))}
                 </select>
               </label>
-              <label className="grid gap-1 text-sm">
+              <label className="grid min-w-0 gap-1 text-sm">
                 Phase activity
                 <select className={field} name="phase" defaultValue={filters.phase ?? "all"}>
                   {Object.entries(phaseFilters).map(([key, value]) => (
@@ -290,7 +295,7 @@ export function ResearchUnitsWorkspace({
                   ))}
                 </select>
               </label>
-              <label className="grid max-w-full gap-1 text-sm">
+              <label className="grid min-w-0 gap-1 text-sm">
                 Exact unit type
                 <input className={field} name="type" list="phase-unit-types" defaultValue={filters.type ?? ""} />
               </label>
@@ -301,16 +306,20 @@ export function ResearchUnitsWorkspace({
               </datalist>
             </>
           )}
-          <button className={button}>Search</button>
-          <Link className={secondary} href={base}>
-            Clear filters
-          </Link>
+          <div className={phases ? "flex flex-wrap items-center gap-2" : "contents"}>
+            <button className={button}>Search</button>
+            <Link className={secondary} href={base}>
+              Clear filters
+            </Link>
+          </div>
         </form>
         {phases && filters.focus && (
-          <p className="mt-2 text-xs">
-            Phase activity and the Phases column refer to the selected phase version. Summary counts remain
-            Study-wide.
-          </p>
+          <div className="mt-4 border-t border-black/10 pt-3 dark:border-white/15">
+            <p className="text-sm font-semibold [overflow-wrap:anywhere]">
+              Comparing {selectedPhase ? phaseLabel(selectedPhase) : "unavailable phase"}
+            </p>
+            <p className="mt-1 text-xs">Phase activity and the Phases column use this selection. Summary counts remain Study-wide.</p>
+          </div>
         )}
         {phases && filters.parent && (
           <p className="mt-3 text-sm">
@@ -358,6 +367,16 @@ export function ResearchUnitsWorkspace({
               </button>
             )}
           </div>
+        )}
+        {phases && !job && (
+          <AssessmentSchedule
+            key={studyId}
+            studyId={studyId}
+            units={targets.map((t) => t.id)}
+            archived={archived}
+            setOpen={setScheduling}
+            refresh={() => router.refresh()}
+          />
         )}
         <p className="mt-3 text-sm">
           {overview.matched} matching units · {overview.totals.units} registered
@@ -566,7 +585,7 @@ export function ResearchUnitsWorkspace({
                     unit={selected}
                     phases={phases}
                     readOnly={archived}
-                    disabled={!!job}
+                    disabled={!!job || scheduling}
                     begin={begin}
                   />
                 </>

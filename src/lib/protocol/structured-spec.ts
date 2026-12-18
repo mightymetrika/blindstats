@@ -412,6 +412,8 @@ export const RECORDS: Record<string,RecordSpec> = {
           "phase"
         ]
       },
+      "assessmentAnchor": {"label": "Schedule from", "type": "choice", "options": ["Planned start", "Planned end", "Actual start", "Actual end"]},
+      "offsetDays": {"label": "Offset in calendar days", "type": "number"},
       "timing": {
         "label": "Timing",
         "type": "text"

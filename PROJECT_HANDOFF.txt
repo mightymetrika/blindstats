@@ -1,3 +1,18 @@
+# v62 Implementation 01 - local candidate, pending validation
+
+Baseline 0ae5e7cbda3b210ac22723641530504847126fa9. Production remains v61.
+Read docs/assessment-scheduling-v62.md for scope, timing rules, Collection
+reuse, report limits, permissions, review and stopping criteria.
+Local application and build first. Then Development migration and rollback
+validation, protected Preview, DevTools acceptance and independent visual
+review. Obtain explicit release authorization before any Production change.
+
+Preserve previously accepted UI outside each update. Limit v62 to Protocol
+occasion timing, assessment scheduling and reporting, and the documented
+registry filter correction. Record unrelated findings separately. Require
+evidence-based decisions and focused comparison screenshots for design fixes.
+Reassess platform priorities at the end of this research unit effort.
+
 # December 18, 2026 - v61 PRODUCTION RELEASE ACCEPTED
 
 Research Unit Planning and Phase Tracking, Implementation 01a.

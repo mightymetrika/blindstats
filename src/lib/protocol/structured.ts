@@ -60,6 +60,11 @@ export function structuredError(p:unknown,sections:readonly {key:string;label?:s
    const spec=RECORDS[e.kind];for(const [k,v] of Object.entries(e.values))if(!Object.hasOwn(spec.fields,k)||!validValue(spec.fields[k],v))return `${location}: check ${spec.fields[k]?.label??k}.`;
    if(!e.name.trim()&&!e.notes.trim()&&!Object.keys(e.values).length&&!e.extras.length)return `${location}: enter some information or remove the empty entry.`;
    if((e.kind==="sample"&&Object.hasOwn(e.values,"target")&&(!Number.isInteger(e.values.target)||Number(e.values.target)<1))||(e.kind==="stratum"&&Object.hasOwn(e.values,"capacity")&&(!Number.isInteger(e.values.capacity)||Number(e.values.capacity)<1)))return `${location}: sample sizes and capacities must be positive integers.`;
+   if(e.kind==="occasion" && ("assessmentAnchor" in e.values || "offsetDays" in e.values)){
+    const {phases,assessmentAnchor,offsetDays}=e.values;
+    if(!assessmentAnchor || !Array.isArray(phases) || phases.length!==1 || typeof offsetDays!=="number" || !Number.isInteger(offsetDays) || Math.abs(offsetDays)>36500)
+      return location+": for scheduling, link exactly one Study phase, choose a date and enter a whole-day offset from -36500 to 36500.";
+   }
    if(e.kind==="phase"){const issue=durationError(e.values as Entry["values"]);if(issue)return location+": "+issue;}
    entries.set(e.id,e as Entry);
   }
