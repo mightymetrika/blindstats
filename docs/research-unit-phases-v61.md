@@ -1,6 +1,6 @@
 # Research Unit Planning and Phase Tracking
 
-## v61 Implementation 01 candidate
+## v61 Implementation 01a | Released December 18, 2026
 
 The Study creator can plan across existing registered units, adjust exceptions,
 record actual dates and compare progress without a separate tracking sheet.
@@ -64,21 +64,52 @@ blinding must be preserved. Review delegation separately before expanding access
 The phase projection excludes Protocol drafts, assignment and outcome data.
 Local definitions and revisions consume Collection allowance.
 
-### Acceptance and stopping point
+### Release and evidence
 
-- Run application tests, type checking, lint and build locally. Apply the sole
-  new migration in Development before using the new overview RPC. Run
-  tests/sql/unit-phase-planning.sql and the six prior rollback suites. Verify
-  permissions and archived behavior independently of the UI.
-- For protected Preview, use the current DevTools task-authoring guidance in
-  PROJECT_HANDOFF.txt. Demonstrate two different unit plans from one shared
-  application without retyping phase names or fixed values. Leave an unresolved
-  range blank, then individualize one unit. Verify no other unit changes.
-  Check reapplication, local reuse, history, a correction and saved-phase
-  comparison. Independently verify each persistent operation and archival.
-  Distinguish tested roles from untested roles. Do not infer elapsed time savings.
-- Proposed v62 completes this first effort with planned assessment timing,
-  links to authorized Collection task evidence and a useful progress report.
-  Stop when a researcher can plan, record and review unit progress across a
-  Study without maintaining a parallel schedule. Reassess further expansion
-  alongside other platform priorities.
+- Accepted application `829f70b58e9a345448dd6666459696fa3d0f340a` on parent `8239290b0ec194dfd20a9e8400f404e6229bb757`.
+- Protected Preview `dpl_3raxzFJUkgyuM7NJrUYUdZGkRang` at https://blindstats-n7uuurcy5-blindstats.vercel.app.
+- Production `dpl_3TNiQaWCxCoRnZbBSJFCbnYfkSnu` at https://blindstats-ecb3xq5sd-blindstats.vercel.app, verified Ready on https://blindstats.com. Public requests to /, /login and /policies returned HTTP 200. Authenticated workflows were exercised on Preview only.
+- The release applied only `20261218010000_unit_phase_planning.sql` and `20261218020000_type_unit_phase_seen_array.sql`. The latter explicitly types the duplicate-check array and cleared the new lint warning. Retain both in order.
+- Development `kfrfemqoalzxwzecyjjf` and Production `nafujgfnylnvmmhpbpot` reached 55/55. Checks covered nine phase functions, access grants, two RLS tables with immutability triggers and the unchanged Protocol validator. Seven historical Collection lint warnings remain.
+- Windows passed 867/867 tests in 104 files, type checking, lint and build. Development passed 7/7 rollback suites and 20 duration probes.
+
+The creator workflow passed 15/15 reviewed steps across two Edge sessions.
+An initial DevTools permission assumption interrupted verification after
+Study creation. The second session reconciled that same fixture before
+continuing. No creation replay or paid model call was recorded.
+
+One application created six plans for two children while excluding their
+parent. A planned six-day Observation for A left B unresolved. Reapplication
+kept all six without a new revision. Correcting the actual end from January
+14 to January 15 preserved both the earlier observation and January 8–13
+plan. Both children reused one local Review definition. The archived fixture
+retained eight plans and twelve revisions. Protocol exports stayed identical
+from commitment through archival. Nine filter results and three reloads
+matched expectations. Shared phase names and durations required no retyping
+for B. No elapsed-time or comprehension claim is supported.
+
+Independent review checked 426 source fingerprints, 70 evidence hashes,
+seven prior-session hashes and 16 screenshots. The exercise involved a
+single creator with managed storage. Restricted roles, encrypted Studies,
+concurrency, scale, repeated cycles and amendments were outside hosted
+coverage. Preview backend mapping relied on operator verification.
+
+SHA-256 references
+
+- Accepted Git archive `18b4d19f57c6dbf8e23bbba47c5dbdc89e6f474e0e2ecefc65efc3a7a040e9c9`
+- Original hosted evidence `25b0ebc7a2d4a64ad56376843d374db7db7d6a6686870bdf58c1c9270bbfa229`
+- Prior session `50cad4e5c280e8cdce48d95d0585f2dacdd8032913a016a29fa3a65ddee76a5e`
+
+### Proposed v62 completion criteria
+
+In comparison.png, Search shrank to about 47 pixels and Saved phase clipped
+the selected entry. Wrap filters across responsive rows, give Search usable
+width and show the full selected phase, version and entry beside results.
+Check narrow and wide layouts with long, similar names. Preserve filter
+semantics, focus and Study-wide denominators.
+
+Connect planned assessment timing to authorized Collection tasks without
+copying responses or inferring missingness. Include a usable progress report
+and export. Recheck indirect disclosure through counts, dates and exports.
+Stop this first initiative when researchers can plan, record and review
+unit progress without maintaining a parallel schedule.

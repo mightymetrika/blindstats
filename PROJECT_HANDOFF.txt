@@ -1,13 +1,29 @@
-# December 17, 2026 - v61 Implementation 01 candidate for local validation
+# December 18, 2026 - v61 PRODUCTION RELEASE ACCEPTED
 
-Research Unit Planning and Phase Tracking builds on the v60 closeout
-8239290b0ec194dfd20a9e8400f404e6229bb757. No v61 release is implied.
-See docs/research-unit-phases-v61.md for the workflow, permissions,
-acceptance criteria and proposed stopping point for this initiative.
-One pending migration, 20261218010000_unit_phase_planning.sql, must
-precede use of the updated Research units page in each environment.
-Keep hosted Development validation, protected Preview acceptance and
-explicit Production authorization separate. Retain v60 DevTools guidance.
+Research Unit Planning and Phase Tracking, Implementation 01a.
+Prior closeout 8239290b0ec194dfd20a9e8400f404e6229bb757
+Deployed application 829f70b58e9a345448dd6666459696fa3d0f340a
+Production dpl_3TNiQaWCxCoRnZbBSJFCbnYfkSnu
+https://blindstats.com and https://blindstats-ecb3xq5sd-blindstats.vercel.app
+Previous Production dpl_AXEhP1AZq4hvP59fsUge517HG2pD.
+Release transcript BlindStats_v61_Production_20261218_080803.txt.
+The documentation closeout is separate from the deployed application.
+
+Development and Production both reached 55/55 migrations. Both phase
+migrations are required. Only seven historical Collection warnings remain.
+Windows passed 867 tests in 104 files, TypeScript, lint and build.
+Development passed seven rollback suites and 20 duration probes.
+Hosted acceptance passed 15/15 steps on one synthetic creator Study.
+See docs/research-unit-phases-v61.md for evidence, scope and limitations.
+
+Next proposed v62 work
+Plan assessment timing, reuse Collection task evidence and deliver a
+permission-aware progress report and export. Include the registry filter
+layout correction recorded in the v61 guide. Keep planned, observed and
+unknown states separate. Avoid repeat entry. After this bounded effort,
+reassess other platform priorities before extending the tracker further.
+Consult the current TASK_AUTHORING.md in mightymetrika/blindstats-devtools
+for each new assignment. Request the current copy if unavailable.
 
 # December 17, 2026 - v60 PRODUCTION RELEASE ACCEPTED
 

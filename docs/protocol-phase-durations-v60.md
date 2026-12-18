@@ -124,13 +124,9 @@ The release transcript dated December 17, 2026 (15:02:45 PST start) verified:
 The documentation closeout is separate from the deployed application;
 no redeployment is required.
 
-## Next bounded increment (proposed)
+## Subsequent release
 
-Use the structured phase definitions to reduce entry work in Research Units.
-Inspect existing identities, approved source versions and permission boundaries.
-Consider an optional per-unit planned duration initialized from fixed duration
-or an explicit default, leaving unresolved ranges unresolved. Preserve local
-edits, actual events and prior commitments. Review disclosure risks before any
-phase information is sent to a viewer. Date calculation, operational phase
-relationships and deviations remain separate decisions. No new implementation
-is authorized by this proposal.
+[v61 Research Unit Planning and Phase Tracking](research-unit-phases-v61.md)
+uses committed phase definitions for optional planning. Existing plans keep
+their source version. Ranges without a default remain unresolved until a
+researcher chooses a duration. Operational changes leave Protocol intact.
