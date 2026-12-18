@@ -1,3 +1,14 @@
+# December 17, 2026 - v61 Implementation 01 candidate for local validation
+
+Research Unit Planning and Phase Tracking builds on the v60 closeout
+8239290b0ec194dfd20a9e8400f404e6229bb757. No v61 release is implied.
+See docs/research-unit-phases-v61.md for the workflow, permissions,
+acceptance criteria and proposed stopping point for this initiative.
+One pending migration, 20261218010000_unit_phase_planning.sql, must
+precede use of the updated Research units page in each environment.
+Keep hosted Development validation, protected Preview acceptance and
+explicit Production authorization separate. Retain v60 DevTools guidance.
+
 # December 17, 2026 - v60 PRODUCTION RELEASE ACCEPTED
 
 Structured Protocol phase durations, Implementation 01a, is accepted.
