@@ -45,7 +45,7 @@ export function MembershipOverview({ membership, billing, checkoutAvailable, col
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <article className={card}><h3 className="text-lg font-semibold">Free</h3><p className="mt-2 text-2xl font-semibold">$0</p><ul className="mt-4 space-y-2 text-sm"><li>3 active sponsored Studies</li><li>100 MiB hosted research storage</li><li>1,000 units per new randomization plan</li><li>25 MiB hosted collection data</li></ul></article>
         <article className={card}><h3 className="text-lg font-semibold">Pro</h3><p className="mt-2 text-2xl font-semibold">$10 <span className="text-sm font-normal">USD/month + applicable tax</span></p><ul className="mt-4 space-y-2 text-sm"><li>20 active sponsored Studies</li><li>1 GiB hosted research storage</li><li>10,000 units per new randomization plan</li><li>250 MiB hosted collection data</li></ul>
-          {upgrade && checkoutAvailable ? <UpgradeButton /> : upgrade ? <p className="mt-4 text-sm">Checkout is currently unavailable.</p> : membership.planCode === "pro" ? <p className="mt-4 text-sm font-medium">Your current plan</p> : null}
+          {upgrade && checkoutAvailable ? <UpgradeButton /> : upgrade ? <div className="mt-4 text-sm"><p>Checkout is currently unavailable.</p><p>This deployment is not configured for checkout. Your current access is unchanged.</p></div> : membership.planCode === "pro" ? <p className="mt-4 text-sm font-medium">Your current plan</p> : null}
           <p className="mt-3 text-sm text-black/60 dark:text-white/60">Renews monthly until canceled. Manage payment details and cancellation through Link.</p>
         </article>
       </div>

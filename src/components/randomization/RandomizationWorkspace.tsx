@@ -111,6 +111,7 @@ function PlanEditor({ studyId, execute, busy, requestId, initialPlan, protocolRe
     });
   }
   return <Section title="Randomization plan"><form onSubmit={submit} className="space-y-4">
+    {!initialPlan && <p className={muted}>This plan starts with editable defaults. A general “Random assignment” label cannot select a method. Choose the method and replace A and B with the intended arms. Include a team member only if units will be assigned to that person.</p>}
     <Field label="Method"><select className={inputClass} value={method} onChange={e=>setMethod(e.target.value as RandomizationMethod["kind"])}>{Object.entries(METHOD_LABELS).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></Field>
     <p className={muted}>{complete?"Final counts are fixed at the specified capacities.":method==="independent"?"Each assignment uses the target probabilities independently; final counts are not fixed.":method==="merged-block"?"Two independently shuffled basis sequences are merged. Exact final balance is not guaranteed.":"Each completed block has the specified allocation ratio."}</p>
     <fieldset className="space-y-2"><legend className="text-sm font-medium">Treatment arms</legend>

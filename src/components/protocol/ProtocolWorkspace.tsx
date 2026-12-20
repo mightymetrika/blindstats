@@ -15,6 +15,16 @@ const secondary="rounded-lg border border-black/15 px-4 py-2 text-sm font-medium
 const primary="rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-40";
 const field="w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm dark:border-white/20 disabled:opacity-60";
 const muted="text-sm text-black/60 dark:text-white/60";
+function TimelineTime({value}:{value:string}){
+  const [expanded,setExpanded]=useState(false);
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime()))return <span>{value}</span>;
+  return <span className="inline-flex flex-wrap items-baseline gap-x-2">
+    <time dateTime={value}>{date.toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"medium",timeZone:"UTC"})} UTC</time>
+    <button type="button" className="underline" onClick={()=>setExpanded(!expanded)} aria-expanded={expanded}>Exact time</button>
+    <span className="break-all" hidden={!expanded}>{value}</span>
+  </span>;
+}
 const utc=(v:string)=>`${v.replace("T"," ").replace(/(?:\+00:00|Z)$/," UTC")}`;
 const equal=(a:Protocol,b:Protocol)=>canonical(a)===canonical(b);
 
@@ -30,12 +40,20 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
   const [editing,setEditing]=useState(false);
   const [selected,setSelected]=useState<string>(SECTIONS[0].key);
   const navigationId=useId();
+  const [returnId,setReturnId]=useState("");
+  const focusTarget=useRef("");
   const previousSelection=useRef(selected);
   const sectionId=(key:string)=>`${navigationId}-${key}`;
   useEffect(()=>{
     if(previousSelection.current===selected)return;
     previousSelection.current=selected;
-    const heading=document.getElementById(`${navigationId}-${selected}-heading`);
+    const section=document.getElementById(`${navigationId}-${selected}`);
+    const target=focusTarget.current;
+    focusTarget.current="";
+    const heading=(target==="phases" ? section?.querySelector<HTMLElement>('[data-entry-group="phase"]')
+      : target ? Array.from(section?.querySelectorAll<HTMLDetailsElement>("[data-entry-id]")??[]).find(el=>el.dataset.entryId===target) : null)
+      ?? document.getElementById(`${navigationId}-${selected}-heading`);
+    if(heading instanceof HTMLDetailsElement)heading.open=true;
     heading?.focus({preventScroll:true});
     heading?.scrollIntoView?.({block:"start"});
   },[selected,navigationId]);
@@ -92,7 +110,7 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
       }catch{setMessage({error:true,text:"Unable to complete the action. Refresh and try again.",scope});}
     });
   };
-  const beginEdit=()=>{document.getElementById(`${sectionId(selected)}-heading`)?.focus({preventScroll:true});const next=upgradeProtocol(saved);setContent(next);setEditBase(next);setEditRevision(initial.draft?.revision??0);setTags({});setEditing(true);setMessage(null);};
+  const beginEdit=()=>{setReturnId("");document.getElementById(`${sectionId(selected)}-heading`)?.focus({preventScroll:true});const next=upgradeProtocol(saved);setContent(next);setEditBase(next);setEditRevision(initial.draft?.revision??0);setTags({});setEditing(true);setMessage(null);};
   const saveDraft=(key?:string,atEnd=false)=>{
     if(pending||stale)return;
     const candidate=key?sectionCandidate(editBase,content,key):content;
@@ -166,7 +184,11 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
             <label className="mt-3 flex gap-2 text-sm"><input type="checkbox" checked={section.status==="not_applicable"} disabled={pending||(section.status!=="not_applicable"&&(Object.values(section.fields).some(v=>v!=="")||section.notes!==""||section.records.length>0||section.extras.length>0))} onChange={e=>changeApplicability(s.key,e.target.checked)}/>Not applicable</label>
             {section.status!=="not_applicable"&&<>
               {s.key==="background"&&narrative}
-              <StructuredEditor suggestions={canSuggestNames(initial)?suggestions:undefined} section={section} sectionKey={s.key} content={content} disabled={pending} members={members} tags={tags} onTagChange={(key,value)=>{clearSuccess();setTags(t=>({...t,[key]:value}));}} onChange={next=>{clearSuccess();const removed=new Set(section.records.filter(r=>!next.records.some(n=>n.id===r.id)).map(r=>r.id));if(removed.size)setTags(t=>Object.fromEntries(Object.entries(t).filter(([k])=>!removed.has(k.split(":")[0]))));setContent(p=>({...p,[s.key]:next}));}}/>
+              <StructuredEditor returnToOccasion={s.key==="design"&&returnId&&content.collection.records.some(r=>r.id===returnId)?()=>{
+                focusTarget.current=returnId;
+                setReturnId("");
+                selectSection("collection");
+              }:undefined} visitPhases={id=>{setReturnId(id);focusTarget.current="phases";selectSection("design");}} suggestions={canSuggestNames(initial)?suggestions:undefined} section={section} sectionKey={s.key} content={content} disabled={pending} members={members} tags={tags} onTagChange={(key,value)=>{clearSuccess();setTags(t=>({...t,[key]:value}));}} onChange={next=>{clearSuccess();const removed=new Set(section.records.filter(r=>!next.records.some(n=>n.id===r.id)).map(r=>r.id));if(removed.size)setTags(t=>Object.fromEntries(Object.entries(t).filter(([k])=>!removed.has(k.split(":")[0]))));setContent(p=>({...p,[s.key]:next}));}}/>
               {s.key!=="background"&&<details className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15" open={Object.values(editBase[s.key].fields).some(v=>v!=="")}><summary className="cursor-pointer text-sm font-medium">Narrative and rationale (optional)</summary><p className={`${muted} mt-2`}>Write your own explanation or document this section entirely in prose. No need to repeat structured entries.</p>{narrative}</details>}
               {(section.records.length>0||section.extras.length>0||section.notes!=="")&&<details className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15"><summary className="cursor-pointer text-sm font-medium">Preview structured summary</summary><div className="mt-2"><StructuredRead section={section} content={content}/></div></details>}
             </>}
@@ -185,9 +207,9 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
       {initial.versions.slice(0,versionLimit).map(v=><details key={v.version} className="mt-3 rounded-lg border border-black/10 p-3 dark:border-white/15"><summary className="cursor-pointer font-medium">Version {v.version} <span className="text-xs font-normal text-black/60 dark:text-white/60">{utc(v.committed_at)}</span></summary><p className={`${muted} mt-2`}>Committed by {actorLabel(v.committed_by)}</p>{v.reason&&<p className="mt-2 whitespace-pre-wrap break-words text-sm">Amendment: {v.reason}</p>}{timingNote(v,initial.observations)&&<p className="mt-2 text-sm text-amber-700 dark:text-amber-300">{timingNote(v,initial.observations)}</p>}<ReadContent content={v.content}/><a className={`${secondary} mt-3 inline-block`} href={`/studies/${studyId}/protocol/export?format=report&version=${v.version}`} download>Download version {v.version} report</a></details>)}
       {versionLimit<initial.versions.length&&<button className={`${secondary} mt-3`} onClick={()=>setVersionLimit(n=>n+10)}>Show more versions</button>}
     </details>
-    <details className={panel}><summary className="cursor-pointer text-lg font-semibold">Research timeline and deviations <span className="text-sm font-normal text-black/60 dark:text-white/60">({initial.events.length} reported)</span></summary>
-      <p className={`${muted} mt-3`}>Commitments and reported records are ordered by server recording time. Platform observations use the original module timestamp and are live, viewer-authorized references. Current team membership is not a complete membership history.</p>
-      {timeline.slice(0,timelineLimit).map(entry=>entry.type==="commit"?<div key={entry.key} className="mt-3 border-t border-black/10 pt-3 dark:border-white/15"><p className="text-sm font-medium">Protocol version {entry.version.version} committed</p><p className={muted}>{utc(entry.at)} · Commitment</p></div>:entry.type==="observation"?<div key={entry.key} className="mt-3 border-t border-black/10 pt-3 dark:border-white/15"><p className="break-words text-sm font-medium">{entry.observation.label}</p><p className={muted}>{utc(entry.at)} · Platform observed · {entry.observation.source}</p></div>:<details key={entry.key} className="mt-3 rounded-lg border border-black/10 p-3 dark:border-white/15"><summary className="cursor-pointer break-words text-sm font-medium">{entry.event.kind==="deviation"?"Deviation":"Milestone"}: {entry.event.title}</summary><p className={`${muted} mt-2`}>Researcher reported · Occurrence: {entry.event.occurred_on??"Unknown"} · Recorded: {utc(entry.at)}{entry.event.version?` · Version ${entry.event.version}`:""}</p><p className={muted}>Recorded by {actorLabel(entry.event.recorded_by)}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm">{entry.event.detail}</p><p className={`${muted} mt-2 break-all`}>Record ID: {entry.event.id}</p></details>)}
+    <details className={panel}><summary className="cursor-pointer text-lg font-semibold">Research timeline and deviations <span className="text-sm font-normal text-black/60 dark:text-white/60">({initial.events.length} researcher {initial.events.length===1?"report":"reports"} · {timeline.length} total {timeline.length===1?"entry":"entries"})</span></summary>
+      <p className={`${muted} mt-3`}>Zero reports alone cannot establish adherence. Commitments and reported records are ordered by server recording time. Platform observations use the original module timestamp and are live, viewer-authorized references. Current team membership is not a complete membership history.</p>
+      {timeline.slice(0,timelineLimit).map(entry=>entry.type==="commit"?<div key={entry.key} className="mt-3 border-t border-black/10 pt-3 dark:border-white/15"><p className="text-sm font-medium">Protocol version {entry.version.version} committed</p><p className={muted}><TimelineTime value={entry.at}/> · Commitment</p></div>:entry.type==="observation"?<div key={entry.key} className="mt-3 border-t border-black/10 pt-3 dark:border-white/15"><p className="break-words text-sm font-medium">{entry.observation.label}</p><p className={muted}><TimelineTime value={entry.at}/> · Platform observed · {entry.observation.source}</p></div>:<details key={entry.key} className="mt-3 rounded-lg border border-black/10 p-3 dark:border-white/15"><summary className="cursor-pointer break-words text-sm font-medium">{entry.event.kind==="deviation"?"Deviation":"Milestone"}: {entry.event.title}</summary><p className={`${muted} mt-2`}>Researcher reported · Occurrence: {entry.event.occurred_on??"Unknown"} · Recorded: <TimelineTime value={entry.at}/>{entry.event.version?` · Version ${entry.event.version}`:""}</p><p className={muted}>Recorded by {actorLabel(entry.event.recorded_by)}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm">{entry.event.detail}</p><p className={`${muted} mt-2 break-all`}>Record ID: {entry.event.id}</p></details>)}
       {!timeline.length&&<p className={`${muted} mt-2`}>No recorded events.</p>}
       {timelineLimit<timeline.length&&<button className={`${secondary} mt-3`} onClick={()=>setTimelineLimit(n=>n+20)}>Show more timeline entries</button>}
       {writable&&<details className="mt-5 border-t border-black/10 pt-4 dark:border-white/15"><summary className="cursor-pointer font-medium">Record milestone or deviation</summary><form className="mt-3 grid gap-3" onSubmit={e=>{e.preventDefault();run({kind:"record",eventKind:kind,title:eventTitle,detail:eventDetail,occurredOn:occurredOn||null,version:current&&eventVersion?Number(eventVersion):null},"Research record saved.",()=>{setEventTitle("");setEventDetail("");setOccurredOn("");setEventVersion("");},"event");}}>

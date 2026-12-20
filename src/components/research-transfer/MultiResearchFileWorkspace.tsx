@@ -145,6 +145,7 @@ export function MultiResearchFileWorkspace({ studyId, userId, role, fileProtecti
     </section>}
     {packageDelivery && <section className={panel}>
       <h2 className="font-semibold">Registered package files</h2>
+      {role === "custodian" && <p className="mt-2 text-sm">To resume, check sent and pending files for this recipient. Look in Downloads or your secure backup for the listed datasets. Send only outstanding files. Registration saved the receipt alone. A secret or a newly generated package cannot replace a missing file. If no exact copy remains, stop and contact the Study lead.</p>}
       <p className="mt-2 text-sm">{packageDelivery.datasets.filter((d) => selectedRecipientReady.some((item) => item.artifact_id === d.datasetId && item.filename === d.blinded.filename && item.plaintext_sha256 === d.blinded.sha256 && item.plaintext_byte_length === d.blinded.byteLength)).length} of {packageDelivery.datasets.length} files ready{role === "custodian" ? " for selected recipient" : " for you"}.</p>
       <ul className="mt-3 space-y-2 text-sm">{packageDelivery.datasets.map((dataset) => <li key={dataset.datasetId} className="break-words">{dataset.blinded.filename} ({dataset.blinded.byteLength.toLocaleString()} bytes)</li>)}</ul>
     </section>}

@@ -211,13 +211,11 @@ export default async function StudyPage({ params }: StudyPageProps) {
         {strictProtection && isBlindingCustodian ? <p className="mt-2 text-sm">{!analystCount ? "Assign a blinded analyst" : readyCount === analystCount ? "Ready to send" : `Waiting for analyst encryption setup (${readyCount}/${analystCount} ready)`}</p> : null}
       </section>
 
-      <section className="mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15">
-        <h2 className="text-lg font-semibold">Team Dashboard</h2>
-        <Link href={`/studies/${studyId}/team`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open Team Dashboard</Link>
-      </section>
-
+      {(protocolAccess(capabilitySet).view || canOpenResearchUnits(capabilitySet, study.file_protection)) && <>
+      <h2 className="mt-6 text-xl font-semibold">Planning and progress</h2>
+      <div className="grid gap-3 sm:grid-cols-2">
       {protocolAccess(capabilitySet).view && (
-        <section className="mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15">
+        <section className="mt-2 rounded-2xl border border-black/10 p-5 dark:border-white/15">
           <h2 className="text-lg font-semibold">Research protocol</h2>
           <p className="mt-2 text-sm text-black/60 dark:text-white/60">Research plans, committed versions and deviations.</p>
           <Link href={`/studies/${studyId}/protocol`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open protocol</Link>
@@ -225,33 +223,34 @@ export default async function StudyPage({ params }: StudyPageProps) {
       )}
 
       {canOpenResearchUnits(capabilitySet, study.file_protection) && (
-        <section className="mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15">
+        <section className="mt-2 rounded-2xl border border-black/10 p-5 dark:border-white/15">
           <h2 className="text-lg font-semibold">Research units</h2>
-          <p className="mt-2 text-sm text-black/60 dark:text-white/60">Study registry, unit hierarchy and recorded assessment activity.</p>
+          <p className="mt-2 text-sm text-black/60 dark:text-white/60">Open the shared registry to check unit relationships, phases and recorded assessments.</p>
           <Link href={`/studies/${studyId}/research-units`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open research units</Link>
         </section>
       )}
 
-      <section className="mt-10">
-        <div>
+      </div></>}
+      <section className="mt-6 grid items-start gap-3 lg:grid-cols-3">
+        <div className="lg:col-span-3">
           <h2 className="text-xl font-semibold">Research workflows</h2>
         </div>
 
         {(canManageCollection(capabilitySet) || canEnterCollection(capabilitySet)) && (
-          <article className="mt-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
+          <article className="min-w-0 rounded-2xl border border-black/10 p-5 dark:border-white/15">
             <h3 className="text-lg font-semibold">Data collection</h3>
             <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-              Study research units, instruments and repeated measurements.
+              {canManageCollection(capabilitySet) ? "Use the shared registry to schedule tasks and record responses." : "Find and complete tasks assigned to you."}
             </p>
             {strictProtection ? <p className="mt-5 text-sm">Hosted collection unavailable with recipient-only encryption.</p> : (
-              <Link className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/collection`}>
+              <Link className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/collection`}>
                 Open data collection
               </Link>
             )}
           </article>
         )}
         {canOpenRandomization && (
-          <article className="mt-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
+          <article className="min-w-0 rounded-2xl border border-black/10 p-5 dark:border-white/15">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h3 className="text-lg font-semibold">Random assignment</h3>
@@ -263,12 +262,12 @@ export default async function StudyPage({ params }: StudyPageProps) {
                 {randomizationStatus}
               </span>
             </div>
-            <Link className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/randomization`}>
+            <Link className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/randomization`}>
               Open random assignment
             </Link>
           </article>
         )}
-        <article className="mt-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
+        <article className="min-w-0 rounded-2xl border border-black/10 p-5 dark:border-white/15">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h3 className="text-lg font-semibold">Blinding</h3>
@@ -289,7 +288,7 @@ export default async function StudyPage({ params }: StudyPageProps) {
 
           {workflow ? (
             <Link
-              className="mt-5 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background"
+              className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background"
               href={`/studies/${study.id}/blinding/${workflow.id}`}
             >
               Open blinding
@@ -315,12 +314,20 @@ export default async function StudyPage({ params }: StudyPageProps) {
         </article>
       </section>
 
-      <section className="mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15">
+      <h2 className="mt-6 text-xl font-semibold">Team and public outputs</h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+      <section className="mt-2 rounded-2xl border border-black/10 p-5 dark:border-white/15">
+        <h2 className="text-lg font-semibold">Team Dashboard</h2>
+        <Link href={`/studies/${studyId}/team`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open Team Dashboard</Link>
+      </section>
+
+      <section className="mt-2 rounded-2xl border border-black/10 p-5 dark:border-white/15">
         <h2 className="text-lg font-semibold">Project publications</h2>
         <p className="mt-2 text-sm text-black/60 dark:text-white/60">Submit research outputs or manage the public project.</p>
         <Link href={`/studies/${studyId}/publications`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open publications</Link>
       </section>
 
+      </div>
       {capabilitySet.has("study.manage") && (study.lifecycle === "active" || study.lifecycle === "archived") && (
         <StudyLifecycleControl studyId={studyId} lifecycle={study.lifecycle} key={`${studyId}:${study.lifecycle}`} />
       )}

@@ -85,3 +85,8 @@ describe("Protocol randomization initialization",()=>{
     expect(mapProtocolRandomization(fixture({}, {kind:"committed",version:0}))).toBeNull();
   });
 });
+
+it("keeps generic random assignment with two conditions and two members unresolved", () => {
+  const mixed = [...destinations, ...[6,7].map(n => ({id:id(n),kind:"member",name:"Member "+n}))];
+  expect(mapProtocolRandomization(fixture({method:["Random assignment"],destinations:mixed,strata:[],ratio:null}))).toBeNull();
+});

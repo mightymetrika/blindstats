@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as packageApi from "@/lib/blinding/package-v05/package";
 import { createDatasetPackage } from "@/lib/blinding/package-v05/package";
 import { parsePackageReceipt } from "@/lib/blinding/package-v05/receipt";
 import { parsePackageAnalysisLock } from "@/lib/blinding/package-v05/analysis-lock";
@@ -34,11 +35,12 @@ const generate = () => createDatasetPackage([
   {datasetId:"d1", bytes:source, adapter:delimitedAdapter("csv")},
   {datasetId:"d2", bytes:followup, adapter:delimitedAdapter("tsv")},
 ], [{members:[{datasetId:"d1",variableId:"v1"},{datasetId:"d2",variableId:"v1"}]}]);
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); });
 
 describe("registered multi-dataset workflow UI", () => {
   it("registers only the public receipt after explicit linking and custody acknowledgement", async () => {
     const user = userEvent.setup();
+    const generated = vi.spyOn(packageApi, "createDatasetPackage");
     const registerAction = vi.fn().mockResolvedValue({ok:true,transformationRecordId:"record"});
     render(<ResearchPackageWorkspace registration={{studyId:"study",workflowId:"workflow",deliveryAvailable:true,registerAction}}/>);
     await user.upload(screen.getByLabelText("Research datasets (CSV, TSV, XLSX)"), [file("baseline.csv",source,"text/csv"), file("followup.tsv",followup,"text/tab-separated-values")]);
@@ -49,6 +51,15 @@ describe("registered multi-dataset workflow UI", () => {
     await user.click(screen.getByRole("button",{name:"Generate package"}));
     const register = await screen.findByRole("button",{name:"Register blinded package"});
     expect(register).toBeDisabled();
+    const saved = (await generated.mock.results[0].value as Awaited<ReturnType<typeof createDatasetPackage>>).files;
+    const picker = screen.getByLabelText("Check saved datasets");
+    const copies = saved.map(f=>file(f.filename,f.bytes));
+    await user.upload(picker,[file(saved[0].filename,new Uint8Array(saved[0].bytes.length)),copies[1]]);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/integrity/);
+    expect(register).toBeDisabled();
+    expect(registerAction).not.toHaveBeenCalled();
+    await user.upload(picker,copies);
+    await screen.findByText(/All saved datasets match/);
     await user.click(screen.getByLabelText(/I saved all blinded files/));
     await user.click(register);
     await waitFor(() => expect(registerAction).toHaveBeenCalledTimes(1));
@@ -59,9 +70,12 @@ describe("registered multi-dataset workflow UI", () => {
     expect(receipt.manifest.datasets.map(d=>d.blinded.filename)).toEqual(["baseline_blinded.csv","followup_blinded.tsv"]);
     expect(receipt.manifest.mappingGroups).toEqual([{groupId:"g1",categoryCount:2,members:[{datasetId:"d1",variableId:"v1"},{datasetId:"d2",variableId:"v1"}]}]);
     expect(router.replace).toHaveBeenCalledWith("/studies/study/blinding/workflow/transfer");
+    expect(await screen.findByRole("link",{name:"Continue to delivery"})).toHaveAttribute("href","/studies/study/blinding/workflow/transfer");
+    expect(screen.queryByRole("button",{name:"Register blinded package"})).toBeNull();
   });
   it("includes unselected datasets automatically but requires at least one selected variable in the package", async () => {
     const user = userEvent.setup();
+    const generated = vi.spyOn(packageApi, "createDatasetPackage");
     const registerAction = vi.fn().mockResolvedValue({ok:true,transformationRecordId:"record"});
     render(<ResearchPackageWorkspace registration={{studyId:"study",workflowId:"workflow",registerAction}}/>);
     await user.upload(screen.getByLabelText("Research datasets (CSV, TSV, XLSX)"), [file("baseline.csv",source), file("followup.tsv",followup)]);
@@ -80,6 +94,15 @@ describe("registered multi-dataset workflow UI", () => {
     await user.click(screen.getByLabelText(/The output is safe to share/));
     await user.click(generate);
     const register = await screen.findByRole("button",{name:"Register blinded package"});
+    const saved = (await generated.mock.results[0].value as Awaited<ReturnType<typeof createDatasetPackage>>).files;
+    const picker = screen.getByLabelText("Check saved datasets");
+    const copies = saved.map(f=>file(f.filename,f.bytes));
+    await user.upload(picker,[file(saved[0].filename,new Uint8Array(saved[0].bytes.length)),copies[1]]);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/integrity/);
+    expect(register).toBeDisabled();
+    expect(registerAction).not.toHaveBeenCalled();
+    await user.upload(picker,copies);
+    await screen.findByText(/All saved datasets match/);
     await user.click(screen.getByLabelText(/I saved all blinded files/));
     await user.click(register);
     await waitFor(() => expect(registerAction).toHaveBeenCalledTimes(1));

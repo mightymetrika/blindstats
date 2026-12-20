@@ -78,6 +78,17 @@ describe("standalone collection personnel", () => {
     render(<CollectionWorkspace studyId="study" archived={false} initial={initial} initialDrafts={[]} admin={false}/>);
     fireEvent.click(screen.getByRole("button", { name: "Open task" }));
     expect(await screen.findByRole("button", { name: "Record correction" })).toBeInTheDocument();
+    const reason=screen.getByLabelText("Reason for correction");
+    fireEvent.change(reason,{target:{value:"Check score"}});
+    const back=screen.getByRole("link",{name:/Current task/});
+    expect(back).toHaveAttribute("href","#collection-task");
+    fireEvent.click(back);
+    const confirm=vi.spyOn(window,"confirm").mockReturnValue(false);
+    fireEvent.click(screen.getByRole("button",{name:"Close task"}));
+    expect(confirm).toHaveBeenCalledOnce();
+    confirm.mockRestore();
+    expect(reason).toHaveValue("Check score");
+    expect(rpc).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText("Response state")).toHaveDisplayValue("Observed (default)");
     expect(screen.queryByRole("button", { name: "Manage task access" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Enrollment linkage" })).not.toBeInTheDocument();

@@ -19,12 +19,15 @@ export default async function StudyPublicationsPage({params}:{params:Promise<{st
   const {data,error}=await client.rpc("get_study_publication_workspace_v2",{p_study_id:studyId});
   if(error?.code==="42501")notFound();
   if(error||!data)throw new Error("Unable to load project publications.");
+  const study=await client.from("studies").select("name").eq("id",studyId).maybeSingle();
+  if(study.error||!study.data)throw new Error("Unable to identify the private Study.");
   const w=data as Workspace;
   const project=w.project&&"title" in w.project?w.project:undefined;
   const archived=w.lifecycle==="archived";
   return <main className="mx-auto min-h-screen w-full max-w-5xl px-6 py-12">
-    <header className="flex flex-wrap items-start justify-between gap-4"><div><Link href={`/studies/${studyId}`} className="text-sm font-medium text-black/60 underline underline-offset-4 dark:text-white/60">Back to Study</Link><h1 className="mt-4 text-3xl font-semibold">Project publications</h1><p className="mt-2 text-sm text-black/60 dark:text-white/60">Curate a public research project without exposing the private Study.</p></div><SignOutButton/></header>
+    <header className="flex flex-wrap items-start justify-between gap-4"><div><Link href={`/studies/${studyId}`} className="text-sm font-medium text-black/60 underline underline-offset-4 dark:text-white/60">Back to Study</Link><h1 className="mt-4 text-3xl font-semibold">Project publications</h1><p className="mt-2 font-medium [overflow-wrap:anywhere]">Private Study · {study.data.name}</p><p className="mt-2 text-sm text-black/60 dark:text-white/60">Curate a public research project without exposing the private Study.</p></div><SignOutButton/></header>
     <section className={panel}><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Public project</h2><span className="rounded-full border border-black/15 px-3 py-1 text-xs dark:border-white/20">{w.project?.is_public?"Public":w.project?"Private":"Not configured"}</span></div>
+      {w.project?.is_public&&w.project.slug&&<p className="mt-2 break-all text-sm">Public destination · /projects/{w.project.slug}</p>}
       {!w.can_manage&&w.project?.is_public&&w.project.slug&&<p className="mt-3 text-sm"><Link href={`/projects/${w.project.slug}`} prefetch={false} className="underline underline-offset-4">View public project</Link></p>}
       {w.can_manage&&(!archived||project)?<div className="mt-5"><ProjectForm study={studyId} project={project} archived={archived}/></div>:<p className="mt-3 text-sm text-black/60 dark:text-white/60">{archived?"This Study is archived.":w.project?"Your disclosure manager controls publication.":"A disclosure manager must configure the project before you can submit work."}</p>}
     </section>

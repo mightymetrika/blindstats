@@ -5,6 +5,16 @@ import {afterEach,describe,it,expect,vi} from "vitest";
 import {InstrumentEditor} from "./InstrumentEditor";
 const fixture={schemaVersion:1 as const,title:"Synthetic instrument",items:[{id:"score",label:"Score",type:"integer" as const}]};
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
+it("closes preview independently and retains manual draft edits without saving",()=>{
+ const save=vi.fn(),publish=vi.fn(),close=vi.fn();
+ render(<InstrumentEditor initial={fixture} version={0} disabled={false} onSave={save} onPublish={publish} onCancel={close}/>);
+ fireEvent.change(screen.getByLabelText("Instrument title"),{target:{value:"Edited"}});
+ fireEvent.click(screen.getByRole("button",{name:"Preview instrument"}));
+ fireEvent.click(screen.getByRole("button",{name:"Close preview"}));
+ expect(screen.queryByText(/Preview —/)).toBeNull();
+ expect(screen.getByLabelText("Instrument title")).toHaveValue("Edited");
+ for(const action of [save,publish,close])expect(action).not.toHaveBeenCalled();
+});
 describe("instrument draft close protection",()=>{
  it("closes untouched drafts without prompting, but protects edits and permits confirmed discard",()=>{
    const confirm=vi.spyOn(window,"confirm").mockReturnValue(false);const close=vi.fn();

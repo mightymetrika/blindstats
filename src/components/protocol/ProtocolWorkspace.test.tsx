@@ -300,3 +300,55 @@ it("saves a bounded phase with its rationale only on explicit section save",asyn
   }]}}});
   expect(JSON.stringify(action)).not.toContain("plannedDefault");
 });
+
+it("recovers Baseline through Study design and explicitly saves both linked edits", async()=>{
+  vi.mocked(mutateProtocol).mockResolvedValueOnce({ok:true,revision:1});
+  render(<ProtocolWorkspace studyId={study} initial={fixture()}/>);
+  const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+  const change=(name:string,value:string)=>fireEvent.change(screen.getByLabelText(name),{target:{value}});
+  click("Create draft");
+  openSection("Data collection plan");
+  click("+ Add assessment occasion");
+  change("Assessment occasion name","Baseline");
+  change("Schedule from","Planned start");
+  expect(screen.getByLabelText("Offset in calendar days")).toHaveAttribute("aria-invalid","true");
+  change("Offset in calendar days","0");
+  expect(screen.getByRole("button",{name:"Save draft"})).toBeDisabled();
+  click("Go to Study phases");
+  click("+ Add study phase");
+  change("Study phase name","Intervention");
+  click("Return to assessment occasion");
+  expect(screen.getByLabelText("Assessment occasion name")).toHaveValue("Baseline");
+  expect(screen.getByLabelText("Offset in calendar days")).toHaveValue(0);
+  fireEvent.click(screen.getByRole("checkbox",{name:/Intervention/}));
+  expect(screen.getByRole("button",{name:"Save section: Data collection plan"})).toBeDisabled();
+  expect(mutateProtocol).not.toHaveBeenCalled();
+  click("Save draft");
+  await waitFor(()=>expect(mutateProtocol).toHaveBeenCalledTimes(1));
+  const action=vi.mocked(mutateProtocol).mock.calls[0][1];
+  expect(action).toMatchObject({kind:"save",content:{design:{records:[{name:"Intervention"}]},collection:{records:[{name:"Baseline",values:{assessmentAnchor:"Planned start",offsetDays:0,phases:[expect.any(String)]}}]}}});
+});
+
+it("clears optional scheduling without deleting Baseline or descriptive timing",()=>{
+  render(<ProtocolWorkspace studyId={study} initial={fixture()}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Create draft"}));
+  const collection=within(openSection("Data collection plan"));
+  fireEvent.click(collection.getByRole("button",{name:"+ Add assessment occasion"}));
+  for(const [label,value] of [["Assessment occasion name","Baseline"],["Timing","At entry"],["Offset in calendar days","1.5"]])
+    fireEvent.change(collection.getByLabelText(label),{target:{value}});
+  expect(collection.getByLabelText("Offset in calendar days")).toHaveAttribute("aria-invalid","true");
+  fireEvent.click(collection.getByRole("button",{name:"Clear schedule only"}));
+  expect(collection.getByLabelText("Timing")).toHaveValue("At entry");
+  expect(collection.getByLabelText("Assessment occasion name")).toHaveValue("Baseline");
+  expect(collection.getByLabelText("Offset in calendar days")).toHaveValue(null);
+  expect(screen.getByRole("button",{name:"Save draft"})).toBeEnabled();
+  expect(mutateProtocol).not.toHaveBeenCalled();
+});
+
+it("counts authorized observations separately and preserves the source timestamp",()=>{
+  const occurred_at="2026-12-11T12:00:00.123456Z";
+  render(<ProtocolWorkspace studyId={study} initial={fixture({observations:[{kind:"team_member",label:"Member added",occurred_at,source:"Team",reference:"actor"}]})}/>);
+  screen.getByText(/0 researcher reports · 1 total entry/).closest("details")!.open=true;
+  fireEvent.click(screen.getByRole("button",{name:"Exact time"}));
+  expect(screen.getByText(occurred_at)).toBeVisible();
+});

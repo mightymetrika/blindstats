@@ -41,6 +41,8 @@ function bytesToBase64(bytes: Uint8Array) {
 }
 export function ResearchPackageWorkspace({ registration }: { registration?: Registration } = {}) {
   const router = useRouter();
+  const [destination,setDestination] = useState("");
+  const [verified, setVerified] = useState<Generated | null>(null);
   const [custody, setCustody] = useState(false);
   const [stage, setStage] = useState<"blind" | "lock" | "verify">("blind");
   const [sources, setSources] = useState<Loaded[]>([]);
@@ -105,7 +107,7 @@ export function ResearchPackageWorkspace({ registration }: { registration?: Regi
       return next;
     });
   }
-  function resetOutput() { setCustody(false); setResult(null); setAck(false); setLockResult(null); setVerification(null); setError(null); }
+  function resetOutput() { setVerified(null); setCustody(false); setResult(null); setAck(false); setLockResult(null); setVerification(null); setError(null); }
   async function run(operation: () => Promise<void>) {
     setBusy(true); setError(null);
     try { await operation(); } catch (e) { setError(message(e)); } finally { setBusy(false); }
@@ -129,6 +131,7 @@ export function ResearchPackageWorkspace({ registration }: { registration?: Regi
       {([['blind','Create package'],['lock','Lock analysis'],['verify','Verify files']] as const).map(([value,label]) => <button key={value} type="button" disabled={busy} aria-pressed={stage === value} className={`${buttonClass} ${stage === value ? "bg-slate-950 text-white" : ""}`} onClick={() => { setStage(value); setSources([]); setAssignments({}); setOutputNames({}); setReceipt(null); setFiles([]); setLock(null); resetOutput(); }}>{label}</button>)}
     </div>}
     {stage === "blind" ? <Panel title="Select and blind datasets">
+      <fieldset className="min-w-0 space-y-5" disabled={busy || !!(registration && result)}>
       <FilePicker label="Research datasets (CSV, TSV, XLSX)" accept=".csv,.tsv,.xlsx" multiple disabled={busy} onChange={load}/>
       {sources.length > 0 && <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Variables to blind</h3><details className="max-w-sm text-sm"><summary className="cursor-pointer underline underline-offset-4">Mapping help</summary><p className="mt-2">Link variables to share a mapping. Datasets with no selections keep their values, but are regenerated.</p></details></div>}
       {sources.map((source,i) => <fieldset key={source.datasetId} disabled={busy} className="min-w-0 space-y-3 rounded-xl border border-black/10 p-4 dark:border-white/15">
@@ -159,21 +162,43 @@ export function ResearchPackageWorkspace({ registration }: { registration?: Regi
       {sources.length > 0 && !hasSelection && <p className="text-xs text-black/60 dark:text-white/60">Select at least one variable to blind.</p>}
       {groups.size > 0 && <label className="flex gap-2 text-sm"><input type="checkbox" disabled={busy} checked={ack} onChange={(e) => setAck(e.currentTarget.checked)}/><span>{linked ? "Linked codes have the same meaning, and the output and filenames are safe to share." : "The output is safe to share with the blinded analyst, including its filenames."}</span></label>}
       <button type="button" className={primaryClass} disabled={busy || !hasSelection || !ack || groupErrors.size > 0 || nameErrors.some(Boolean)} onClick={() => { setResult(null); setCustody(false); void run(async () => { const generated = await createDatasetPackage(sources.map((s,i) => ({ ...s, outputFilename:names[i], includeWithoutBlinding: isUnchanged(s) })), [...groups.values()]); if (registration && generated.receiptArtifact.bytes.byteLength > 524288) throw new Error("Registered package receipt exceeds 512 KiB. Select fewer variables or categories."); setResult(generated); }); }}>Generate package</button>
+      </fieldset>
       {result && <div className="min-w-0 space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
         <p role="status" className="font-semibold">Package generated</p>
+        {registration && <p className="text-sm">Download each dataset and the public receipt now. Save the private secret separately. Leaving this page clears the generated copies. Registration stores only the receipt and sends nothing to the analyst.</p>}
         <div className="flex flex-wrap gap-2">{result.files.map(f => <button key={f.datasetId} type="button" className={`${buttonClass} max-w-full break-all`} onClick={() => download(f.bytes, f.filename)}>{f.filename}</button>)}
         <button type="button" className={buttonClass} onClick={() => download(result.receiptArtifact.bytes, "blinding-package-receipt.json")}>Public receipt</button></div>
         <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"><button type="button" className="rounded-lg bg-amber-950 px-4 py-2.5 text-sm font-semibold text-white dark:bg-amber-100 dark:text-amber-950" onClick={() => download(result.secretArtifact.bytes, "unblinding-secret.json")}>Custodian secret — private</button><p className="text-xs">Keep separate. Do not share before authorization.</p></div>
         <details className="text-xs"><summary className="cursor-pointer">Technical details</summary><p className="mt-2 break-all">Manifest SHA-256: {result.receipt.manifestSha256}</p></details>
         {registration && <div className="space-y-2">
-          <label className="flex gap-2 text-sm"><input type="checkbox" checked={custody} disabled={busy} onChange={(e) => setCustody(e.currentTarget.checked)}/>I saved all blinded files and the public receipt, and kept the secret separate.</label>
-          <button type="button" className={primaryClass} disabled={!custody || busy} onClick={() => void run(async () => {
+          {destination ? <p role="status" className="text-sm">Receipt registered. <a className="underline" href={destination}>{registration.deliveryAvailable ? "Continue to delivery" : "Return to workflow"}</a></p> : <>
+          <p className="text-sm">Check your saved copies before leaving. Select {result.files.length===1?"your saved dataset":`all ${result.files.length} dataset files together`}, without the receipt or secret. This check runs on this device. You can download any missing file again above.</p>
+          <FilePicker key={result.receipt.manifestSha256} label="Check saved datasets" multiple disabled={busy} accept=".csv,.tsv,.xlsx" onChange={selected => {
+            setVerified(null);
+            setCustody(false);
+            void run(async () => {
+              if (selected.length !== result.files.length ||
+                  selected.reduce((n,f)=>n+f.size,0) !== result.files.reduce((n,f)=>n+f.bytes.length,0))
+                throw new Error("Select the complete set of saved datasets with their original sizes.");
+              await verifyBlindedPackage(result.receiptArtifact.bytes, await readFiles(selected));
+              setVerified(result);
+            });
+          }}/>
+          {verified === result && <p role="status" className="text-sm font-medium">All saved datasets match this receipt. {registration.deliveryAvailable ? "After registration, select these same files for delivery." : "Keep these files for later verification."}</p>}
+          <label className="flex gap-2 text-sm"><input type="checkbox" checked={custody} disabled={busy || verified !== result} onChange={(e) => setCustody(e.currentTarget.checked)}/>I saved all blinded files and the public receipt, and kept the secret separate.</label>
+          <button type="button" className={primaryClass} disabled={!custody || busy || verified !== result} onClick={() => void run(async () => {
             const data = new FormData(); data.set("studyId", registration.studyId); data.set("workflowId", registration.workflowId);
             data.set("publicReceiptBase64", bytesToBase64(result.receiptArtifact.bytes)); data.set("acknowledgeCustody", "on");
             const registered = await registration.registerAction(data);
             if (!registered.ok) throw new Error(registered.error);
-            router.replace(`/studies/${registration.studyId}/blinding/${registration.workflowId}${registration.deliveryAvailable ? "/transfer" : "?view=blinding"}`);
+            const next = `/studies/${registration.studyId}/blinding/${registration.workflowId}${registration.deliveryAvailable ? "/transfer" : "?view=blinding"}`;
+            setDestination(next);
+            router.replace(next);
           })}>Register blinded package</button>
+          <button type="button" disabled={busy} className={buttonClass} onClick={() => {
+            if (window.confirm("Discard the generated package and return to setup? Generating again creates a different package.")) resetOutput();
+          }}>Discard local package and edit setup</button>
+          </>}
         </div>}
       </div>}
     </Panel> : <Panel title={stage === "lock" ? "Lock analysis artifacts locally" : "Verify exact file set"}>
