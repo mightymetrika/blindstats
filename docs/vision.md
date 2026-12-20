@@ -651,3 +651,38 @@ where calculations or consistent interpretation require it.
 For each increment, identify both an action saved and an inference the
 system must avoid. These are design criteria. Automated comparison and
 amendment assistance remain prospective.
+
+## 21. Evidence-based visual acceptance and scope discipline
+
+Agreed during v62 (December 2026). Maintain accepted design continuity.
+Change only the controls or behavior needed for the specific increment.
+Preserve previously approved neighboring workflows, layouts and styling.
+An unrelated observation is a separate decision, not permission for a
+general redesign. Escalate material confidentiality and integrity concerns.
+
+For substantive UI changes, use DevTools to capture synthetic task states,
+including relevant narrow and wide views and representative long labels.
+Collect focused before/after evidence, measured control reach and layout
+where useful, and task outcomes. Ask independent reviewers to inspect the
+actual images using neutral tasks before sharing implementation opinions
+or functional verdicts. A second independent reviewer/model is useful
+where practical; absence of one is a stated limit, not a fabricated review.
+Keep objective observations distinct from usability judgments. Screenshot
+hash verification and functional test success are not visual acceptance.
+
+Record each finding and its researcher consequence, severity, scope,
+disposition (fix, defer or reject), reason and verification. Fix material
+in-scope problems, check the changed behavior and preserve successful
+workflows. Focused retests should not replay completed writes or restore
+archived fixtures. Avoid automatic rounds of redesign after material
+findings are resolved. DevTools remains a separate repository; consult
+its current TASK_AUTHORING.md for supported operations.
+
+The v62 review improved contradictory scheduling feedback, mobile layout,
+date labels, phase-link guidance, comparison context and report scope
+without changing unrelated approved views. See
+[assessment scheduling v62](assessment-scheduling-v62.md) for the evidence,
+limitations and decisions. A bounded initial Research Unit Lifecycle
+effort can now rest; choose subsequent increments by researcher value
+and platform priorities, not by a requirement to fill every conceivable
+lifecycle gap.

@@ -1,17 +1,53 @@
-# v62 Implementation 01 - local candidate, pending validation
+# December 19, 2026 - v62 PRODUCTION RELEASE ACCEPTED
 
-Baseline 0ae5e7cbda3b210ac22723641530504847126fa9. Production remains v61.
-Read docs/assessment-scheduling-v62.md for scope, timing rules, Collection
-reuse, report limits, permissions, review and stopping criteria.
-Local application and build first. Then Development migration and rollback
-validation, protected Preview, DevTools acceptance and independent visual
-review. Obtain explicit release authorization before any Production change.
+Assessment scheduling and progress reporting, Implementation 02.
+Prior synchronized closeout: 0ae5e7cbda3b210ac22723641530504847126fa9.
+Implementation 01: 61b53647c73e166cc5cc499f97159e3388a2c511.
+Deployed application: 22bb008cc0bf766b46a87401482df9d701fa9b36.
+Production dpl_CHzpps8AGYqh6AeKxPzrJakB2WiU,
+https://blindstats.com and https://blindstats-1r6zylz0j-blindstats.vercel.app.
+Previous Production dpl_3TNiQaWCxCoRnZbBSJFCbnYfkSnu.
+Protected Preview dpl_69haRDUBJqdiumyLkQUTuYhmgDnL,
+https://blindstats-od649sypd-blindstats.vercel.app.
+Release transcript BlindStats_v62_Production_20261219_204446.txt.
+The documentation closeout is separate from the deployed application.
 
-Preserve previously accepted UI outside each update. Limit v62 to Protocol
-occasion timing, assessment scheduling and reporting, and the documented
-registry filter correction. Record unrelated findings separately. Require
-evidence-based decisions and focused comparison screenshots for design fixes.
-Reassess platform priorities at the end of this research unit effort.
+Windows passed 888/888 tests in 109 files, TypeScript, lint and build.
+Development passed 8/8 rollback suites and 20 duration probes.
+Production applied only 20261218190000_assessment_schedule.sql.
+Both databases reached 56/56; eight assessment functions, private RLS
+table, immutability trigger, prior phase schema and private validator
+verified. Seven historical Collection warnings only. All 436 candidate
+files verified. Public /, /login and /policies returned HTTP 200.
+
+Implementation 01 hosted verification passed 17/17 consequential
+operations. Two independent visual reviews found six in-scope issues.
+Implementation 02 corrected all six, including inconsistent immediate
+save feedback and mobile overflow. Focused hosted verification passed
+13/13 logged writes, 62 scoped RPC reads, two native exports and the
+archival check. Independent comparison covered 29 before/after images.
+Both synthetic Studies remain archived. No authenticated Production
+test. Hosted coverage was one managed-storage creator per exercise;
+broader role and indirect-disclosure testing remain separate.
+See docs/assessment-scheduling-v62.md for the evidence and limits.
+
+Bounded first Research Unit Lifecycle effort is complete (v58-v62).
+Researchers can register units once, reuse structured Protocol names and
+phase timing, plan and record individual phase dates, schedule Collection
+tasks and review/export progress. Unknown states remain unresolved;
+neither a past target nor task counts establish attrition, missingness,
+eligibility or analysis inclusion. No additional lifecycle work approved.
+Next session: reassess platform priorities and remaining workflow gaps
+before selecting another substantial, bounded increment. Do not
+automatically begin enrollment, consent, randomization identity linkage,
+analysis populations, recurring cycles or broader dashboard redesign.
+
+Standing guidance: preserve accepted UI outside the update; independent
+visual review should improve the product rather than merely accumulate
+screenshots. Fix material issues and retest the affected states. See
+docs/vision.md section 21. Continue using the current DevTools
+TASK_AUTHORING.md in the separate mightymetrika/blindstats-devtools repo.
+No change to that repository is part of this closeout.
 
 # December 18, 2026 - v61 PRODUCTION RELEASE ACCEPTED
 

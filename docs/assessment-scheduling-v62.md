@@ -1,8 +1,8 @@
-# Assessment scheduling and progress · v62 Implementation 02
+# Assessment scheduling and progress · v62 accepted release
 
 ## Visual review decisions and verification
 
-The starting commit is 61b53647c73e166cc5cc499f97159e3388a2c511. Implementation 01 passed 17 verified operations on Development Preview dpl_B5Sq12JoMAxAMS9BG98WLXUFfi2i. Both report downloads matched their recorded hashes. The active and archived snapshots differed only by the archive flag. The Study stays archived. The original hosted exercise is closed. Production remains on hold.
+The starting commit is 61b53647c73e166cc5cc499f97159e3388a2c511. Implementation 01 passed 17 verified operations on Development Preview dpl_B5Sq12JoMAxAMS9BG98WLXUFfi2i. Both report downloads matched their recorded hashes. The active and archived snapshots differed only by the archive flag. The Study stays archived. The original hosted exercise is closed. Production was held until the focused Implementation 02 corrections passed review.
 
 Two independent reviewers examined the same 12 images. The application review accepts all six in-scope corrections. This patch changes presentation and feedback only. No migration, new RPC, JSON contract change, permissions change or background record creation.
 
@@ -17,7 +17,7 @@ Two independent reviewers examined the same 12 images. The application review ac
 
 Local checks used isolated React fixtures and simulated reads and saves. They do not certify a hosted build. A stalled refresh can leave updating visible. Use the existing registry Refresh control or reload to reconcile. Never repeat a save to clear feedback.
 
-### Focused Preview retest
+### Focused Preview retest contract (completed; retained for traceability)
 
 On the new protected Development Preview, use a separate synthetic fixture and a separately reviewed write budget. Do not restore the original fixture or repeat W01–W17. Reuse trusted setup where available. Use local fixtures for state variations that would otherwise require extensive provisioning.
 
@@ -58,3 +58,51 @@ Capture synthetic screenshots of representative tasks at wide and narrow widths,
 For every finding record screenshot, researcher consequence, scope, decision (fix, defer or reject), rationale and verification. Fix material in-scope issues before release, then compare matching screenshots and rerun affected checks on the revised candidate. Do not let passing interactions or screenshot hashes substitute for visual inspection. Escalate confidentiality or data integrity risks even when outside the planned UI work.
 
 Reassess platform priorities after researchers can plan, record and review unit progress without a parallel schedule. Enrollment, consent, adjudication of attrition, automatic rescheduling and broader dashboard redesign remain separate decisions.
+
+## Release and final evidence
+
+Released December 19, 2026 (Pacific time), with explicit authorization for the exact candidate and migration.
+
+- Prior synchronized closeout `0ae5e7cbda3b210ac22723641530504847126fa9`. Implementation 01 application `61b53647c73e166cc5cc499f97159e3388a2c511`; final Implementation 02 application `22bb008cc0bf766b46a87401482df9d701fa9b36`. Implementation 02 changed seven paths, with no further migration.
+- Final protected Preview `dpl_69haRDUBJqdiumyLkQUTuYhmgDnL` at https://blindstats-od649sypd-blindstats.vercel.app.
+- Production `dpl_CHzpps8AGYqh6AeKxPzrJakB2WiU` at https://blindstats-1r6zylz0j-blindstats.vercel.app, verified Ready on https://blindstats.com, replacing `dpl_3TNiQaWCxCoRnZbBSJFCbnYfkSnu`. Public /, /login and /policies returned HTTP 200. No authenticated Production test or synthetic Production records.
+- The operator verified the exact accepted archive and all 436 source files. Production applied only `20261218190000_assessment_schedule.sql` after a verified dry run. Development `kfrfemqoalzxwzecyjjf` and Production `nafujgfnylnvmmhpbpot` both verified 56/56 migrations. Private validator normalized body MD5 `f19e881c78d1a3a7a1c1d1c6cfdf8112`, phase schema and eight assessment function signatures, bodies, grants, private RLS table and immutability trigger matched. Seven historical Collection lint warnings only. The working repository remained linked to Development.
+- Windows: 888/888 application tests in 109 files, TypeScript, ESLint and build passed. Development: eight rollback suites and 20 duration probes passed. Local browser fixtures covered 320, 390 and 1280 CSS pixel widths.
+- Operator transcript `BlindStats_v62_Production_20261219_204446.txt`.
+
+### Implementation 01 functional evidence
+
+The original protected Preview `dpl_B5Sq12JoMAxAMS9BG98WLXUFfi2i` passed 17/17 independently verified consequential operations. Two units, four phase plans, two Collection tasks, one recorded response and four date revisions remained unchanged except for archive state. A reused an existing task, retained an individualized January 15 target after a phase correction and displayed the revised January 13 suggestion. B gained an unset task, then a January 22 target after actual-start evidence, and a response. The latter date does not establish when the response was collected. The two native exports matched the verified report rows, with one filtered to A. Both independent visual reviews identified material issues; the six accepted findings above were corrected before release. The original Study was not restored or reused.
+
+### Implementation 02 focused verification and disposition
+
+A separate synthetic managed-storage Study was used. The first session interrupted after registering A; continuation verified that registration through fresh reads and did not replay P01–P04. All 13 logged persistent operations were verified once each, with 62 validated scoped RPC reads. A reused its Collection task, B received a new task without a target, and a duplicate preview required no further save. A's revised target and phase history survived reloading. The committed Protocol remained unchanged. P13 archived the Study; pre-archive and final snapshots differed only by archive state.
+
+| Finding | Final acceptance evidence |
+| --- | --- |
+| F1 | Immediate sampled feedback displayed one dated, one awaiting date, and updating B/aggregate rather than contradictory unscheduled states. A retained its existing counts. The next sample 420 ms later showed both tasks, zero responses. Reload and duplicate preview agreed. This is one observed transition, not a latency guarantee. |
+| F2 | At 390 px, document client/scroll widths were 375/375; panel client/scroll widths 284/284. At 1280 px, document 1265/1265 and panel 933/933. All and filtered views fit. All 32 control/link observations passed vertical reach and hit checks with no page horizontal movement. The registry can scroll locally. |
+| F3 | Original and suggested January 12, saved January 15, and B's unset target were distinguished. A recorded task with a saved date was checked offline; no recorded response in this retest. |
+| F4 | Zero, two and one phase links showed actionable guidance. Only the valid phase-specific rule was committed. Invalid combinations, descriptive links and zero offset were checked offline, not by invalid hosted writes. |
+| F5 | Both saved phases showed their full applied captions; All restored both plans. Study-wide totals and the independent scheduling rule were unchanged. The native select may still truncate its collapsed option. |
+| F6 | Showing 1 of 2 tasks matched the filtered export; empty search results disabled download and clearing restored both. Both native files matched independently read task fields exactly. |
+
+The fresh independent reviewer received only neutral questions and 29 before/after screenshots, without functional verdicts or suggested dispositions. All six findings resolved within shown scope; no material disagreement required a second opinion. Application review verified the supplied package checksums and cross-matched the nine before images to the original evidence, all 29 paired images to the returned handoff, and the seven modified source fingerprints to the candidate. Both native exports were independently reconciled against the supplied task snapshots. DevTools reported 61 passing offline tests and two native offline downloads, 101 DevTools files checked, and 88 private evidence checksums matched; private raw evidence remains with DevTools, not independently re-read in this application closeout.
+
+Hosted coverage was a single synthetic managed-storage creator in each exercise, not a general restricted-role, encrypted-Study, multiuser concurrency, scale or inference-disclosure exercise. The assessment SQL access-denial tests and UI/export regressions stand separately. Backend/deployment mapping relies on operator verification, not independent server attestation. No paid API calls were reported. A stalled refresh may require a read-only refresh or reload; never duplicate a write to clear feedback. No additional material correction is required for this release.
+
+### SHA-256 evidence references
+
+- Implementation 01 source archive: `75049662d58367f9789818d0a137aa03a8a4c3564454e2baf40b44302d8605c2`
+- Consolidated Implementation 01 handoff: `f6533183d7ccf1bb5026edb29945d64005f982559ec58c0d2f010e3b7cfa8461`
+- Implementation 02 source archive: `fafeb544344b786b5271a2ec3d26d80bc224d1694f63a0188a78d9d052`
+- Implementation 02 consolidated functional evidence: `5104ca726253be877341bba1bc8f64c8d66f8fcdc3652c000c36d46fc16b38df`
+- Implementation 02 visual pairs: `f6daedc18505ad7d85557210de363ed1657766a3b095d13708f62da93c5e9be5`
+- Independent Implementation 02 visual review: `afe8331223590ffe8ea6a6d5f946f160e51ded9172c7879fb83936918780422e`
+- Production release package: `e8341f0e5ab8bf5f4f0b4f4f3981062a9bf5c85b6f59a9b684ebd28751c79820`
+
+### First lifecycle effort stopping point
+
+v58–v62 provides a shared Research Units and Collection identity, bidirectional reuse of operational names and Protocol recommendations, structured duration specifications, individual planned and actual dates with history, and assessment scheduling and task progress reports. The researcher can use the coordinated workspace without duplicating each unit, phase or scheduled assessment in a separate tracker. The hosted examples establish reuse and preservation, not an estimate of elapsed-time savings or human comprehension.
+
+This is a coherent first increment, not a claim that all lifecycle requirements are implemented. Reassess broader platform needs before further coding. Enrollment/consent, withdrawal and attrition adjudication, analysis populations, linkage with standalone Random Assignment, delegation and disclosure review, repeated cycles, richer milestone workflows and analytical dashboards remain possible future decisions. Do not automatically extend the tracker or reopen accepted UI.
