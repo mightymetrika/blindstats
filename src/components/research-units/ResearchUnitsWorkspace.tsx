@@ -59,6 +59,12 @@ export function ResearchUnitsWorkspace({
     entry.name + " · " + (entry.version ? "Protocol v" + entry.version + " entry " + entry.position : "Study phase");
   const phaseEnabled = !!phases && !archived;
   const [scheduling, setScheduling] = useState(false);
+  // Only the server overview supplies counts. Suppress stale activity until
+  // the Study total includes the new tasks confirmed by the atomic save.
+  const [pendingTasks, setPendingTasks] = useState<{ minimum: number; units: string[] } | null>(null);
+  const updating = pendingTasks && overview.totals.scheduled < pendingTasks.minimum ? pendingTasks : null;
+  const activity = (unit: Overview["units"][number]) =>
+    updating?.units.includes(unit.id) ? "Updating assessment activity…" : progressLabel(unit);
   const canSelect = phaseEnabled && !job && !scheduling;
   const chosen = (id: string) => targets.some((t) => t.id === id);
   const extra = overview.units.filter((t) => !chosen(t.id));
@@ -110,7 +116,7 @@ export function ResearchUnitsWorkspace({
     }
   }
   return (
-    <div className="mt-6 grid gap-6">
+    <div className="mt-6 grid grid-cols-1 gap-6">
       <section className={panel}>
         <p className="text-sm">
           Synthetic research data only. Use pseudonymous IDs; do not enter real participant information. Hosted
@@ -126,7 +132,7 @@ export function ResearchUnitsWorkspace({
       <section aria-label="Study collection activity" className="grid gap-3 sm:grid-cols-3">
         {[
           ["Registered units", overview.totals.units],
-          ["Scheduled assessments", overview.totals.scheduled],
+          ["Scheduled assessments", updating ? "Updating…" : overview.totals.scheduled],
           ["Responses recorded", overview.totals.recorded],
         ].map(([label, value]) => (
           <div key={label} className={panel}>
@@ -229,7 +235,7 @@ export function ResearchUnitsWorkspace({
           {job && <PhaseEditor studyId={studyId} job={job} cancel={() => setJob(null)} done={done} />}
         </div>
       )}
-      <section id="registry" className={panel + " scroll-mt-4"}>
+      <section id="registry" className={panel + " min-w-0 scroll-mt-4"}>
         <h2 className="text-lg font-semibold">Unit registry</h2>
         <form
           key={JSON.stringify(filters)}
@@ -272,7 +278,7 @@ export function ResearchUnitsWorkspace({
           {phases && (
             <>
               <label className="grid min-w-0 gap-1 text-sm">
-                Saved phase
+                Saved phase for comparison
                 <select className={field} name="focus" defaultValue={filters.focus ?? ""}>
                   <option value="">All phases</option>
                   {filters.focus && !phases.catalog?.some((c) => c.key === filters.focus) && (
@@ -313,6 +319,9 @@ export function ResearchUnitsWorkspace({
             </Link>
           </div>
         </form>
+        {phases && (
+          <p className="mt-2 text-xs">Phase comparison changes the registry view only. Scheduling uses the timing you choose for the selected units.</p>
+        )}
         {phases && filters.focus && (
           <div className="mt-4 border-t border-black/10 pt-3 dark:border-white/15">
             <p className="text-sm font-semibold [overflow-wrap:anywhere]">
@@ -375,7 +384,15 @@ export function ResearchUnitsWorkspace({
             units={targets.map((t) => t.id)}
             archived={archived}
             setOpen={setScheduling}
-            refresh={() => router.refresh()}
+            refresh={(created) => {
+              if (created?.length) {
+                setPendingTasks({
+                  minimum: (updating?.minimum ?? overview.totals.scheduled) + created.length,
+                  units: [...(updating?.units ?? []), ...created],
+                });
+              }
+              router.refresh();
+            }}
           />
         )}
         <p className="mt-3 text-sm">
@@ -469,7 +486,7 @@ export function ResearchUnitsWorkspace({
                         "None"
                       )}
                     </td>
-                    <td className="p-2">{progressLabel(u)}</td>
+                    <td className="p-2">{activity(u)}</td>
                     {phases && (
                       <td className="min-w-32 p-2">
                         {u.focus ? (
@@ -591,7 +608,7 @@ export function ResearchUnitsWorkspace({
                 </>
               )}
               <h3 className="mt-4 font-medium">Collection activity</h3>
-              <p className="mt-1 text-sm">{progressLabel(selected)}</p>
+              <p className="mt-1 text-sm">{activity(selected)}</p>
               <p className="mt-1 text-xs text-black/60 dark:text-white/60">
                 Task creation dates are not assessment dates. Recorded responses may contain explicit missing
                 values.

@@ -1,7 +1,35 @@
-# Assessment scheduling and progress · v62 Implementation 01
+# Assessment scheduling and progress · v62 Implementation 02
 
-Candidate based on v61 closeout 0ae5e7cbda3b210ac22723641530504847126fa9.
-Development and hosted validation are pending. No release is implied.
+## Visual review decisions and verification
+
+The starting commit is 61b53647c73e166cc5cc499f97159e3388a2c511. Implementation 01 passed 17 verified operations on Development Preview dpl_B5Sq12JoMAxAMS9BG98WLXUFfi2i. Both report downloads matched their recorded hashes. The active and archived snapshots differed only by the archive flag. The Study stays archived. The original hosted exercise is closed. Production remains on hold.
+
+Two independent reviewers examined the same 12 images. The application review accepts all six in-scope corrections. This patch changes presentation and feedback only. No migration, new RPC, JSON contract change, permissions change or background record creation.
+
+| Finding | Decision and reason | Local check |
+| --- | --- | --- |
+| F1 · High · Save feedback | Fix. feedback.png contradicts the saved result for B. Report dated and pending counts from the confirmed preview. While waiting for the Study count to reflect the new tasks, show updating in place of the stale total and affected activity, including a selected unit. Retain the actual counts for reused tasks. | Delay the overview update. A remains scheduled, B shows updating, then both show one task. Reopening preview reports two already planned, zero saves available. One apply call. |
+| F2 · High · Narrow layout | Fix. The table's intrinsic width expanded the containing grid. Bound the grid track and registry, stack report actions on small screens and leave table scrolling local. | Full workspace in Chromium with synthetic reads. At 390 × 844 the report width changed from 555.28 to 300 CSS px and document width from 621 to 390. At 320 px the report fits 230 px. Desktop at 1280 × 900 stays 934 px. All, filtered and cleared states fit. |
+| F3 · Date interpretation | Fix. A suggestion can resemble a second visit and a recorded task's target can look like an observation date. Name each target and separate the attention cue. | A shows saved Jan 15 and suggested Jan 13. B shows Recorded and saved Jan 22. History navigation does not save. |
+| F4 · Phase linkage | Fix. State the one-phase requirement at the linked controls when either scheduling field has a value. Keep checkboxes so descriptive links and edits survive. | Component tests exercise zero, one and two valid phase identities, including offset zero. One link passes structured validation. Multiple descriptive-only links still pass. |
+| F5 · Comparison scope | Fix. Explain which choice changes the registry view. Keep the full applied phase name, version and entry beside results. Retain native selection and the independent scheduling rule. | Check two similar labels and All phases, then check a phase-specific preview against an unfiltered registry. Native collapsed options can still shorten long labels. |
+| F6 · Reporting scope | Fix. Show visible and total task counts, label the visible download count and clarify overlapping filters. Registry totals still count units. | Local browser checks compared parsed whole, filtered A-only and cleared JSON against the reviewed report rows. UI tests also cover zero visible tasks and disabled download. |
+
+Local checks used isolated React fixtures and simulated reads and saves. They do not certify a hosted build. A stalled refresh can leave updating visible. Use the existing registry Refresh control or reload to reconcile. Never repeat a save to clear feedback.
+
+### Focused Preview retest
+
+On the new protected Development Preview, use a separate synthetic fixture and a separately reviewed write budget. Do not restore the original fixture or repeat W01–W17. Reuse trusted setup where available. Use local fixtures for state variations that would otherwise require extensive provisioning.
+
+1. Capture a mixed preview, first success frame and settled registry. Verify one reuse, one new pending task and no contradictory unscheduled row. Independently read back the two tasks, reload and inspect the duplicate preview without submitting.
+2. At 390 × 844 and 1280 × 900 capture All and filtered reports. Measure document and report client and scroll widths. Reach Close, search, filter, refresh, download and row actions without horizontal page movement. Compare both parsed downloads with the visible rows. Verify saved versus suggested labels and unchanged history after viewing.
+3. Check the phase-link hint using local edits only. Compare similar saved phases and All phases. Verify the applied caption, Study-wide totals, intended scheduling rule and selected units. No extra saves for screenshots.
+4. Retain before and after images, missing coverage and independent visual disposition. Verify cleanup of any new fixture. Request Production authorization only after material findings are verified.
+
+### Separate observations
+
+- Defer broader metadata inference testing to a separate role review. The existing assessment SQL suite denies noncreator administrators, analyst-side users and outsiders report, history and apply access. It tests encrypted Study report denial. The download regression rechecks authorization. These checks do not establish whether ordinary Collection task metadata could indirectly reveal allocation in a specific Study. Retain the warning. No disclosure was established.
+- Reject the masked sidebar as an application defect on this evidence. Defer the separate unverified logo report. Session-specific UTC dates agree with their respective snapshots. Preserve unrelated approved controls and styling.
 
 ## Researcher workflow
 

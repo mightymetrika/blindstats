@@ -87,7 +87,7 @@ it("sends only reviewed choices on explicit save", async () => {
     occasion: "o",
   });
   fireEvent.click(screen.getByText(/Save schedule/));
-  await screen.findByText(/Scheduled 1/);
+  await screen.findByText("1 assessment saved · 0 dated · 1 awaiting a date");
   expect(rpc).toHaveBeenLastCalledWith("assessment_apply_v1", {
     p_study_id: "s",
     p_units: ["u"],
@@ -141,4 +141,33 @@ it("rechecks permission before download", async () => {
     "assessment_report_v1",
     "assessment_report_v1",
   ]);
+});
+
+it("labels dates and counts visible tasks independently of the registry", async () => {
+  const row = report.rows[0];
+  const data = { ...report, rows: [
+    { ...row, due: "2025-12-15", basis: { available: true, suggestion: "2025-12-13" } },
+    { ...row, name: "U2", task: "second", due: "2025-12-22", recorded: true },
+  ] };
+  rpc.mockResolvedValue({ data });
+  setup();
+  fireEvent.click(screen.getByText(/Assessment report/));
+  await screen.findByText("Showing 2 of 2 tasks");
+  expect(screen.getByText("Saved target: 2025-12-22")).toBeInTheDocument();
+  expect(screen.getByText("Recorded")).toBeInTheDocument();
+  expect(screen.getByText("Saved target: 2025-12-15")).toBeInTheDocument();
+  expect(screen.getByText("Suggested target: 2025-12-13")).toBeInTheDocument();
+  const search = screen.getByRole("searchbox");
+  const filter = screen.getByLabelText("Task filter");
+  fireEvent.change(filter, { target: { value: "Check dates" } });
+  fireEvent.change(search, { target: { value: "u1" } });
+  expect(screen.getByText("Showing 1 of 2 tasks")).toBeInTheDocument();
+  expect(screen.getByText("Download JSON (1 shown)")).toBeEnabled();
+  expect(screen.queryByText("U2")).toBeNull();
+  fireEvent.change(search, { target: { value: "u2" } });
+  expect(screen.getByText("Download JSON (0 shown)")).toBeDisabled();
+  fireEvent.change(search, { target: { value: "" } });
+  fireEvent.change(filter, { target: { value: "All" } });
+  expect(screen.getByText("Download JSON (2 shown)")).toBeEnabled();
+  expect(rpc).toHaveBeenCalledTimes(1);
 });

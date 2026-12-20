@@ -27,7 +27,7 @@ type Props = {
   units: string[];
   archived: boolean;
   setOpen: (open: boolean) => void;
-  refresh: () => void;
+  refresh: (createdUnits?: string[]) => void;
 };
 const group = "flex flex-wrap items-center gap-2";
 const label = "grid min-w-0 gap-1";
@@ -166,7 +166,7 @@ export function AssessmentSchedule({
   return (
     <fieldset
       disabled={busy}
-      className="my-3 min-w-0 space-y-3 text-sm [overflow-wrap:anywhere]"
+      className="my-3 w-full min-w-0 max-w-full space-y-3 text-sm [overflow-wrap:anywhere]"
       aria-label="Assessment scheduling"
     >
       {!active && (
@@ -200,7 +200,7 @@ export function AssessmentSchedule({
       {error && <p role="alert">{error}</p>}
       {(notice || busy) && <p role="status">{busy ? "Working…" : notice}</p>}
       {active && (
-        <section className={panel + " space-y-3"}>
+        <section className={panel + " min-w-0 space-y-3 max-sm:p-3"}>
           <div className={group}>
             <h3 className="mr-auto text-base font-semibold">
               {options ? "Schedule assessments" : "Assessment report"} ·{" "}
@@ -258,9 +258,15 @@ export function AssessmentSchedule({
                             p_units: scope,
                             p_review: review,
                           });
+                          const created = changes.filter((row) => row.action === "New task");
+                          const dated = changes.filter((row) => row.date !== null).length;
                           close();
-                          say("Scheduled " + n + " assessment(s).");
-                          refresh();
+                          say(
+                            n === changes.length
+                              ? `${n} ${n === 1 ? "assessment" : "assessments"} saved · ${dated} dated · ${n - dated} awaiting a date`
+                              : "Schedule count changed. Check the report before making further changes.",
+                          );
+                          refresh(n === changes.length ? created.map((row) => row.unit) : undefined);
                         })
                       }
                     >
@@ -375,8 +381,8 @@ export function AssessmentSchedule({
           {report && !task && (
             <>
               <p>
-                As of {report.today} UTC · {report.rows.length}{" "}
-                {report.rows.length === 1 ? "task" : "tasks"}. Recorded means a
+                <strong>Showing {visible.length} of {report.rows.length} {report.rows.length === 1 ? "task" : "tasks"}</strong>
+                {" "}· As of {report.today} UTC. Recorded means a
                 response exists. A past target alone does not establish
                 missingness or withdrawal.
               </p>
@@ -408,11 +414,10 @@ export function AssessmentSchedule({
                 ))}
               </div>
               <p>
-                Check dates highlights open tasks where a phase suggestion
-                differs or the matching phase is unavailable. Saved targets stay
-                unchanged.
+                Check dates can overlap other statuses, including Past target.
+                A changed suggestion or unavailable phase leaves the saved target unchanged.
               </p>
-              <div className={group}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
                 <label className={label + " grow"}>
                   Find ID, occasion or instrument
                   <input
@@ -449,7 +454,7 @@ export function AssessmentSchedule({
                     })
                   }
                 >
-                  Download JSON ({visible.length})
+                  Download JSON ({visible.length} shown)
                 </button>
               </div>
               {!visible.length && <p>No matching tasks.</p>}
@@ -465,12 +470,13 @@ export function AssessmentSchedule({
                     </p>
                   </div>
                   <div>
-                    <b>{status(t, report.today)}</b> · {t.due ?? "No target"}
+                    <b>{status(t, report.today)}</b>
+                    <p>Saved target: {t.due ?? "Unset"}</p>
                     {differs(t) && (
-                      <p>
-                        Check date ·{" "}
-                        {t.basis?.suggestion ?? "No current suggestion"}
-                      </p>
+                      <>
+                        <p className="mt-1 font-medium">Check date</p>
+                        <p>Suggested target: {t.basis?.suggestion ?? "Unavailable"}</p>
+                      </>
                     )}
                   </div>
                   <div className={group}>
