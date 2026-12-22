@@ -1,3 +1,23 @@
+# v64 Protocol authoring and reusable planning - Production release
+
+Verified at 2026-12-22T22:15:47.419Z. Live https://blindstats.com
+Deployment dpl_4zFdudiw8VrX1QAgTNWtWLAmfxoY at https://blindstats-qu70okekq-blindstats.vercel.app
+Previous Production dpl_65PPoHqWvikRBXruiJjNGfci9ZnK.
+Application d7aad7f548fef6ae2bc2cfe37417e216cac291f5.
+Protected Preview dpl_9vqLvnu5LYpfF3zt64fiAqLrWKt8.
+Prior closeout 51efb328d8958df36cf3dc75942b0bdd9314182a.
+Documentation follows the deployed application. No migration in v64.
+Root, login and policies returned HTTP 200 during release.
+
+Researchers can consult the latest commitment while editing, resume the
+same section, preview rationale and references, locate pending tags and
+incomplete schedules, and selectively reuse linked question metadata.
+See docs/protocol-authoring-v64.md for acceptance and remaining limits.
+Windows and local regression passed 906/906. Development W1-W5 verified
+including archival. Preserve Sunday Pilot and the retained v63 fixture.
+Do not replay acceptance writes. No authenticated Production testing.
+Continue to apply docs/vision.md sections 18-22. No preservation exception.
+
 # v63 Workflow recovery and Study navigation - Production release
 
 Verified at 2026-12-22T17:00:27.940Z. Live https://blindstats.com
