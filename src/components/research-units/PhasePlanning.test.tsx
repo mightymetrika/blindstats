@@ -259,3 +259,15 @@ describe("Research unit phase workflow", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 });
+
+it("hands off the exact selected unit and adds it to the existing schedule selection without replacing other units",()=>{
+  render(workspace());
+  expect(screen.getByRole("link",{name:/Schedule or find a task for this unit/})).toHaveAttribute("href",`/studies/study/collection?unit=${id}#task-builder`);
+  fireEvent.click(screen.getByLabelText("Select U02"));
+  fireEvent.click(screen.getByRole("button",{name:"Add U01 to planning selection"}));
+  expect(screen.getByRole("button",{name:"Plan phases (2)"})).toBeVisible();
+  fireEvent.click(screen.getByRole("button",{name:"Add U01 to planning selection"}));
+  expect(screen.getByRole("button",{name:"Plan phases (2)"})).toBeVisible();
+  expect(screen.getByRole("link",{name:"Go to reports without changing selection"})).toHaveAttribute("href","#assessment-scheduling");
+  expect(rpc).not.toHaveBeenCalled();
+});

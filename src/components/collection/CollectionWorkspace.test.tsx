@@ -69,7 +69,7 @@ describe("standalone collection personnel", () => {
     expect(screen.queryByRole("heading", { name: "Research units" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Instrument development" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Published instruments" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Schedule collection task" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Find or create task" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("collection_my_tasks_v1", { p_study_id: "study", p_offset: 0 }));
   });
@@ -316,5 +316,82 @@ describe("prospective Protocol recommendations", () => {
     render(<CollectionWorkspace {...props} {...options} protocolDefaults={committed}/>);
     expect(screen.queryByLabelText("Protocol recommendations for unit type")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Protocol recommendations for occasion label")).not.toBeInTheDocument();
+  });
+});
+
+describe("v65 task-centered Collection", () => {
+  const unit = {id:"u1",research_id:"P001",unit_type:"participant",parent_id:null};
+  const pinned = {instrument_id:"i1",version:2,title:"Outcome"};
+  const occasion = {id:"o1",label:"Follow-up"};
+  const task = {id:"t1",research_id:"P001",occasion:"Follow-up",title:"Outcome",instrument_version:2,revision:1};
+  const populated:Lists = {units:[unit],instruments:[pinned],occasions:[occasion],tasks:[task,{...task,id:"t2",research_id:"P002",revision:0}]};
+  it("prefills only the handed-off unit and sends one exact scheduling request on explicit action",async()=>{
+    rpc.mockImplementation(async (name:string)=>({data:name==="collection_schedule_v1"?"t1":name==="collection_list_v1"?populated.tasks:{id:"t1",research_id:"P001",occasion:"Follow-up",instrument_id:"i1",instrument_version:2,definition,latest_revision:1,response:{revision:1,answers:{},recorded_at:"2026-12-20",entry_mode:"study_personnel"}},error:null}));
+    render(<CollectionWorkspace studyId="study" archived={false} initial={populated} initialDrafts={[]} admin initialUnit={unit} canReviewSchedule/>);
+    expect(screen.getByLabelText("Research unit")).toHaveValue("u1");
+    expect(screen.getByText(/1 collection task · 1 recorded · 0 without a response/)).toBeVisible();
+    expect(screen.getByRole("link",{name:/Review selected unit phases/})).toHaveAttribute("href","/studies/study/research-units?unit=u1#unit-overview");
+    expect(screen.getByRole("button",{name:"Find or create task"})).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Published instrument"),{target:{value:"i1:2"}});
+    fireEvent.change(screen.getByLabelText("Task occasion"),{target:{value:"o1"}});
+    expect(rpc).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button",{name:"Find or create task"}));
+    expect(await screen.findByRole("heading",{name:"P001 — Follow-up: Outcome v2"})).toBeVisible();
+    expect(rpc.mock.calls.filter(c=>c[0]==="collection_schedule_v1")).toEqual([["collection_schedule_v1",{p_study_id:"study",p_unit_id:"u1",p_occasion_id:"o1",p_instrument_id:"i1",p_version:2}]]);
+    fireEvent.change(screen.getByLabelText("Reason for correction"),{target:{value:"Unsaved reason"}});
+    const confirm=vi.spyOn(window,"confirm").mockReturnValue(false);
+    fireEvent.click(screen.getByRole("button",{name:"Find or create task"}));
+    expect(confirm).toHaveBeenCalledOnce();confirm.mockRestore();
+    expect(screen.getByLabelText("Reason for correction")).toHaveValue("Unsaved reason");
+    expect(rpc.mock.calls.filter(c=>c[0]==="collection_schedule_v1")).toHaveLength(1);
+  });
+  it("keeps exact selection during pagination and retains all existing row shortcuts",async()=>{
+    const others=Array.from({length:PAGE_SIZE},(_,i)=>({...unit,id:"other"+i,research_id:"Other "+i}));
+    rpc.mockResolvedValue({data:[{...unit,id:"u2",research_id:"P002"}],error:null});
+    render(<CollectionWorkspace studyId="study" archived={false} initial={{...populated,units:[unit,...others]}} initialDrafts={[]} admin/>);
+    fireEvent.change(screen.getByLabelText("Research unit"),{target:{value:"u1"}});
+    fireEvent.click(screen.getByRole("button",{name:"Next research unit choices"}));
+    await waitFor(()=>expect(screen.getByRole("option",{name:"P002 · participant"})).toBeVisible());
+    expect(screen.getByLabelText("Research unit")).toHaveValue("u1");
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("collection_list_v1",{p_study_id:"study",p_kind:"units",p_offset:PAGE_SIZE});
+    expect(screen.getAllByRole("button",{name:"Select for task"})).toHaveLength(3);
+  });
+  it("preserves scope and read-only limits, and makes published versions reachable",()=>{
+    const {rerender}=render(<CollectionWorkspace studyId="study" archived initial={populated} initialDrafts={[]} admin canReviewSchedule/>);
+    fireEvent.click(screen.getByRole("button",{name:"Collection records"}));
+    fireEvent.click(screen.getByRole("button",{name:"Browse published versions"}));
+    expect(screen.getByRole("heading",{name:"Published instruments"})).toBeVisible();
+    expect(screen.queryByRole("button",{name:"Find or create task"})).toBeNull();
+    expect(screen.getByText(/2 collection tasks · 1 recorded · 1 without a response/)).toBeVisible();
+    rerender(<CollectionWorkspace studyId="study" archived={false} initial={{...populated,tasks:[task]}} initialDrafts={[]} admin={false}/>);
+    expect(screen.queryByRole("link",{name:/Review assessment plans/})).toBeNull();
+    expect(screen.queryByLabelText("Research unit")).toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("Published instrument consultation", () => {
+  const version = { instrument_id: "survey", version: 1, title: "Visit" };
+  const published = { ...version, definition: {schemaVersion:1,title:"Visit",items:[
+    {id:"attend",label:"Attended?",type:"single_choice",options:[{id:"yes",label:"Yes",code:1},{id:"no",label:"No",code:0}]}
+  ]}};
+  it.each([true,false])("reads the pinned version and codes without starting a revision, archived=%s", async archived => {
+    rpc.mockResolvedValue({data:published,error:null});
+    render(<CollectionWorkspace studyId="study" archived={archived} initial={{...initial,instruments:[version]}} initialDrafts={[]} admin/>);
+    fireEvent.click(screen.getByRole("button",{name:"View published instrument"}));
+    expect(await screen.findByRole("heading",{name:"Visit v1 · Read only"})).toBeVisible();
+    expect(screen.getByText("Attended?")).toBeVisible();
+    expect(screen.getByText("No · no · Code: 0")).toBeVisible();
+    expect(screen.queryByLabelText("Instrument title")).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:"Close published view"}));
+    expect(screen.queryByText("Attended?")).toBeNull();
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("collection_get_instrument_v1",{p_study_id:"study",p_instrument_id:"survey",p_version:1});
+  });
+  it("rejects a mismatched version",async()=>{
+    rpc.mockResolvedValue({data:{...published,version:2},error:null});
+    render(<CollectionWorkspace studyId="study" archived initial={{...initial,instruments:[version]}} initialDrafts={[]} admin/>);
+    fireEvent.click(screen.getByRole("button",{name:"View published instrument"}));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not verify");
+    expect(screen.queryByText("Attended?")).toBeNull();
   });
 });

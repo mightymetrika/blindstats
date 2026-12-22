@@ -16,7 +16,7 @@ export function downloadJson(name: string, value: unknown) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2) + "\n"], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
 }
-export function InstrumentEditor({ initial, version, disabled, onPublish, onSave, onCancel, aiStudyId, titleRecommendations }: { initial?: Definition; version: number; disabled: boolean; onPublish: (def: Definition) => Promise<boolean>; onSave: (def: Definition) => Promise<boolean>; onCancel: () => void; aiStudyId?: string; titleRecommendations?: { values?: readonly string[]; source?: CollectionProtocolSource } }) {
+export function InstrumentEditor({ initial, version, newerPublished = false, disabled, onPublish, onSave, onCancel, aiStudyId, titleRecommendations }: { initial?: Definition; version: number; newerPublished?: boolean; disabled: boolean; onPublish: (def: Definition) => Promise<boolean>; onSave: (def: Definition) => Promise<boolean>; onCancel: () => void; aiStudyId?: string; titleRecommendations?: { values?: readonly string[]; source?: CollectionProtocolSource } }) {
   const [draft, setDraft] = useState<Definition>(() => initial ? structuredClone(initial) : blankDefinition());
   const [savedDefinition, setSavedDefinition] = useState(() => JSON.stringify(draft));
   const [saving, setSaving] = useState(false);
@@ -35,8 +35,8 @@ export function InstrumentEditor({ initial, version, disabled, onPublish, onSave
     try { if (file.size > 100000) throw new Error("Instrument file is too large."); update(parseDefinition(JSON.parse(await file.text()))); } catch (e) { setMessage((e as Error).message); }
   }
   return <section className={panel}>
-    <h2 className="text-lg font-semibold">{version ? `Revision draft for version ${version + 1}` : "New instrument draft"}</h2>
-    <p className="mt-1 text-sm text-black/60 dark:text-white/60">Save a draft to resume editing later. Blank wording is allowed in saved drafts; identifiers and codes must be valid. Published definitions cannot be edited in place.</p>
+    <h2 className="text-lg font-semibold">{newerPublished ? `Working copy of published v${version}` : version ? `Revision draft for version ${version + 1}` : "New instrument draft"}</h2>
+    <p className="mt-1 text-sm text-black/60 dark:text-white/60">{newerPublished ? "A newer version exists. To save or publish changes, start from the latest published version." : <>{version > 0 && `Source: published v${version}. Saving requires the latest published version. `}Save a draft to resume editing later. Blank wording is allowed in saved drafts; identifiers and codes must be valid.</>} Published definitions cannot be edited in place.</p>
     <fieldset disabled={disabled || saving} className="mt-4 grid gap-4">
       <div className="grid gap-1"><label className="grid gap-1 text-sm">Instrument title<input className={field} value={draft.title} maxLength={200} onChange={e => update({ ...draft, title: e.target.value })}/></label>{titleRecommendations && <ProtocolRecommendations target="instrument title" {...titleRecommendations} onSelect={title => update({ ...draft, title })}/>}</div>
       <label className="text-sm">Import instrument JSON<input className="mt-1 block text-sm" type="file" accept=".json,application/json" onChange={e => { void importFile(e.target.files?.[0]); e.target.value = ""; }}/></label>

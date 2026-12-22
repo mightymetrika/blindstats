@@ -25,8 +25,8 @@ describe("research units foundation",()=>{
     expect(unitHref("s",filters,{offset:100})).toBe(`/studies/s/research-units?q=school+A&progress=unrecorded&offset=100&unit=${id}&taskOffset=100`);
   });
   it("does not equate response counts with participation",()=>{
-    expect(progressLabel({scheduled_count:0,recorded_count:0})).toBe("No assessments scheduled");
-    expect(progressLabel({scheduled_count:2,recorded_count:0})).toBe("0 of 2 responses recorded");
-    expect(progressLabel({scheduled_count:2,recorded_count:2})).toBe("2 of 2 responses recorded");
+    expect(progressLabel({scheduled_count:0,recorded_count:0})).toBe("No collection tasks");
+    expect(progressLabel({scheduled_count:2,recorded_count:0})).toBe("0 of 2 existing tasks with a response");
+    expect(progressLabel({scheduled_count:2,recorded_count:2})).toBe("2 of 2 existing tasks with a response");
   });
 });

@@ -6,6 +6,7 @@ import { CAPABILITIES, historyOffsets, type Member, type Workflow } from "@/lib/
 import { mapProtocolRandomization } from "@/lib/randomization/protocol-defaults";
 import { issueProtocolReference } from "@/lib/randomization/protocol-provenance-server";
 import type { ProtocolProvenance } from "@/lib/randomization/protocol-provenance";
+import { canManageCollection } from "@/lib/collection/model";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function RandomizationPage({ params, searchParams }: {
@@ -19,7 +20,7 @@ export default async function RandomizationPage({ params, searchParams }: {
   const userId = claims?.claims?.sub;
   if (authError || !userId) redirect("/login");
   const [study, capabilities] = await Promise.all([
-    client.from("studies").select("id,name,lifecycle").eq("id", studyId).maybeSingle(),
+    client.from("studies").select("id,name,lifecycle,file_protection").eq("id", studyId).maybeSingle(),
     client.from("study_capabilities").select("capability").eq("study_id", studyId).eq("user_id", userId),
   ]);
   if (study.error || capabilities.error) throw new Error("Unable to load randomization access.");
@@ -56,6 +57,6 @@ export default async function RandomizationPage({ params, searchParams }: {
       <p className="text-sm text-black/60 dark:text-white/60">{study.data.name}</p>
       <h1 className="mt-1 text-3xl font-semibold">Random assignment</h1>
     </header>
-    <RandomizationWorkspace key={`${studyId}:${userId}`} studyId={studyId} studyName={study.data.name} userId={userId} archived={study.data.lifecycle !== "active"} capabilities={caps} canManage={canManage} workflow={workflow.data as Workflow | null} members={(members.data ?? []) as Member[]} offsets={offsets} collectionIntegrated={mode.data} initialPlan={initialPlan} protocolReference={protocolReference} planProvenance={planProvenance}/>
+    <RandomizationWorkspace key={`${studyId}:${userId}`} studyId={studyId} studyName={study.data.name} userId={userId} archived={study.data.lifecycle !== "active"} capabilities={caps} canManage={canManage} workflow={workflow.data as Workflow | null} members={(members.data ?? []) as Member[]} offsets={offsets} collectionIntegrated={mode.data} enrollmentPlanning={study.data.file_protection === "managed_at_rest_v1" && canManageCollection(current) && caps.includes("randomization.configure")} initialPlan={initialPlan} protocolReference={protocolReference} planProvenance={planProvenance}/>
   </main>;
 }

@@ -31,6 +31,7 @@ type Props = {
 };
 const group = "flex flex-wrap items-center gap-2";
 const label = "grid min-w-0 gap-1";
+const displayStatus = (value: string) => value === "No schedule" ? "No saved target" : value;
 const modes = [
   "All",
   "Past target",
@@ -383,7 +384,7 @@ export function AssessmentSchedule({
               <p>
                 <strong>Showing {visible.length} of {report.rows.length} {report.rows.length === 1 ? "task" : "tasks"}</strong>
                 {" "}· As of {report.today} UTC. Recorded means a
-                response exists. A past target alone does not establish
+                response exists. Targets and recording times do not establish when an assessment occurred. A past target alone does not establish
                 missingness or withdrawal.
               </p>
               <label className={label + " sm:hidden"}>
@@ -395,7 +396,7 @@ export function AssessmentSchedule({
                 >
                   {modes.map((m) => (
                     <option key={m} value={m}>
-                      {m} ({progress(report, m, query).length})
+                      {displayStatus(m)} ({progress(report, m, query).length})
                     </option>
                   ))}
                 </select>
@@ -409,7 +410,7 @@ export function AssessmentSchedule({
                     className={filter === m ? button : secondary}
                     onClick={() => select(m)}
                   >
-                    {m} ({progress(report, m, query).length})
+                    {displayStatus(m)} ({progress(report, m, query).length})
                   </button>
                 ))}
               </div>
@@ -470,7 +471,7 @@ export function AssessmentSchedule({
                     </p>
                   </div>
                   <div>
-                    <b>{status(t, report.today)}</b>
+                    <b>{displayStatus(status(t, report.today))}</b>
                     <p>Saved target: {t.due ?? "Unset"}</p>
                     {differs(t) && (
                       <>

@@ -102,6 +102,6 @@ export function unitHref(studyId: string, filters: Filters, changes: Partial<Fil
 }
 export function progressLabel(unit: Pick<UnitSummary, "scheduled_count" | "recorded_count">) {
   return unit.scheduled_count === 0
-    ? "No assessments scheduled"
-    : `${unit.recorded_count} of ${unit.scheduled_count} responses recorded`;
+    ? "No collection tasks"
+    : `${unit.recorded_count} of ${unit.scheduled_count} existing ${unit.scheduled_count === 1 ? "task" : "tasks"} with a response`;
 }

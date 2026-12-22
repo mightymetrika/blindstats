@@ -128,11 +128,12 @@ export function ResearchUnitsWorkspace({
         <Link className="mt-2 inline-block text-sm underline" href={`/studies/${studyId}/collection`}>
           Open data collection
         </Link>
+        {phases && !job && <a className="ml-4 mt-2 inline-block text-sm underline" href="#assessment-scheduling">Assessment scheduling and reports</a>}
       </section>
       <section aria-label="Study collection activity" className="grid gap-3 sm:grid-cols-3">
         {[
           ["Registered units", overview.totals.units],
-          ["Scheduled assessments", updating ? "Updating…" : overview.totals.scheduled],
+          ["Collection tasks", updating ? "Updating…" : overview.totals.scheduled],
           ["Responses recorded", overview.totals.recorded],
         ].map(([label, value]) => (
           <div key={label} className={panel}>
@@ -270,9 +271,9 @@ export function ResearchUnitsWorkspace({
             Assessment activity
             <select className={field} name="progress" defaultValue={filters.progress}>
               <option value="all">All units</option>
-              <option value="unscheduled">No assessments scheduled</option>
+              <option value="unscheduled">No collection tasks</option>
               <option value="unrecorded">Has unrecorded assessments</option>
-              <option value="recorded">All scheduled responses recorded</option>
+              <option value="recorded">All tasks have responses</option>
             </select>
           </label>
           {phases && (
@@ -378,7 +379,7 @@ export function ResearchUnitsWorkspace({
           </div>
         )}
         {phases && !job && (
-          <AssessmentSchedule
+          <div id="assessment-scheduling" className="scroll-mt-16"><AssessmentSchedule
             key={studyId}
             studyId={studyId}
             units={targets.map((t) => t.id)}
@@ -393,7 +394,7 @@ export function ResearchUnitsWorkspace({
               }
               router.refresh();
             }}
-          />
+          /></div>
         )}
         <p className="mt-3 text-sm">
           {overview.matched} matching units · {overview.totals.units} registered
@@ -608,6 +609,14 @@ export function ResearchUnitsWorkspace({
                 </>
               )}
               <h3 className="mt-4 font-medium">Collection activity</h3>
+              {!archived && <Link className={`${secondary} mt-2 inline-block`} href={`/studies/${studyId}/collection?unit=${selected.id}#task-builder`} target="_blank" rel="noopener noreferrer">Schedule or find a task for this unit (new tab)</Link>}
+              {phases && !job && <div className="mt-2 flex flex-wrap gap-2">
+                {!archived && <button className={secondary} disabled={!canSelect || (!chosen(selected.id) && targets.length>=50)} onClick={() => {
+                  setTargets(previous => previous.some(t=>t.id===selected.id) ? previous : [...previous, selected]);
+                  requestAnimationFrame(()=>document.getElementById("assessment-scheduling")?.scrollIntoView?.({block:"start"}));
+                }}>Add {selected.research_id} to planning selection</button>}
+                <a className={secondary} href="#assessment-scheduling">Go to reports without changing selection</a>
+              </div>}
               <p className="mt-1 text-sm">{activity(selected)}</p>
               <p className="mt-1 text-xs text-black/60 dark:text-white/60">
                 Task creation dates are not assessment dates. Recorded responses may contain explicit missing

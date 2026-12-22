@@ -53,13 +53,13 @@ it("masks stale new-task activity until the refreshed registry catches up", asyn
   await screen.findByText("2 assessments saved · 1 dated · 1 awaiting a date");
   expect(refresh).toHaveBeenCalledTimes(1);
   expect(within(screen.getByRole("table")).getByText("Updating assessment activity…")).toBeInTheDocument();
-  expect(screen.queryByText("No assessments scheduled", {selector:"td,p"})).toBeNull();
-  expect(screen.getByText("0 of 1 responses recorded")).toBeInTheDocument();
+  expect(screen.queryByText("No collection tasks", {selector:"td,p"})).toBeNull();
+  expect(screen.getByText("0 of 1 existing task with a response")).toBeInTheDocument();
   view.rerender(workspace(false));
   expect(screen.getAllByText("Updating assessment activity…")).toHaveLength(2);
   view.rerender(workspace(true));
   expect(screen.queryByText("Updating assessment activity…")).toBeNull();
-  expect(screen.getAllByText("0 of 1 responses recorded")).toHaveLength(3);
+  expect(screen.getAllByText("0 of 1 existing task with a response")).toHaveLength(3);
   await preview();
   expect(await screen.findByText("Save schedule (0)")).toBeDisabled();
   expect(screen.getAllByText("Already planned")).toHaveLength(2);

@@ -18,7 +18,7 @@ const muted = "text-sm text-black/60 dark:text-white/60";
 const panel = "mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15";
 const tableClass = "w-full text-left text-sm [&_td]:p-2 [&_th]:p-2 [&_tr]:border-b [&_tr]:border-black/10 dark:[&_tr]:border-white/15 [&_td]:break-words";
 
-interface Props { studyId: string; studyName: string; userId: string; archived: boolean; capabilities: Capability[]; canManage: boolean; workflow: Workflow | null; members: Member[]; offsets: Offsets; collectionIntegrated?: boolean; initialPlan?: PlanEditorInitial; protocolReference?: string; planProvenance?: ProtocolProvenance | null }
+interface Props { studyId: string; studyName: string; userId: string; archived: boolean; capabilities: Capability[]; canManage: boolean; workflow: Workflow | null; members: Member[]; offsets: Offsets; collectionIntegrated?: boolean; enrollmentPlanning?: boolean; initialPlan?: PlanEditorInitial; protocolReference?: string; planProvenance?: ProtocolProvenance | null }
 type RpcArgs = Record<string, unknown>;
 type Execute = (message: string, work: () => Promise<void | string>, refresh?: boolean) => Promise<boolean>;
 const safeErrors = new Set([
@@ -218,7 +218,7 @@ function CertificateView({ certificate:c,studyName,close,collectionIntegrated }:
     <div className="mt-4 flex flex-wrap gap-2 print:hidden"><button className={primary} onClick={()=>downloadCertificate(c)}>Download JSON</button>{collectionIntegrated&&c.kind==="revelation"&&<button className={secondary} onClick={()=>downloadAllocationCsv(c)}>Download authorized allocation CSV</button>}<button className={secondary} onClick={()=>window.print()}>Print / save PDF</button><button className={secondary} onClick={close}>Close certificate</button></div>
   </section>;
 }
-export function RandomizationWorkspace({studyId,studyName,userId,archived,capabilities,canManage,workflow,members,offsets,collectionIntegrated=false,initialPlan,protocolReference,planProvenance}:Props) {
+export function RandomizationWorkspace({studyId,studyName,userId,archived,capabilities,canManage,workflow,members,offsets,collectionIntegrated=false,enrollmentPlanning=false,initialPlan,protocolReference,planProvenance}:Props) {
   const router=useRouter();const [busy,setBusy]=useState(false);const lock=useRef(false);
   const [notice,setNotice]=useState("");const [error,setError]=useState("");const [certificate,setCertificate]=useState<Certificate|null>(null);
   const [selectedUnits,setSelectedUnits]=useState("");const ids=useRef(new Map<string,string>());
@@ -243,6 +243,11 @@ export function RandomizationWorkspace({studyId,studyName,userId,archived,capabi
       </div>}
       <div className="mt-4 flex items-center justify-between gap-3"><span className={muted}>{archived?"Archived Study":!capabilities.length?"Randomization access not assigned":workflow?"Plan active":"Plan not activated"}</span><button className={linkClass} disabled={busy} onClick={()=>{setCertificate(null);router.refresh();}}>Refresh</button></div>
       {canManage&&!archived&&<PermissionEditor members={members} userId={userId} studyId={studyId} execute={execute} busy={busy}/>}
+      {enrollmentPlanning&&!archived&&!collectionIntegrated&&<section className={panel}>
+        <h2 className="font-semibold">Planning enrollment before assignment</h2>
+        <p className="mt-2 text-sm">Standalone random assignment remains available. If the Study requires enrollment-linked assignment and is not already linked, activate the plan, then choose a root-unit enrollment assessment in Data collection and enable permanent enrollment linkage before the first assignment. Assignments then require a current eligible enrollment decision and its committed stratum. Once the first assignment is made, standalone plans cannot enable linkage.</p>
+        <Link className="mt-2 inline-block underline text-sm" href={`/studies/${studyId}/collection#collection-tasks`} target="_blank" rel="noopener noreferrer">Review enrollment tasks (new tab)</Link>
+      </section>}
       {!workflow&&!archived&&can("randomization.configure")&&<PlanEditor studyId={studyId} execute={execute} busy={busy} requestId={requestId} initialPlan={initialPlan} protocolReference={protocolReference}/>}
       {!workflow&&archived&&<p className={`${muted} mt-6`}>{!capabilities.length ? "Randomization access not assigned." : can("randomization.configure") ? "No randomization plan was activated. Restore the Study to configure a plan." : "No randomization plan is available in this archived Study."}</p>}
       {!workflow&&!archived&&capabilities.length>0&&!can("randomization.configure")&&<p className={`${muted} mt-6`}>Waiting for a member with configuration access to activate a plan.</p>}
