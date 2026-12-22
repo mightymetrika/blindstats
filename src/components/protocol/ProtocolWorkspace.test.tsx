@@ -322,6 +322,8 @@ it("recovers Baseline through Study design and explicitly saves both linked edit
   expect(screen.getByLabelText("Offset in calendar days")).toHaveValue(0);
   fireEvent.click(screen.getByRole("checkbox",{name:/Intervention/}));
   expect(screen.getByRole("button",{name:"Save section: Data collection plan"})).toBeDisabled();
+  const jump = screen.getByRole("link",{name:"Go to Save draft"});
+  expect(jump).toHaveAttribute("href","#"+screen.getByRole("button",{name:"Save draft"}).id);
   expect(mutateProtocol).not.toHaveBeenCalled();
   click("Save draft");
   await waitFor(()=>expect(mutateProtocol).toHaveBeenCalledTimes(1));

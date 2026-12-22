@@ -42,6 +42,7 @@ function bytesToBase64(bytes: Uint8Array) {
 export function ResearchPackageWorkspace({ registration }: { registration?: Registration } = {}) {
   const router = useRouter();
   const [destination,setDestination] = useState("");
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [verified, setVerified] = useState<Generated | null>(null);
   const [custody, setCustody] = useState(false);
   const [stage, setStage] = useState<"blind" | "lock" | "verify">("blind");
@@ -107,7 +108,7 @@ export function ResearchPackageWorkspace({ registration }: { registration?: Regi
       return next;
     });
   }
-  function resetOutput() { setVerified(null); setCustody(false); setResult(null); setAck(false); setLockResult(null); setVerification(null); setError(null); }
+  function resetOutput() { setCopyError(null); setVerified(null); setCustody(false); setResult(null); setAck(false); setLockResult(null); setVerification(null); setError(null); }
   async function run(operation: () => Promise<void>) {
     setBusy(true); setError(null);
     try { await operation(); } catch (e) { setError(message(e)); } finally { setBusy(false); }
@@ -174,16 +175,23 @@ export function ResearchPackageWorkspace({ registration }: { registration?: Regi
           {destination ? <p role="status" className="text-sm">Receipt registered. <a className="underline" href={destination}>{registration.deliveryAvailable ? "Continue to delivery" : "Return to workflow"}</a></p> : <>
           <p className="text-sm">Check your saved copies before leaving. Select {result.files.length===1?"your saved dataset":`all ${result.files.length} dataset files together`}, without the receipt or secret. This check runs on this device. You can download any missing file again above.</p>
           <FilePicker key={result.receipt.manifestSha256} label="Check saved datasets" multiple disabled={busy} accept=".csv,.tsv,.xlsx" onChange={selected => {
+            setCopyError(null);
             setVerified(null);
             setCustody(false);
             void run(async () => {
               if (selected.length !== result.files.length ||
                   selected.reduce((n,f)=>n+f.size,0) !== result.files.reduce((n,f)=>n+f.bytes.length,0))
-                throw new Error("Select the complete set of saved datasets with their original sizes.");
-              await verifyBlindedPackage(result.receiptArtifact.bytes, await readFiles(selected));
+                return setCopyError("Select the complete set of saved datasets with their original sizes. Download any missing or changed file again above.");
+              try {
+                await verifyBlindedPackage(result.receiptArtifact.bytes, await readFiles(selected));
+              } catch {
+                setCopyError("File integrity check failed. Select the original files with matching names, sizes and contents. You can download them again above.");
+                return;
+              }
               setVerified(result);
             });
           }}/>
+          {copyError && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">{copyError}</p>}
           {verified === result && <p role="status" className="text-sm font-medium">All saved datasets match this receipt. {registration.deliveryAvailable ? "After registration, select these same files for delivery." : "Keep these files for later verification."}</p>}
           <label className="flex gap-2 text-sm"><input type="checkbox" checked={custody} disabled={busy || verified !== result} onChange={(e) => setCustody(e.currentTarget.checked)}/>I saved all blinded files and the public receipt, and kept the secret separate.</label>
           <button type="button" className={primaryClass} disabled={!custody || busy || verified !== result} onClick={() => void run(async () => {

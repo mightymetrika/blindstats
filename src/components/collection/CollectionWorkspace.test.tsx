@@ -79,7 +79,9 @@ describe("standalone collection personnel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open task" }));
     expect(await screen.findByRole("button", { name: "Record correction" })).toBeInTheDocument();
     const reason=screen.getByLabelText("Reason for correction");
+    expect(screen.queryByText(/Unsaved correction/)).toBeNull();
     fireEvent.change(reason,{target:{value:"Check score"}});
+    expect(screen.getByText(/Unsaved correction/)).toHaveTextContent("Revision 1 is still the recorded response");
     const back=screen.getByRole("link",{name:/Current task/});
     expect(back).toHaveAttribute("href","#collection-task");
     fireEvent.click(back);

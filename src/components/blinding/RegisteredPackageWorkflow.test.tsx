@@ -54,12 +54,18 @@ describe("registered multi-dataset workflow UI", () => {
     const saved = (await generated.mock.results[0].value as Awaited<ReturnType<typeof createDatasetPackage>>).files;
     const picker = screen.getByLabelText("Check saved datasets");
     const copies = saved.map(f=>file(f.filename,f.bytes));
+    await user.upload(picker,[copies[0]]);
+    const warning = await screen.findByRole("alert");
+    expect(warning).toHaveTextContent(/complete set/);
+    expect(picker.parentElement?.nextElementSibling).toBe(warning);
+    expect(register).toBeDisabled();
     await user.upload(picker,[file(saved[0].filename,new Uint8Array(saved[0].bytes.length)),copies[1]]);
     expect(await screen.findByRole("alert")).toHaveTextContent(/integrity/);
     expect(register).toBeDisabled();
     expect(registerAction).not.toHaveBeenCalled();
     await user.upload(picker,copies);
     await screen.findByText(/All saved datasets match/);
+    expect(screen.queryByRole("alert")).toBeNull();
     await user.click(screen.getByLabelText(/I saved all blinded files/));
     await user.click(register);
     await waitFor(() => expect(registerAction).toHaveBeenCalledTimes(1));

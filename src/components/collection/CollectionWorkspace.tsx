@@ -96,9 +96,9 @@ export function CollectionWorkspace({ studyId, archived, initial, initialDrafts,
     const url = URL.createObjectURL(new Blob([contents], { type }));
     const a = document.createElement("a"); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
   }
+  const responseDirty = task && (reason !== "" || JSON.stringify(answers) !== JSON.stringify(task.response?.answers ?? {}));
   function canLeaveTask() {
-    const dirty = task && (reason !== "" || JSON.stringify(answers) !== JSON.stringify(task.response?.answers ?? {}));
-    return !dirty || window.confirm("Discard unsaved response changes and the correction reason?");
+    return !responseDirty || window.confirm("Discard unsaved response changes and the correction reason?");
   }
   function openTask(detail: TaskDetail) {
     parseDefinition(detail.definition);
@@ -177,6 +177,7 @@ export function CollectionWorkspace({ studyId, archived, initial, initialDrafts,
             </div>}
           </div>}
           <p className="mt-2 text-sm">{task.latest_revision ? `Current response revision ${task.latest_revision}` : "No response recorded"}</p>
+          {responseDirty && task.latest_revision > 0 && <p role="status" className="mt-1 text-sm font-medium">Unsaved correction. Revision {task.latest_revision} is still the recorded response.</p>}
           {task.response && <p className="mt-1 text-xs">Recorded at {new Date(task.response.recorded_at).toLocaleString()}{task.response.reason ? ` · Correction: ${task.response.reason}` : ""}</p>}
           <ResponseFields definition={task.definition} answers={answers} onChange={setAnswers} disabled={archived || busy}/>
           {!archived && <>{task.latest_revision > 0 && <label className="mt-3 grid gap-1 text-sm">Reason for correction<textarea className={field} rows={2} disabled={busy} maxLength={500} value={reason} onChange={e => setReason(e.target.value)}/></label>}<button className={`${button} mt-3`} disabled={busy} onClick={() => void run(async () => { validateAnswers(task.definition, answers); if (task.latest_revision && !reason.trim()) throw new Error("Enter a correction reason."); await rpc("collection_record_v1", { p_task_id: task.id, p_expected_revision: task.latest_revision, p_answers: answers, p_reason: task.latest_revision ? reason.trim() : null }); openTask(await rpc<TaskDetail>("collection_get_task_v1", { p_task_id: task.id })); await reload("tasks"); }, "Response recorded.")}>{task.latest_revision ? "Record correction" : "Record response"}</button></>}

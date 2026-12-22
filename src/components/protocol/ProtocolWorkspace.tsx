@@ -143,7 +143,7 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
         {dirty&&<span className="rounded-full border border-black/15 px-3 py-1 text-xs dark:border-white/20">Unsaved changes</span>}</div>
       </div>
       {editing&&writable&&<div className="mt-4 border-t border-black/10 pt-4 dark:border-white/15">
-        <div className="flex flex-wrap gap-2"><button className={primary} disabled={pending||stale||!!validation||(!dirty&&editRevision>0)} onClick={()=>saveDraft()}>Save draft</button><button className={secondary} disabled={pending} onClick={()=>{if(!dirty||window.confirm("Discard unsaved draft changes?")){setEditing(false);setTags({});setMessage(null);router.refresh();}}}>{dirty?"Cancel":"Done editing"}</button></div>
+        <div className="flex flex-wrap gap-2"><button id={`${navigationId}-save-draft`} className={`${primary} scroll-mt-6`} disabled={pending||stale||!!validation||(!dirty&&editRevision>0)} onClick={()=>saveDraft()}>Save draft</button><button className={secondary} disabled={pending} onClick={()=>{if(!dirty||window.confirm("Discard unsaved draft changes?")){setEditing(false);setTags({});setMessage(null);router.refresh();}}}>{dirty?"Cancel":"Done editing"}</button></div>
         <p className={`${muted} mt-2`}>Save draft saves linked changes across sections. Save section saves just the selected section.{initial.admin&&savedNotCommitted&&!dirty?" Finish editing to commit the saved draft.":""}</p>
         {stale&&<p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">The saved draft changed elsewhere. Your unsaved work is still here. Copy it if needed, then reload before saving.</p>}
         {validation&&<p className="mt-3 text-sm text-red-700 dark:text-red-300">{validation}</p>}
@@ -179,7 +179,7 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
               {editing&&writable?actions():writable&&<button className={secondary} disabled={pending} onClick={beginEdit}>{initial.draft?"Edit draft":"Create draft"}</button>}
             </div>
             {editing&&writable?<div className="mt-4 border-t border-black/10 pt-2 dark:border-white/15">
-              {localError&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{localError}</p>}
+              {localError&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{localError}{!validation && !pending && !stale && <a className="ml-2 underline" href={`#${navigationId}-save-draft`}>Go to Save draft</a>}</p>}
               {feedback(`section:${s.key}`)}
             <label className="mt-3 flex gap-2 text-sm"><input type="checkbox" checked={section.status==="not_applicable"} disabled={pending||(section.status!=="not_applicable"&&(Object.values(section.fields).some(v=>v!=="")||section.notes!==""||section.records.length>0||section.extras.length>0))} onChange={e=>changeApplicability(s.key,e.target.checked)}/>Not applicable</label>
             {section.status!=="not_applicable"&&<>

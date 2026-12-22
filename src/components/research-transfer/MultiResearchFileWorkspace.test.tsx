@@ -37,6 +37,25 @@ describe("multi-file research delivery workspace", () => {
     expect(screen.getByText(/codebook.txt/,{selector:"strong"}).parentElement).toHaveTextContent("failed: Synthetic upload failure");
     expect(refresh).toHaveBeenCalled();
   });
+  it("matches delivery status to the selected recipient and exact artifact", async () => {
+    const sha256 = await sha256Hex(content);
+    const filename = "blinded-dataset-1.csv";
+    const packageDelivery = {workflowId:"workflow",transformationId:"transformation",datasets:[
+      {datasetId:"d1",blinded:{filename,sha256,byteLength:content.length}},
+    ]};
+    const record:ResearchFileRecord = {id:"transfer",filename,sender_id:"custodian",recipient_id:"analyst",state:"ready",file_purpose:"package_dataset",artifact_id:"d1",plaintext_sha256:sha256,plaintext_byte_length:content.length,ciphertext_sha256:null,ciphertext_byte_length:null,envelope:null,transfer_mode:"managed_at_rest_v1",created_at:"2026-11-26T00:00:00Z",ready_at:null,abandoned_at:null};
+    const view = (item:ResearchFileRecord) => <MultiResearchFileWorkspace {...common} packageDelivery={packageDelivery} transfers={[item]}/>;
+    const {rerender} = render(view(record));
+    expect(screen.getByText(/Send to assigned analyst/)).toBeVisible();
+    expect(screen.getByText("· Ready")).toBeVisible();
+    rerender(view({...record,state:"pending"}));
+    expect(screen.getByText("· Pending")).toBeVisible();
+    for (const change of [{recipient_id:"other"},{artifact_id:"other"},{plaintext_sha256:"x"},{plaintext_byte_length:999},{abandoned_at:record.created_at}]) {
+      rerender(view({...record,...change}));
+      expect(screen.getByText("· Not sent")).toBeVisible();
+      expect(screen.getByText(/0 of 1 files ready/)).toBeVisible();
+    }
+  });
   it("uses the registered manifest for multiple datasets, with no implicit supporting upload", async () => {
     const user = userEvent.setup(); const sha256 = await sha256Hex(content);
     const packageDelivery = {workflowId:"workflow",transformationId:"transformation",datasets:[

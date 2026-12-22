@@ -50,6 +50,16 @@ export function MultiResearchFileWorkspace({ studyId, userId, role, fileProtecti
   const ready = own.filter((item) => item.state === "ready" && !item.abandoned_at);
   const selectedRecipientReady = ready.filter((item) => role === "analyst" || item.recipient_id === recipientId);
 
+  const deliveryRows = packageDelivery?.datasets.map(dataset => {
+    const matches = own.filter(item => !item.abandoned_at &&
+      (role === "analyst" || item.recipient_id === recipientId) &&
+      item.artifact_id === dataset.datasetId && item.filename === dataset.blinded.filename &&
+      item.plaintext_sha256 === dataset.blinded.sha256 && item.plaintext_byte_length === dataset.blinded.byteLength);
+    const status = matches.some(item => item.state === "ready") ? "Ready"
+      : matches.some(item => item.state === "pending") ? "Pending" : "Not sent";
+    return { dataset, status };
+  }) ?? [];
+
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !canSend || !recipient || (strict && !recipient.publicJwk) || !files.length || (!packageDelivery && !reviewed)) return;
@@ -128,6 +138,7 @@ export function MultiResearchFileWorkspace({ studyId, userId, role, fileProtecti
       <details className="mt-2 text-xs text-black/60 dark:text-white/60"><summary className="cursor-pointer">File requirements</summary><p className="mt-2">Up to 20 files per send; 4 MiB per stored object.{!packageDelivery && " Supporting files are shared as-is, not transformed or de-identified. Known secret JSON files are blocked locally; arbitrary content cannot be reliably screened."}</p></details>
       {!canSend ? <p className="mt-3 text-sm">New sends are unavailable for this Study or workflow state.</p> : !recipients.length ? <p className="mt-3 text-sm">Assign a blinded analyst before sending.</p> :
         <form onSubmit={send} className="mt-4 max-w-xl space-y-4">
+          {packageDelivery && recipients.length === 1 && recipient && <p className="text-sm">Send to assigned analyst ({recipient.userId.slice(0, 8)}…)</p>}
           {recipients.length > 1 && <label className="block text-sm font-medium">Send to
             <select disabled={busy} value={recipientId} onChange={(event) => { setRecipientId(event.target.value); setResults([]); }} className={control}>
               {recipients.map((item) => <option key={item.userId} value={item.userId}>{item.userId.slice(0, 8)}…{strict && !item.publicJwk ? " (encryption not ready)" : ""}</option>)}
@@ -146,8 +157,8 @@ export function MultiResearchFileWorkspace({ studyId, userId, role, fileProtecti
     {packageDelivery && <section className={panel}>
       <h2 className="font-semibold">Registered package files</h2>
       {role === "custodian" && <p className="mt-2 text-sm">To resume, check sent and pending files for this recipient. Look in Downloads or your secure backup for the listed datasets. Send only outstanding files. Registration saved the receipt alone. A secret or a newly generated package cannot replace a missing file. If no exact copy remains, stop and contact the Study lead.</p>}
-      <p className="mt-2 text-sm">{packageDelivery.datasets.filter((d) => selectedRecipientReady.some((item) => item.artifact_id === d.datasetId && item.filename === d.blinded.filename && item.plaintext_sha256 === d.blinded.sha256 && item.plaintext_byte_length === d.blinded.byteLength)).length} of {packageDelivery.datasets.length} files ready{role === "custodian" ? " for selected recipient" : " for you"}.</p>
-      <ul className="mt-3 space-y-2 text-sm">{packageDelivery.datasets.map((dataset) => <li key={dataset.datasetId} className="break-words">{dataset.blinded.filename} ({dataset.blinded.byteLength.toLocaleString()} bytes)</li>)}</ul>
+      <p className="mt-2 text-sm">{deliveryRows.filter(row => row.status === "Ready").length} of {deliveryRows.length} files ready{role === "custodian" ? " for selected recipient" : " for you"}.</p>
+      <ul className="mt-3 space-y-2 text-sm">{deliveryRows.map(({dataset,status}) => <li key={dataset.datasetId} className="break-words">{dataset.blinded.filename} ({dataset.blinded.byteLength.toLocaleString()} bytes){role === "custodian" && recipient && <strong> · {status}</strong>}</li>)}</ul>
     </section>}
     <section className={panel}>
       <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="text-lg font-semibold">{role === "custodian" ? "Sent files and pending sends" : "Files shared with you"}</h2>{role === "analyst" && ready.length > 0 && <details className="text-xs text-black/60 dark:text-white/60"><summary className="cursor-pointer">Download help</summary><p className="mt-1 max-w-xs">Allow site downloads if blocked. {strict && "Reload clears the passphrase. "}Check Downloads to confirm saving.</p></details>}</div>
