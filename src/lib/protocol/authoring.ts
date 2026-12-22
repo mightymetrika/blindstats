@@ -6,7 +6,7 @@ import { RECORDS } from "./structured-spec";
 export function authoringLabel(content:Protocol,entry:Entry):string {
   const kind=RECORDS[entry.kind]?.label??entry.kind;
   const name=entry.name.trim();
-  const peers=allEntries(content).filter(e=>e.kind===entry.kind&&e.name.trim()===name);
+  const peers=allEntries(content).filter(e=>e.kind===entry.kind&&(!name||e.name.trim()===name));
   const index=peers.findIndex(e=>e.id===entry.id)+1;
   return name?`${kind}: ${name}${peers.length>1?` (${index})`:""}`:`${kind} (${index||1})`;
 }

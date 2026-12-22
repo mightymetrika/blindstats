@@ -7,7 +7,8 @@ import { SECTIONS, STATUS_LABEL, emptyProtocol, addressedCount, timingNote, type
 import { canSuggestNames, type CollectionNames } from "@/lib/protocol/collection-names";
 import { StructuredEditor, StructuredRead } from "./StructuredEditor";
 import { canonical, upgradeProtocol, normalizeSection, structuredError } from "@/lib/protocol/structured";
-import { authoringMembers, pendingTags, sectionCandidate, sectionDirty, sectionError, type TagDrafts } from "@/lib/protocol/authoring";
+import { RECORDS } from "@/lib/protocol/structured-spec";
+import { authoringLabel, authoringMembers, pendingTags, sectionCandidate, sectionDirty, sectionError, type TagDrafts } from "@/lib/protocol/authoring";
 import type { Result } from "@/app/studies/[studyId]/protocol/actions";
 
 const panel="rounded-2xl border border-black/10 p-5 dark:border-white/15";
@@ -28,8 +29,23 @@ function TimelineTime({value}:{value:string}){
 const utc=(v:string)=>`${v.replace("T"," ").replace(/(?:\+00:00|Z)$/," UTC")}`;
 const equal=(a:Protocol,b:Protocol)=>canonical(a)===canonical(b);
 
+function SectionReading({content,sectionKey}:{content:Protocol;sectionKey:string}){
+  const section=content[sectionKey];
+  const spec=SECTIONS.find(s=>s.key===sectionKey)!;
+  return <div className="space-y-4 text-sm [overflow-wrap:anywhere]">
+    {spec.fields.map(f=>section.fields[f.key]&&<div key={f.key}>
+      {f.label!==spec.label&&<p className="font-medium">{f.label}</p>}
+      <p className="whitespace-pre-wrap leading-relaxed">{section.fields[f.key]}</p>
+    </div>)}
+    <StructuredRead section={section} content={content} grouped/>
+    {section.status==="unspecified"&&<p className={muted}>No information documented.</p>}
+  </div>;
+}
 function ReadContent({content}:{content:Protocol}){
-  return <div className="mt-3 divide-y divide-black/10 dark:divide-white/15">{SECTIONS.map(s=><details key={s.key} className="py-3"><summary className="cursor-pointer text-sm font-medium">{s.label} <span className="ml-2 font-normal text-black/55 dark:text-white/55">{STATUS_LABEL[content[s.key].status]}</span></summary><StructuredRead section={content[s.key]} content={content}/>{s.fields.map(f=>content[s.key].fields[f.key]&&<div key={f.key} className="mt-3"><p className="text-sm font-medium">{f.label}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm">{content[s.key].fields[f.key]}</p></div>)}</details>)}</div>;
+  return <div className="mt-3 divide-y divide-black/10 dark:divide-white/15">{SECTIONS.map(s=><details key={s.key} className="py-3">
+    <summary className="cursor-pointer text-sm font-medium">{s.label} <span className="ml-2 font-normal text-black/55 dark:text-white/55">{STATUS_LABEL[content[s.key].status]}</span></summary>
+    <SectionReading content={content} sectionKey={s.key}/>
+  </details>)}</div>;
 }
 function AccessRow({member,disabled,onSave}:{member:Member;disabled:boolean;onSave:(access:"none"|"reader"|"editor")=>void}){
   const [access,setAccess]=useState<"none"|"reader"|"editor">(member.access==="editor"||member.access==="reader"?member.access:"none");
@@ -39,6 +55,8 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
   const router=useRouter();
   const [editing,setEditing]=useState(false);
   const [selected,setSelected]=useState<string>(SECTIONS[0].key);
+  const reader=useRef<HTMLDialogElement>(null);
+  const [reading,setReading]=useState("");
   const navigationId=useId();
   const [returnId,setReturnId]=useState("");
   const focusTarget=useRef("");
@@ -98,6 +116,39 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
   });
   const clearSuccess=()=>setMessage(previous=>previous?.error?previous:null);
   const selectSection=(key:string)=>{if(!pending&&key!==selected){clearSuccess();setSelected(key);}};
+  const viewCommitted=current&&<button type="button" className={secondary} disabled={pending} onClick={()=>{
+    setReading(selected);
+    reader.current?.showModal();
+  }}>View committed v{current.version}</button>;
+  const locateIssue=(only?:string)=>{
+    for(const s of SECTIONS){
+      if(only&&only!==s.key)continue;
+      for(const entry of content[s.key].records){
+        const field=Object.keys(RECORDS[entry.kind].fields).find(k=>tags[entry.id+":"+k]?.trim());
+        const {assessmentAnchor,offsetDays,phases}=entry.values;
+        const incomplete=entry.kind==="occasion"&&(assessmentAnchor!==undefined||offsetDays!==undefined)&&
+          (!assessmentAnchor||typeof offsetDays!=="number"||!Number.isInteger(offsetDays)||Math.abs(offsetDays)>36500||!Array.isArray(phases)||phases.length!==1);
+        if(!field&&!incomplete)continue;
+        const label=field?RECORDS[entry.kind].fields[field].label:"Schedule";
+        return <button type="button" disabled={pending} className="mt-2 block text-left text-sm font-medium underline [overflow-wrap:anywhere]" onClick={()=>{
+          selectSection(s.key);
+          requestAnimationFrame(()=>{
+            const region=document.getElementById(sectionId(s.key));
+            const row=Array.from(region?.querySelectorAll<HTMLDetailsElement>("[data-entry-id]")??[]).find(el=>el.dataset.entryId===entry.id);
+            if(!row)return;
+            row.open=true;
+            const input=field?Array.from(row.querySelectorAll<HTMLInputElement>("[data-pending-tag]")).find(el=>el.dataset.pendingTag===label)
+              :row.querySelector<HTMLElement>('[aria-invalid="true"]');
+            const parent=input?.closest("details");
+            if(parent)parent.open=true;
+            input?.focus({preventScroll:true});
+            input?.scrollIntoView?.({block:"center"});
+          });
+        }}>{field?"Find pending tag":"Find incomplete schedule"} · {s.label} · {authoringLabel(content,entry)} · {label}</button>;
+      }
+    }
+    return null;
+  };
   // Keep feedback in normal document flow near the action that produced it.
   const feedback=(scope:string)=>message?.scope===scope?<div className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-3 text-sm ${message.error?"border-red-500 text-red-700 dark:text-red-300":"border-black/15 dark:border-white/20"}`}><span role={message.error?"alert":"status"} className="min-w-0 flex-1 break-words">{message.text}</span><button type="button" className={secondary} onClick={()=>setMessage(null)}>Dismiss feedback</button></div>:null;
   const run=(operation:Parameters<typeof mutateProtocol>[1],success:string,onSuccess?:(result:Extract<Result,{ok:true}>)=>void,scope="draft")=>{
@@ -133,12 +184,41 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
     setContent(previous=>({...previous,[key]:normalizeSection({...previous[key],status:na?"not_applicable":"unspecified"})}));
   };
   return <div className="mt-6 grid gap-5" onChangeCapture={clearSuccess}>
+    {current&&<dialog ref={reader} aria-label={`Committed protocol v${current.version}`} className="m-auto w-[94vw] max-w-3xl rounded-2xl bg-background text-foreground backdrop:bg-black/40" onClose={()=>setReading("")}>
+      {reading&&<div className="flex max-h-[90dvh] flex-col">
+        <div className="space-y-3 border-b border-black/15 p-4 dark:border-white/20">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">Committed v{current.version} · Read only</h2>
+            <button className={secondary} onClick={()=>reader.current?.close()}>Close</button>
+          </div>
+          <p className={muted}>{utc(current.committed_at)} · {STATUS_LABEL[current.content[reading].status]}</p>
+          <select className={field} aria-label="Committed section" value={reading} onChange={e=>setReading(e.target.value)}>
+            {SECTIONS.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}
+          </select>
+          <button className={primary} onClick={()=>{
+            reader.current?.close();
+            selectSection(reading);
+            if(writable&&!editing)beginEdit();
+            if(reading===selected){
+              const heading=document.getElementById(sectionId(selected)+"-heading");
+              heading?.focus({preventScroll:true});
+              heading?.scrollIntoView?.({block:"start"});
+            }
+          }}>{writable?editing?"Resume editing here":initial.draft?"Edit working draft here":"Create draft here":"View working draft here"}</button>
+        </div>
+        <div key={reading} tabIndex={0} className="overflow-y-auto p-4">
+          <SectionReading sectionKey={reading} content={current.content}/>
+        </div>
+      </div>}
+    </dialog>}
     {initial.archived&&<p className={muted}>Archived Study · Read only</p>}
     {initial.protection==="recipient_e2ee_v1"&&<p className={muted}>Protocol metadata is managed storage, not recipient-only encrypted.</p>}
     <section id={`${navigationId}-draft-actions`} className={`${panel} scroll-mt-6`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><h2 className="text-xl font-semibold">Working draft</h2><p className={muted}>{(editing?editRevision>0:Boolean(initial.draft))?`${addressedCount(editing?editBase:saved)} of ${SECTIONS.length} sections addressed · Based on ${current?`version ${current.version}`:"no committed version"}`:"Not started"}</p></div>
+        <div><h2 className="text-xl font-semibold">Working draft</h2><p className={muted}>{(editing?editRevision>0:Boolean(initial.draft))?`${addressedCount(editing?editBase:saved)} of ${SECTIONS.length} sections addressed · ${initial.draft?.base_version?`Based on version ${initial.draft.base_version}`:"No base version"} · Coverage only, no readiness assessment`:"Not started"}</p></div>
         <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-black/10 px-3 py-1 text-xs dark:border-white/15">{current?`Version ${current.version} committed`:"No committed version"}</span>
+        {viewCommitted}
+        {current&&hasConfirmedDraft&&<span className={muted}>Saved draft {savedNotCommitted?"differs from":"matches"} v{current.version}</span>}
         {savedNotCommitted&&<span className="rounded-full border border-black/15 px-3 py-1 text-xs dark:border-white/20">Saved draft not committed</span>}
         {dirty&&<span className="rounded-full border border-black/15 px-3 py-1 text-xs dark:border-white/20">Unsaved changes</span>}</div>
       </div>
@@ -147,6 +227,7 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
         <p className={`${muted} mt-2`}>Save draft saves linked changes across sections. Save section saves just the selected section.{initial.admin&&savedNotCommitted&&!dirty?" Finish editing to commit the saved draft.":""}</p>
         {stale&&<p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">The saved draft changed elsewhere. Your unsaved work is still here. Copy it if needed, then reload before saving.</p>}
         {validation&&<p className="mt-3 text-sm text-red-700 dark:text-red-300">{validation}</p>}
+        {validation&&locateIssue()}
       </div>}
       {initial.admin&&writable&&initial.draft&&!editing&&!committed&&addressedCount(saved)>0&&<div className="mt-5 border-t border-black/10 pt-4 dark:border-white/15">
         {current&&<label className="grid gap-1 text-sm">Amendment reason<textarea className={field} value={reason} onChange={e=>setReason(e.target.value)} maxLength={1000} rows={2} disabled={pending}/></label>}
@@ -176,10 +257,10 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
           const actions=(atEnd=false)=><div className="flex flex-wrap items-center gap-2"><button type="button" className={primary} disabled={pending||stale||!changed||!!localError} onClick={()=>saveDraft(s.key,atEnd)} aria-label={`${atEnd?"Save section at end":"Save section"}: ${s.label}`}>Save section</button><button type="button" className={secondary} disabled={pending||!changed} onClick={()=>cancelSection(s.key)} aria-label={`${atEnd?"Cancel section changes at end":"Cancel section changes"}: ${s.label}`}>Cancel changes</button></div>;
           return <section key={s.key} id={sectionId(s.key)} data-protocol-section={s.key} aria-labelledby={`${sectionId(s.key)}-heading`} hidden={selected!==s.key} className={panel}>
             <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 id={`${sectionId(s.key)}-heading`} tabIndex={-1} className="scroll-mt-6 text-xl font-semibold">{s.label}</h3><p className={`${muted} mt-1`}>{changed?"Saved: ":""}{status}{changed?" · Unsaved changes":""}{localError||rejected?" · Needs attention":""}</p></div>
-              {editing&&writable?actions():writable&&<button className={secondary} disabled={pending} onClick={beginEdit}>{initial.draft?"Edit draft":"Create draft"}</button>}
+              <div className="flex flex-wrap gap-2">{viewCommitted}{editing&&writable?actions():writable&&<button className={secondary} disabled={pending} onClick={beginEdit}>{initial.draft?"Edit draft":"Create draft"}</button>}</div>
             </div>
             {editing&&writable?<div className="mt-4 border-t border-black/10 pt-2 dark:border-white/15">
-              {localError&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{localError}{!validation && !pending && !stale && <a className="ml-2 underline" href={`#${navigationId}-save-draft`}>Go to Save draft</a>}</p>}
+              {localError&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{localError}{locateIssue(s.key)}{!validation && !pending && !stale && <a className="ml-2 underline" href={`#${navigationId}-save-draft`}>Go to Save draft</a>}</p>}
               {feedback(`section:${s.key}`)}
             <label className="mt-3 flex gap-2 text-sm"><input type="checkbox" checked={section.status==="not_applicable"} disabled={pending||(section.status!=="not_applicable"&&(Object.values(section.fields).some(v=>v!=="")||section.notes!==""||section.records.length>0||section.extras.length>0))} onChange={e=>changeApplicability(s.key,e.target.checked)}/>Not applicable</label>
             {section.status!=="not_applicable"&&<>
@@ -190,13 +271,11 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
                 selectSection("collection");
               }:undefined} visitPhases={id=>{setReturnId(id);focusTarget.current="phases";selectSection("design");}} suggestions={canSuggestNames(initial)?suggestions:undefined} section={section} sectionKey={s.key} content={content} disabled={pending} members={members} tags={tags} onTagChange={(key,value)=>{clearSuccess();setTags(t=>({...t,[key]:value}));}} onChange={next=>{clearSuccess();const removed=new Set(section.records.filter(r=>!next.records.some(n=>n.id===r.id)).map(r=>r.id));if(removed.size)setTags(t=>Object.fromEntries(Object.entries(t).filter(([k])=>!removed.has(k.split(":")[0]))));setContent(p=>({...p,[s.key]:next}));}}/>
               {s.key!=="background"&&<details className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15" open={Object.values(editBase[s.key].fields).some(v=>v!=="")}><summary className="cursor-pointer text-sm font-medium">Narrative and rationale (optional)</summary><p className={`${muted} mt-2`}>Write your own explanation or document this section entirely in prose. No need to repeat structured entries.</p>{narrative}</details>}
-              {(section.records.length>0||section.extras.length>0||section.notes!=="")&&<details className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15"><summary className="cursor-pointer text-sm font-medium">Preview structured summary</summary><div className="mt-2"><StructuredRead section={section} content={content}/></div></details>}
+              {(section.records.length>0||section.extras.length>0||section.notes!==""||Object.values(section.fields).some(Boolean))&&<details className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15"><summary className="cursor-pointer text-sm font-medium">Preview structured summary and narrative</summary><div className="mt-2"><p className={`${muted} mb-3`}>Working copy · {changed?"Unsaved changes":"Saved content"}{pendingTags(tags,content,s.key)?" · Pending tags excluded":""}</p><SectionReading sectionKey={s.key} content={content}/></div></details>}
             </>}
-              <div className="mt-5 border-t border-black/10 pt-4 dark:border-white/15">{actions(true)}<a href={`#${navigationId}-draft-actions`} className={`${muted} mt-3 inline-block underline underline-offset-4`}>Back to draft and version actions</a><a href={`#${navigationId}-sections`} className={`${muted} mt-3 ml-4 inline-block underline underline-offset-4 lg:hidden`}>Choose another section</a>{localError&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{localError}</p>}{feedback(`section:${s.key}:end`)}</div>
+              <div className="mt-5 border-t border-black/10 pt-4 dark:border-white/15">{actions(true)}<a href={`#${navigationId}-draft-actions`} className={`${muted} mt-3 inline-block underline underline-offset-4`}>Back to draft and version actions</a><a href={`#${navigationId}-sections`} className={`${muted} mt-3 ml-4 inline-block underline underline-offset-4 lg:hidden`}>Choose another section</a>{localError&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{localError}{locateIssue(s.key)}</p>}{feedback(`section:${s.key}:end`)}</div>
             </div>:selected===s.key&&<div className="mt-4 border-t border-black/10 pt-4 dark:border-white/15">
-              <StructuredRead section={saved[s.key]} content={saved} grouped/>
-              {s.fields.some(f=>saved[s.key].fields[f.key])&&<div className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15"><h4 className="text-sm font-semibold">Narrative and rationale</h4>{s.fields.map(f=>saved[s.key].fields[f.key]&&<div key={f.key} className="mt-3"><p className="text-sm font-medium">{f.label}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm">{saved[s.key].fields[f.key]}</p></div>)}</div>}
-              {saved[s.key].status==="unspecified"&&<p className={muted}>No information documented.</p>}
+              <SectionReading sectionKey={s.key} content={saved}/>
             </div>}
           </section>;
         })}
