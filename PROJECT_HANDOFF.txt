@@ -1,3 +1,44 @@
+# v63 Workflow recovery and Study navigation - Production release
+
+Verified at 2026-12-22T17:00:27.940Z. Live https://blindstats.com
+Deployment dpl_65PPoHqWvikRBXruiJjNGfci9ZnK at https://blindstats-djazyf6ra-blindstats.vercel.app
+Previous Production dpl_CHzpps8AGYqh6AeKxPzrJakB2WiU.
+Application 44f5d2ec4a3ee5ae259f5c7e57dbc53472604561.
+Protected Preview dpl_HjuTJgofg2rTjhfEeRS6XSjUJE96.
+Implementation 01 2ff01d54cfdaa9a178d35d1831cbba048b837f9c.
+Prior closeout 99231f1da65b1fcb6796cf354d6c6a42febb67b3.
+Documentation follows the deployed application. No migration in v63.
+Public root, login and policies returned HTTP 200 during release.
+
+Researchers can check saved package copies before registration, resume
+delivery by recipient and file, return to an assessment after creating a
+phase, and save linked draft edits together. Instrument preview and current
+task navigation retain local edits. Unsaved corrections identify the recorded
+revision. Study navigation, timeline, private publication context and
+availability messages were clarified. Exact saved files remain essential.
+
+Windows passed 896/896 across 110 files with a temporary 15-second timeout
+and one worker after three 5-second timeouts. TypeScript, lint, local and
+Preview builds passed. All 437 candidate paths checked. Focused independent
+review of 16 offline component captures accepted the five corrections with
+minor refinements. No full hosted rerun of Implementation 02.
+
+Implementation 01 hosted Development acceptance was partial. 24 of 25
+reviewed effects were verified or reconciled. The conditional archive was
+withheld. Both analyst response hashes matched. Native disk evidence was
+obtained for B only. Neither full analyst click-to-download journey was
+verified. Randomization fallback, hosted mobile and public link copying
+remain unverified. Preserve the active synthetic fixture and Sunday Pilot.
+Do not replay effects. No paid AI calls in acceptance.
+
+18 additional offline checks included three temporary eligibility cases.
+Subscription and instrument assistance remain in source. Configuration
+names alone do not establish live checkout, current AI pricing review,
+membership eligibility or successful provider calls. No authenticated
+Production acceptance claimed. Follow up on pending-send guidance, recipient
+disambiguation, narrow action layout, comparison with saved responses and
+warning discovery from the original editing location. See vision section 22.
+
 # December 19, 2026 - v62 PRODUCTION RELEASE ACCEPTED
 
 Assessment scheduling and progress reporting, Implementation 02.

@@ -686,3 +686,23 @@ limitations and decisions. A bounded initial Research Unit Lifecycle
 effort can now rest; choose subsequent increments by researcher value
 and platform priorities, not by a requirement to fill every conceivable
 lifecycle gap.
+
+## 22. Preserve approved functionality
+
+Preserve approved workflows, entry points, integrations, data compatibility,
+permissions and availability for eligible users. Get explicit owner approval
+before removing, hiding, disabling or materially restricting a capability or
+weakening tests that protect it. Implementation difficulty, time pressure and
+automation limitations do not grant that approval. Keep authorization, privacy,
+scientific integrity and cost controls intact. Surface conflicts to the owner.
+
+For each affected capability, compare the accepted baseline and candidate.
+Check the eligible path and the appropriate unavailable or unauthorized path.
+Distinguish missing code, role restrictions, configuration, expired prerequisites
+and untested behavior. Record changes, evidence gaps and authorized exceptions
+in the release handoff. Review changes to preservation tests independently.
+
+Use local browser rehearsals for interaction and responsive checks. Label
+simulated dependencies. Reserve hosted evidence for actual persistence, roles,
+deployment integration and artifact delivery. Reconcile uncertain effects
+before resuming. Keep model suggestions separate from authority to act.
