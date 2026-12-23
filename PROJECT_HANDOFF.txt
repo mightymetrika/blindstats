@@ -1,3 +1,21 @@
+# v65 Conducting and monitoring the Study - Production release
+
+Verified at 2026-12-23T16:53:05.519Z. Live https://blindstats.com
+Deployment dpl_EgXGZTFtf3pBBbnYfbPsrqmgPCnM at https://blindstats-gpygkmpt8-blindstats.vercel.app
+Previous Production dpl_4zFdudiw8VrX1QAgTNWtWLAmfxoY.
+Application 5d51b0eedb4d39a1a1fa34e0606722ba5d247b74.
+Protected Preview dpl_4FMc59gufwSCyQ3ktcDGdE9DNupZ.
+Prior closeout a871a2f122a7fc0600a1245e5a5a726c3fd3c23b.
+Documentation follows the deployed application. No migration in v65.
+Root, login and policies returned HTTP 200 during release.
+
+See docs/study-conduct-v65.md for workflow changes, Sunday Pilot status,
+section 22 preservation review and acceptance limits. Local 919/919.
+Hosted Development verified W01-W12 including both challenges and archival.
+No replay or cleanup pending. No paid AI. No authenticated Production tests.
+Keep Sunday Pilot and the retained v63 fixture unchanged. Preserve approved
+functionality under docs/vision.md sections 18-22. No exception authorized.
+
 # v64 Protocol authoring and reusable planning - Production release
 
 Verified at 2026-12-22T22:15:47.419Z. Live https://blindstats.com
