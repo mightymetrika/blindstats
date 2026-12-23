@@ -1,4 +1,5 @@
-import { canonical } from "../protocol/structured";
+import { SECTIONS } from "../protocol/model";
+import { canonical, structuredError, type StructuredProtocol } from "../protocol/structured";
 
 export type CollectionProtocolSource =
   | { kind: "committed"; version: number }
@@ -8,6 +9,7 @@ export type CollectionProtocolDefaults = {
   unitTypes: string[];
   occasionLabels: string[];
   instrumentTitles: string[];
+  variables?: { name: string; context: string }[];
 };
 
 const object = (value: unknown): value is Record<string, unknown> =>
@@ -26,6 +28,30 @@ function names(content: Record<string, unknown>, section: string, kind: string, 
     if (name && name.length <= max && !Array.from(record.name).some(c => { const code = c.charCodeAt(0); return code < 32 || (code >= 127 && code <= 159); })) result.add(name);
   }
   return [...result];
+}
+
+// Use IDs only on the server. Keep the same duplicate numbering as Protocol.
+// A plan is context for a choice, never an item-to-variable mapping.
+function variableLabels(content: Record<string, unknown>) {
+  if (structuredError(content, SECTIONS)) return [];
+  const records = (content as StructuredProtocol).collection.records;
+  const variables = records.filter(r => r.kind === "variable");
+  const plans = records.filter(r => r.kind === "measurement");
+  const safe = new Set(names(content, "collection", "variable", 200));
+  const planNames = new Set(names(content, "collection", "measurement", 200));
+  return variables.flatMap(row => {
+    const name = row.name.trim();
+    if (!safe.has(name) || /[\x00-\x1f\x7f-\x9f]/.test(row.name)) return [];
+    const peers = variables.filter(v => v.name.trim() === name);
+    const context = peers.length > 1 ? [`Variable ${peers.indexOf(row)+1} of ${peers.length}`] : [];
+    plans.forEach((plan, index) => {
+      if (Array.isArray(plan.values.variables) && plan.values.variables.includes(row.id)) {
+        const title = plan.name.trim();
+        context.push(`Plan ${index+1}${planNames.has(title) ? ": " + title : ""}`);
+      }
+    });
+    return [{ name, context: context.join(" · ") }];
+  });
 }
 
 // The caller must use the authenticated, authorized Protocol read. No IDs, history,
@@ -55,8 +81,11 @@ export function collectionProtocolDefaults(workspace: unknown): CollectionProtoc
   const unitTypes = names(content, "design", "unit", 80);
   const occasionLabels = names(content, "collection", "occasion", 120);
   const instrumentTitles = names(content, "collection", "instrument", 200);
-  return unitTypes.length || occasionLabels.length || instrumentTitles.length
-    ? { source, unitTypes, occasionLabels, instrumentTitles } : null;
+  const latestVersion = versions.reduce((max, v) => Math.max(max, v.version), 0);
+  const variables = (source.kind === "draft" ? source.baseVersion : source.version) === latestVersion
+    ? variableLabels(content) : [];
+  return unitTypes.length || occasionLabels.length || instrumentTitles.length || variables.length
+    ? { source, unitTypes, occasionLabels, instrumentTitles, ...(variables.length ? { variables } : {}) } : null;
 }
 
 export function singleRecommendation(values?: readonly string[]): string {

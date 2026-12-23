@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { buildAllocationCsv, formatReadyRoster } from "@/lib/collection/assignment";
 import { createClient } from "@/lib/supabase/client";
 import { mappedSummary, type ProtocolProvenance } from "@/lib/randomization/protocol-provenance";
-import { ordinaryPlanEditorInitial, type PlanEditorInitial } from "@/lib/randomization/protocol-defaults";
+import { ordinaryPlanEditorInitial, type PlanEditorInitial, type conditionChoices } from "@/lib/randomization/protocol-defaults";
 import { RANDOMIZATION_LIMITS, type RandomizationMethod } from "@/lib/randomization/plan";
 import { CAPABILITIES, METHOD_LABELS, HISTORY_PAGE_SIZE, buildPlan, historyHref, parseRoster, parseUnitIds, type Capability, type Certificate, type Grant, type HistoryKind, type Member, type Offsets, type PlanArm, type PlanStratum, type Workflow } from "@/lib/randomization/workspace";
 
@@ -18,7 +18,7 @@ const muted = "text-sm text-black/60 dark:text-white/60";
 const panel = "mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15";
 const tableClass = "w-full text-left text-sm [&_td]:p-2 [&_th]:p-2 [&_tr]:border-b [&_tr]:border-black/10 dark:[&_tr]:border-white/15 [&_td]:break-words";
 
-interface Props { studyId: string; studyName: string; userId: string; archived: boolean; capabilities: Capability[]; canManage: boolean; workflow: Workflow | null; members: Member[]; offsets: Offsets; collectionIntegrated?: boolean; enrollmentPlanning?: boolean; initialPlan?: PlanEditorInitial; protocolReference?: string; planProvenance?: ProtocolProvenance | null }
+interface Props { studyId: string; studyName: string; userId: string; archived: boolean; capabilities: Capability[]; canManage: boolean; workflow: Workflow | null; members: Member[]; offsets: Offsets; collectionIntegrated?: boolean; enrollmentPlanning?: boolean; choices?: ReturnType<typeof conditionChoices>; initialNotice?: string; initialPlan?: PlanEditorInitial; protocolReference?: string; planProvenance?: ProtocolProvenance | null }
 type RpcArgs = Record<string, unknown>;
 type Execute = (message: string, work: () => Promise<void | string>, refresh?: boolean) => Promise<boolean>;
 const safeErrors = new Set([
@@ -85,8 +85,10 @@ function PermissionForm({ member, adding, members, studyId, execute, busy, onAdd
     <button className={primary} disabled={busy || !email} type="submit">Save access</button>
   </form>;
 }
-function PlanEditor({ studyId, execute, busy, requestId, initialPlan, protocolReference }: { studyId: string; execute: Execute; busy: boolean; requestId: (key:string)=>string; initialPlan?: PlanEditorInitial; protocolReference?: string }) {
+function PlanEditor({ studyId, execute, busy, requestId, choices, initialNotice, initialPlan: seed, protocolReference }: { studyId: string; execute: Execute; busy: boolean; requestId: (key:string)=>string; choices?: ReturnType<typeof conditionChoices>; initialNotice?: string; initialPlan?: PlanEditorInitial; protocolReference?: string }) {
   // Seed once per mount. Refreshes must never overwrite the researcher’s edits.
+  const [initialPlan] = useState(seed);
+  const [notice] = useState(initialNotice);
   const [initial] = useState(() => initialPlan ?? ordinaryPlanEditorInitial());
   const [sourceReference] = useState(() => initialPlan ? protocolReference : undefined);
   const [method,setMethod]=useState<RandomizationMethod["kind"]>(initial.method);
@@ -111,14 +113,29 @@ function PlanEditor({ studyId, execute, busy, requestId, initialPlan, protocolRe
     });
   }
   return <Section title="Randomization plan"><form onSubmit={submit} className="space-y-4">
-    {!initialPlan && <p className={muted}>This plan starts with editable defaults. A general “Random assignment” label cannot select a method. Choose the method and replace A and B with the intended arms. Include a team member only if units will be assigned to that person.</p>}
+    {initialPlan && notice && <p className={muted}>{notice}</p>}
+    {!initialPlan && choices && <p className={muted}>
+      {choices.source.kind==="draft" ? `Saved Protocol draft · Revision ${choices.source.revision}` : `Protocol version ${choices.source.version}`} lists “Random assignment”. Choose the method below. The starting method and ratios are ordinary defaults.
+      You can copy condition names into individual arms. Copied labels are manual edits. No Protocol link is saved. Enter a person manually only if units will be assigned to them.
+    </p>}
+    {!initialPlan && !choices && <p className={muted}>This plan starts with editable defaults. A general “Random assignment” label cannot select a method. Choose the method and replace A and B with the intended arms. Include a team member only if units will be assigned to that person.</p>}
     <Field label="Method"><select className={inputClass} value={method} onChange={e=>setMethod(e.target.value as RandomizationMethod["kind"])}>{Object.entries(METHOD_LABELS).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></Field>
-    <p className={muted}>{complete?"Final counts are fixed at the specified capacities.":method==="independent"?"Each assignment uses the target probabilities independently; final counts are not fixed.":method==="merged-block"?"Two independently shuffled basis sequences are merged. Exact final balance is not guaranteed.":"Each completed block has the specified allocation ratio."}</p>
+    <p className={muted}><span className="block font-medium sm:hidden">{METHOD_LABELS[method]}</span>{complete?"Final counts are fixed at the specified capacities.":method==="independent"?"Each assignment uses the target probabilities independently; final counts are not fixed.":method==="merged-block"?"Two independently shuffled basis sequences are merged. Exact final balance is not guaranteed.":"Each completed block has the specified allocation ratio."}</p>
     <fieldset className="space-y-2"><legend className="text-sm font-medium">Treatment arms</legend>
       {arms.map((arm,i)=><div key={i} className="flex flex-wrap items-end gap-2">
         <div className="min-w-32 flex-1"><Field label={`Arm ${i+1}`}><input className={inputClass} value={arm.id} required maxLength={128} onChange={e=>changeArm(i,"id",e.target.value)}/></Field></div>
         {!complete && <div className="w-24"><Field label={`Ratio ${i+1}`}><input className={inputClass} type="number" min="1" step="1" value={arm.ratio} required onChange={e=>changeArm(i,"ratio",e.target.value)}/></Field></div>}
         {arms.length>2 && <button type="button" className={secondary} disabled={busy} onClick={()=>{setArms(old=>old.filter((_,j)=>j!==i));setStrata(old=>old.map(s=>({...s,counts:s.counts.filter((_,j)=>j!==i)})));}}>Remove arm {i+1}</button>}
+        {!initialPlan && choices && <label className="w-full min-w-0 text-sm">Copy condition to arm {i+1}
+          <select className={inputClass} value="" disabled={busy} onChange={e=>{
+            const name=e.target.value;
+            if (choices.names.includes(name) && !arms.some(a=>a.id.trim()===name) &&
+              (!arm.id || window.confirm(`Replace arm ${i+1} “${arm.id}” with “${name}”? Ratios and counts stay in place.`))) changeArm(i,"id",name);
+          }}>
+            <option value="">{arm.id.trim() ? "Replace label (optional)" : "Copy condition name (optional)"}</option>
+            {choices.names.map(name=><option key={name} disabled={arms.some(a=>a.id.trim()===name)}>{name}</option>)}
+          </select>
+        </label>}
       </div>)}
       <button type="button" className={secondary} disabled={busy||arms.length>=RANDOMIZATION_LIMITS.arms} onClick={()=>{setArms(old=>[...old,{id:"",ratio:"1"}]);setStrata(old=>old.map(s=>({...s,counts:[...s.counts,""]})));}}>Add arm</button>
     </fieldset>
@@ -218,7 +235,7 @@ function CertificateView({ certificate:c,studyName,close,collectionIntegrated }:
     <div className="mt-4 flex flex-wrap gap-2 print:hidden"><button className={primary} onClick={()=>downloadCertificate(c)}>Download JSON</button>{collectionIntegrated&&c.kind==="revelation"&&<button className={secondary} onClick={()=>downloadAllocationCsv(c)}>Download authorized allocation CSV</button>}<button className={secondary} onClick={()=>window.print()}>Print / save PDF</button><button className={secondary} onClick={close}>Close certificate</button></div>
   </section>;
 }
-export function RandomizationWorkspace({studyId,studyName,userId,archived,capabilities,canManage,workflow,members,offsets,collectionIntegrated=false,enrollmentPlanning=false,initialPlan,protocolReference,planProvenance}:Props) {
+export function RandomizationWorkspace({studyId,studyName,userId,archived,capabilities,canManage,workflow,members,offsets,collectionIntegrated=false,enrollmentPlanning=false,choices,initialNotice,initialPlan,protocolReference,planProvenance}:Props) {
   const router=useRouter();const [busy,setBusy]=useState(false);const lock=useRef(false);
   const [notice,setNotice]=useState("");const [error,setError]=useState("");const [certificate,setCertificate]=useState<Certificate|null>(null);
   const [selectedUnits,setSelectedUnits]=useState("");const ids=useRef(new Map<string,string>());
@@ -248,7 +265,7 @@ export function RandomizationWorkspace({studyId,studyName,userId,archived,capabi
         <p className="mt-2 text-sm">Standalone random assignment remains available. If the Study requires enrollment-linked assignment and is not already linked, activate the plan, then choose a root-unit enrollment assessment in Data collection and enable permanent enrollment linkage before the first assignment. Assignments then require a current eligible enrollment decision and its committed stratum. Once the first assignment is made, standalone plans cannot enable linkage.</p>
         <Link className="mt-2 inline-block underline text-sm" href={`/studies/${studyId}/collection#collection-tasks`} target="_blank" rel="noopener noreferrer">Review enrollment tasks (new tab)</Link>
       </section>}
-      {!workflow&&!archived&&can("randomization.configure")&&<PlanEditor studyId={studyId} execute={execute} busy={busy} requestId={requestId} initialPlan={initialPlan} protocolReference={protocolReference}/>}
+      {!workflow&&!archived&&can("randomization.configure")&&<PlanEditor studyId={studyId} execute={execute} busy={busy} requestId={requestId} choices={choices} initialNotice={initialNotice} initialPlan={initialPlan} protocolReference={protocolReference}/>}
       {!workflow&&archived&&<p className={`${muted} mt-6`}>{!capabilities.length ? "Randomization access not assigned." : can("randomization.configure") ? "No randomization plan was activated. Restore the Study to configure a plan." : "No randomization plan is available in this archived Study."}</p>}
       {!workflow&&!archived&&capabilities.length>0&&!can("randomization.configure")&&<p className={`${muted} mt-6`}>Waiting for a member with configuration access to activate a plan.</p>}
       {workflow&&<>

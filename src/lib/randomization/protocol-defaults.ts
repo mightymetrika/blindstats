@@ -18,6 +18,18 @@ export interface ProtocolInitialization {
   mapped: MappedFields;
   form: PlanEditorInitial;
 }
+// Describe the same mapping used to seed the form, without sending record IDs.
+export function initializationNotice(initial: ProtocolInitialization): string {
+  const {source,mapped} = initial;
+  const origin = source.kind==="committed" ? `Protocol version ${source.version}` : `Saved Protocol draft · Revision ${source.revision}`;
+  const fields = [
+    mapped.method && "method", mapped.armIds && "arm names", mapped.ratio && "ratios",
+    mapped.strata && "stratum names",
+    mapped.strata?.some(row=>row.capacity!==undefined) && "specified capacities",
+    mapped.strata?.some(row=>row.fixedCounts) && "specified fixed counts",
+  ].filter(Boolean);
+  return `${origin} supplied the starting ${fields.join(", ")}. Other fields start blank or use defaults. Edits do not sync with Protocol.`;
+}
 export function ordinaryPlanEditorInitial(): PlanEditorInitial {
   return { method: "merged-block", arms: [{id:"A",ratio:"1"},{id:"B",ratio:"1"}], strata: [{id:"All",capacity:"",counts:["",""]}], blocks: "4" };
 }
@@ -144,4 +156,18 @@ export function mapProtocolRandomization(input: unknown): ProtocolInitialization
     }
   }
   return Object.keys(mapped).length ? {source,assignmentId:a.id,mappingVersion:PROTOCOL_RANDOMIZATION_MAPPING,mapped,form} : null;
+}
+
+// Manual text choices only. Generic assignment remains ineligible for v1
+// initialization and its signed provenance. Never project personnel here.
+export function conditionChoices(input: unknown) {
+  if (!object(input) || !object(input.assignment)) return;
+  const source = sourceIdentity(input.source), a = input.assignment;
+  if (!source || !uuid(a.id) || !Array.isArray(a.strata) || a.hasOtherDestinations !== false ||
+      !Array.isArray(a.method) || a.method.length !== 1 || typeof a.method[0] !== "string" ||
+      a.method[0].trim().toLowerCase().replace(/\s+/g," ") !== "random assignment" ||
+      !Array.isArray(a.destinations) || !labels(a.destinations, "arm")) return;
+  const names = a.destinations.filter(row => row.kind === "condition").map(row => row.name.trim() as string);
+  if (!names.length || names.length > limits.arms) return;
+  return { source, names };
 }

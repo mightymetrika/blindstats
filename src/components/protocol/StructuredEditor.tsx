@@ -26,6 +26,14 @@ function Tags({fieldLabel,value,input,onInput,onChange,disabled}:{fieldLabel:str
 function usesSchedule(entry:Entry) {
  return entry.kind==="occasion" && ("assessmentAnchor" in entry.values || "offsetDays" in entry.values);
 }
+// Keep the ordinal and add distinguishing context only for collisions.
+function variableContext(entry:Entry, records:Entry[]) {
+ if(entry.kind!=="variable" || !records.some(other=>other.id!==entry.id && other.kind==="variable" && other.name.trim()===entry.name.trim())) return "";
+ const {definition,scale}=entry.values;
+ const plans=records.filter(p=>p.kind==="measurement" && p.name.trim() && Array.isArray(p.values.variables) && p.values.variables.includes(entry.id));
+ const parts=[plans.length ? "Measurement plan: "+plans.map(p=>p.name).join(", ") : "",definition,scale];
+ return parts.filter((part):part is string=>typeof part==="string"&&!!part.trim()).join(" · ") || "No definition, coding or named measurement plan yet.";
+}
 function ValueEditor({visitPhases,fieldKey,spec,value,onChange,disabled,content,entry,members,tagInput,onTagInput}:{visitPhases?:(id:string)=>void;fieldKey:string;spec:FieldSpec;value:Value|undefined;onChange:(v:Value|undefined)=>void;disabled:boolean;content:Protocol;entry:Entry;members:AuthoringMember[];tagInput:string;onTagInput:(v:string)=>void}){
  const errorId=useId();
  const scheduledField=usesSchedule(entry);
@@ -35,7 +43,7 @@ function ValueEditor({visitPhases,fieldKey,spec,value,onChange,disabled,content,
  const invalid=issue ? {"aria-invalid":true,"aria-describedby":errorId} as const : {};
  const hint=issue && <p id={errorId} className="text-sm text-red-700 dark:text-red-300">{issue}</p>;
  if(spec.type==="refs"){
-  const choices=allEntries(content).filter(e=>e.id!==entry.id&&spec.targets?.includes(e.kind));const selected=Array.isArray(value)?value:[];
+  const entries=allEntries(content);const choices=entries.filter(e=>e.id!==entry.id&&spec.targets?.includes(e.kind));const selected=Array.isArray(value)?value:[];
   const scheduled=usesSchedule(entry) && spec.targets?.includes("phase");
   const validLink=selected.length===1 && choices.some(e=>e.id===selected[0]);
   return <fieldset tabIndex={scheduled?-1:undefined} aria-invalid={scheduled&&!validLink||undefined} className="space-y-1"><legend className="text-sm">{spec.label}</legend>
@@ -44,7 +52,14 @@ function ValueEditor({visitPhases,fieldKey,spec,value,onChange,disabled,content,
      <div className="space-y-1">
        <p className={muted}>No Study phases yet. Your edits will stay here.</p>
        <button type="button" className={button} disabled={disabled} onClick={()=>visitPhases(entry.id)}>Go to Study phases to add one</button>
-     </div>:<p className={muted}>Add corresponding entries in the protocol to link them here.</p>)}{[...choices.map(e=>({id:e.id,name:authoringLabel(content,e)})),...selected.filter(id=>!choices.some(e=>e.id===id)).map((id,i)=>({id,name:`Unavailable reference ${i+1}`}))].map(e=><label key={e.id} className="flex gap-2 text-sm"><input type="checkbox" checked={selected.includes(e.id)} disabled={disabled} onChange={ev=>{const next=ev.target.checked?[...selected,e.id]:selected.filter(id=>id!==e.id);onChange(next.length?next:undefined);}}/>{e.name}</label>)}</fieldset>;
+     </div>:<p className={muted}>Add corresponding entries in the protocol to link them here.</p>)}{[...choices.map(e=>({id:e.id,name:authoringLabel(content,e)})),...selected.filter(id=>!choices.some(e=>e.id===id)).map((id,i)=>({id,name:`Unavailable reference ${i+1}`}))].map(e=>{
+     const variable=choices.find(v=>v.id===e.id && v.kind==="variable");
+     const detail=variable ? variableContext(variable,entries) : "";
+     const descriptionId=errorId+"-"+e.id;
+     return <div key={e.id}><label className="flex gap-2 text-sm"><input type="checkbox" aria-describedby={detail?descriptionId:undefined} checked={selected.includes(e.id)} disabled={disabled} onChange={ev=>{const next=ev.target.checked?[...selected,e.id]:selected.filter(id=>id!==e.id);onChange(next.length?next:undefined);}}/>{e.name}</label>
+       {detail&&<p id={descriptionId} className={muted+" ml-5 max-h-24 overflow-auto"}>{detail}</p>}
+     </div>;
+   })}</fieldset>;
  }
  if(spec.type==="tags")return <div className="space-y-1"><p className="text-sm">{spec.label}</p><Tags fieldLabel={spec.label} value={Array.isArray(value)?value:[]} input={tagInput} onInput={onTagInput} disabled={disabled} onChange={v=>onChange(v.length?v:undefined)}/></div>;
  if(spec.type==="account")return <label className={label}>{spec.label}<select aria-label={spec.label} className={field} disabled={disabled} value={typeof value==="string"?value:""} onChange={e=>onChange(e.target.value||undefined)}><option value="">Not linked</option>{typeof value==="string"&&!members.some(m=>m.id===value)&&<option value={value}>Previously linked account</option>}{members.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select><span className={muted}>Optional link to a current Study member. Does not grant access. Research roles describe planned work only.</span></label>;
@@ -58,7 +73,7 @@ function Extras({items,disabled,onChange,addLabel}:{items:Extra[];disabled:boole
 }
 // A newly added hypothesis/stratum is linked to the context it was created from.
 // The record remains independently identifiable and its links are still editable.
-const childrenByKind:Record<string,{kind:string;field:string;label:string}>={question:{kind:"hypothesis",field:"questions",label:"Add linked hypothesis"},assignment:{kind:"stratum",field:"plans",label:"Add linked stratum"}};
+const childrenByKind:Record<string,{kind:string;field:string;label:string}>={variable:{kind:"outcome",field:"variables",label:"Add linked outcome"},outcome:{kind:"measurement",field:"outcomes",label:"Add linked measurement plan"},question:{kind:"hypothesis",field:"questions",label:"Add linked hypothesis"},assignment:{kind:"stratum",field:"plans",label:"Add linked stratum"}};
 export function StructuredEditor({returnToOccasion,visitPhases,suggestions,section,content,sectionKey,onChange,disabled,members,tags,onTagChange}:{returnToOccasion?:()=>void;visitPhases?:(id:string)=>void;suggestions?:CollectionNames;section:StructuredSection;content:Protocol;sectionKey:string;onChange:(s:StructuredSection)=>void;disabled:boolean;members:AuthoringMember[];tags:TagDrafts;onTagChange:(key:string,value:string)=>void}){
  const [newEntry,setNewEntry]=useState("");
  const change=(patch:Partial<StructuredSection>)=>onChange(normalizeSection({...section,...patch}));
@@ -69,8 +84,13 @@ export function StructuredEditor({returnToOccasion,visitPhases,suggestions,secti
  {Object.entries(RECORDS).filter(([,s])=>s.section===sectionKey).map(([kind,spec])=><section data-entry-group={kind} tabIndex={-1} key={kind} className={groupClass}><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold">{groupLabel(spec.label)}</h4><button type="button" className={button} disabled={disabled||section.records.length>=100} onClick={()=>add(kind)}>+ Add {spec.label.toLowerCase()}</button></div>
  <CollectionNameChoices options={suggestions} kind={kind} records={section.records} disabled={disabled} onAdd={name=>add(kind,{},name)}/>
  {section.records.filter(r=>r.kind===kind).map(r=>{
+ const context=variableContext(r,section.records);
  const child=childrenByKind[r.kind];const linked=child?section.records.filter(e=>e.kind===child.kind&&Array.isArray(e.values[child.field])&&(e.values[child.field] as string[]).includes(r.id)):[];
- const renderValue=([key,f]:[string,FieldSpec])=><ValueEditor visitPhases={visitPhases} fieldKey={key} key={key} spec={f} value={r.values[key]} content={content} entry={r} members={members} disabled={disabled} tagInput={tags[`${r.id}:${key}`]??""} onTagInput={v=>onTagChange(`${r.id}:${key}`,v)} onChange={v=>{const values={...r.values};if(v===undefined)delete values[key];else values[key]=v;recordChange({...r,values});}}/>;
+ const renderValue=([key,f]:[string,FieldSpec])=>{const control=<ValueEditor visitPhases={visitPhases} fieldKey={key} key={key} spec={f} value={r.values[key]} content={content} entry={r} members={members} disabled={disabled} tagInput={tags[`${r.id}:${key}`]??""} onTagInput={v=>onTagChange(`${r.id}:${key}`,v)} onChange={v=>{const values={...r.values};if(v===undefined)delete values[key];else values[key]=v;recordChange({...r,values});}}/>;
+   return r.kind==="outcome"&&key==="definition" ? <div key={key}>{control}
+     <p className={muted+" mt-1"}>For a derived outcome, specify the calculation and time window.</p>
+   </div> : control;
+ };
  const ids=r.values.questions;
  const linkedQuestions=r.kind==="hypothesis"&&Array.isArray(ids)
    ?section.records.filter(q=>q.kind==="question"&&ids.includes(q.id)&&typeof q.values.question==="string"&&q.values.question.trim())
@@ -79,7 +99,7 @@ export function StructuredEditor({returnToOccasion,visitPhases,suggestions,secti
  const source=sourceId?section.records.find(q=>q.kind==="question"&&q.id===sourceId):undefined;
  const classes=source?.values.classification;
  const referenceFields=Object.entries(spec.fields).filter(([,f])=>f.type==="refs");
- return <details data-entry-id={r.id} tabIndex={-1} key={r.id} className="rounded-lg border border-black/10 p-3 dark:border-white/15" ref={node=>{if(node&&r.id===newEntry&&!node.dataset.newEntryOpened){node.dataset.newEntryOpened="true";node.open=true;node.querySelector<HTMLInputElement>('input[data-entry-name]')?.focus();}}}><summary className="cursor-pointer text-sm font-medium">{recordLabel(r)}{linked.length>0&&<span className={muted}> · {linked.length} linked {child.kind==="hypothesis"?linked.length===1?"hypothesis":"hypotheses":linked.length===1?"stratum":"strata"}</span>}</summary><div className="mt-3 grid gap-3"><label className={label}>{spec.label} name<input data-entry-name="true" className={field} disabled={disabled} maxLength={200} placeholder="Short label (optional)" value={r.name} onChange={e=>recordChange({...r,name:e.target.value})}/></label>{source&&<div className="space-y-2 text-sm">
+ return <details data-entry-id={r.id} tabIndex={-1} key={r.id} className="rounded-lg border border-black/10 p-3 dark:border-white/15" ref={node=>{if(node&&r.id===newEntry&&!node.dataset.newEntryOpened){node.dataset.newEntryOpened="true";node.open=true;node.querySelector<HTMLInputElement>('input[data-entry-name]')?.focus();}}}><summary className="cursor-pointer text-sm font-medium">{recordLabel(r)}{context&&<span className={muted+" line-clamp-2 font-normal"}>{context}</span>}{linked.length>0&&<span className={muted}> · {linked.length} linked {(linked.length===1?RECORDS[child.kind].label:groupLabel(RECORDS[child.kind].label)).toLowerCase().replace("assignment stratum","stratum").replace("assignment strata","strata")}</span>}</summary><div className="mt-3 grid gap-3"><label className={label}>{spec.label} name<input data-entry-name="true" className={field} disabled={disabled} maxLength={200} placeholder="Short label (optional)" value={r.name} onChange={e=>recordChange({...r,name:e.target.value})}/></label>{source&&<div className="space-y-2 text-sm">
    <p>Linked to {authoringLabel(content,source)}. Choose the hypothesis classification independently.</p>
    <div className="flex flex-wrap gap-2">
     {!r.name&&source.name.trim()&&<button type="button" className={button} disabled={disabled} onClick={()=>recordChange({...r,name:source.name})}>Use question name: {source.name}</button>}
@@ -95,6 +115,23 @@ export function StructuredEditor({returnToOccasion,visitPhases,suggestions,secti
         {!source&&<p className={muted}>{title}</p>}{wording}
       </div>;
  })}
+ {(r.kind==="outcome"||r.kind==="measurement")&&section.records.filter(v=>v.kind==="variable"&&Array.isArray(r.values.variables)&&r.values.variables.includes(v.id)).map(v=>{
+   const {definition,scale}=v.values;
+   return <div key={v.id} className="space-y-1 border-l-2 border-black/20 pl-3 text-sm [overflow-wrap:anywhere] dark:border-white/30">
+     <p className="font-medium">{authoringLabel(content,v)}</p>
+     {typeof definition==="string"&&<p className="whitespace-pre-wrap">{definition}</p>}
+     {typeof scale==="string"&&<p>Scale or coding: {scale}</p>}
+     {r.kind==="outcome"&&!r.values.definition&&typeof definition==="string"&&definition.trim()&&
+       <button type="button" className={button} disabled={disabled} onClick={()=>recordChange({...r,values:{...r.values,definition}})}>Copy as starting outcome definition</button>}
+   </div>;
+ })}
+ {r.kind==="measurement"&&section.records.filter(o=>o.kind==="outcome"&&Array.isArray(r.values.outcomes)&&r.values.outcomes.includes(o.id)).map(o=>
+   <div key={o.id} className="space-y-1 text-sm [overflow-wrap:anywhere]">
+     <p className="font-medium">{authoringLabel(content,o)}</p>
+     {typeof o.values.definition==="string"&&<p>{o.values.definition}</p>}
+     {section.records.filter(v=>v.kind==="variable"&&Array.isArray(o.values.variables)&&o.values.variables.includes(v.id)&&!(Array.isArray(r.values.variables)&&r.values.variables.includes(v.id))).map(v=>
+       <button key={v.id} type="button" className={button} disabled={disabled||(Array.isArray(r.values.variables)&&r.values.variables.length>=50)} onClick={()=>recordChange({...r,values:{...r.values,variables:[...(Array.isArray(r.values.variables)?r.values.variables:[]),v.id]}})}>Link {authoringLabel(content,v)}{typeof v.values.definition==="string"&&` — ${v.values.definition.length>140?v.values.definition.slice(0,140)+"…":v.values.definition}`}</button>)}
+   </div>)}
  {r.kind==="phase"&&<PhaseDuration values={r.values} disabled={disabled} onChange={values=>recordChange({...r,values})}/>}{r.kind==="occasion"&&<p className={muted}>Optional schedule: link one Study phase under Related protocol entries. Enter 0 for the same day, −1 for the previous day or 2 for the third day from a start. Leave both scheduling fields blank for descriptive timing only.</p>}
  {usesSchedule(r)&&<div className="flex flex-wrap gap-2">
    {visitPhases&&<button type="button" className={button} disabled={disabled} onClick={()=>visitPhases(r.id)}>Go to Study phases</button>}

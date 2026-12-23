@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { SignOutButton } from "@/components/SignOutButton";
 import { RandomizationWorkspace } from "@/components/randomization/RandomizationWorkspace";
 import { CAPABILITIES, historyOffsets, type Member, type Workflow } from "@/lib/randomization/workspace";
-import { mapProtocolRandomization } from "@/lib/randomization/protocol-defaults";
+import { conditionChoices, initializationNotice, mapProtocolRandomization } from "@/lib/randomization/protocol-defaults";
 import { issueProtocolReference } from "@/lib/randomization/protocol-provenance-server";
 import type { ProtocolProvenance } from "@/lib/randomization/protocol-provenance";
 import { canManageCollection } from "@/lib/collection/model";
@@ -41,7 +41,7 @@ export default async function RandomizationPage({ params, searchParams }: {
   // Optional assistance is scoped to an unactivated active Study and a configurator.
   // The RPC independently enforces Protocol access and returns no full document.
   const protocol = !workflow.data && study.data.lifecycle === "active" && caps.includes("randomization.configure")
-    ? await client.rpc("protocol_randomization_defaults_v1", { p_study_id: studyId }) : null;
+    ? await Promise.resolve().then(() => client.rpc("protocol_randomization_defaults_v1", { p_study_id: studyId })).catch(() => null) : null;
   const initial = protocol && !protocol.error ? mapProtocolRandomization(protocol.data) : null;
   const initialPlan = initial?.form;
   const protocolReference = initial ? issueProtocolReference(studyId, userId, protocol?.data, initial) : undefined;
@@ -57,6 +57,6 @@ export default async function RandomizationPage({ params, searchParams }: {
       <p className="text-sm text-black/60 dark:text-white/60">{study.data.name}</p>
       <h1 className="mt-1 text-3xl font-semibold">Random assignment</h1>
     </header>
-    <RandomizationWorkspace key={`${studyId}:${userId}`} studyId={studyId} studyName={study.data.name} userId={userId} archived={study.data.lifecycle !== "active"} capabilities={caps} canManage={canManage} workflow={workflow.data as Workflow | null} members={(members.data ?? []) as Member[]} offsets={offsets} collectionIntegrated={mode.data} enrollmentPlanning={study.data.file_protection === "managed_at_rest_v1" && canManageCollection(current) && caps.includes("randomization.configure")} initialPlan={initialPlan} protocolReference={protocolReference} planProvenance={planProvenance}/>
+    <RandomizationWorkspace key={`${studyId}:${userId}`} studyId={studyId} studyName={study.data.name} userId={userId} archived={study.data.lifecycle !== "active"} capabilities={caps} canManage={canManage} workflow={workflow.data as Workflow | null} members={(members.data ?? []) as Member[]} offsets={offsets} collectionIntegrated={mode.data} enrollmentPlanning={study.data.file_protection === "managed_at_rest_v1" && canManageCollection(current) && caps.includes("randomization.configure")} choices={protocol && !protocol.error ? conditionChoices(protocol.data) : undefined} initialNotice={initial ? initializationNotice(initial) : undefined} initialPlan={initialPlan} protocolReference={protocolReference} planProvenance={planProvenance}/>
   </main>;
 }
