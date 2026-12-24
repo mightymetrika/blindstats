@@ -11,7 +11,10 @@ import { canEnterCollection, canManageCollection } from "@/lib/collection/model"
 
 import { createBlindingWorkflow } from "./blinding/actions";
 
+import { PackageList } from "@/components/blinding/PackageStages";
+
 type StudyPageProps = {
+  searchParams?: Promise<{ packageNotice?: string }>;
   params: Promise<{
     studyId: string;
   }>;
@@ -43,7 +46,7 @@ function formatWorkflowState(state: string): string {
   }
 }
 
-export default async function StudyPage({ params }: StudyPageProps) {
+export default async function StudyPage({ params, searchParams }: StudyPageProps) {
   const { studyId } = await params;
   const supabase = await createClient();
 
@@ -58,7 +61,7 @@ export default async function StudyPage({ params }: StudyPageProps) {
 
   const [
     { data: study, error: studyError },
-    { data: workflow, error: workflowError },
+    { data: workflows, error: workflowError },
     { data: currentCapabilities, error: capabilitiesError },
   ] = await Promise.all([
     supabase
@@ -71,8 +74,7 @@ export default async function StudyPage({ params }: StudyPageProps) {
       .select("id, state, created_at")
       .eq("study_id", studyId)
       .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+      .order("id", { ascending: false }),
     supabase
       .from("study_capabilities")
       .select("capability")
@@ -166,6 +168,7 @@ export default async function StudyPage({ params }: StudyPageProps) {
     readyCount = analysts.filter(([id]) => ready.has(id)).length;
   }
 
+  const workflow = workflows?.[0];
   const roleLabel = workflow
     ? isBlindedAnalyst
       ? "Blinded analyst"
@@ -270,7 +273,7 @@ export default async function StudyPage({ params }: StudyPageProps) {
         <article className="min-w-0 rounded-2xl border border-black/10 p-5 dark:border-white/15">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h3 className="text-lg font-semibold">Blinding</h3>
+              <h3 id="packages" className="text-lg font-semibold">Blinding</h3>
               <p className="mt-1 text-sm text-black/60 dark:text-white/60">
                 Auditable analyst blinding.
               </p>
@@ -282,17 +285,17 @@ export default async function StudyPage({ params }: StudyPageProps) {
             </div>
 
             <span className="rounded-full border border-black/10 px-2.5 py-1 text-xs font-medium text-black/60 dark:border-white/15 dark:text-white/60">
-              {workflow ? formatWorkflowState(workflow.state) : "Not started"}
+              {workflows && workflows.length > 1 ? `${workflows.length} workflows` : workflow ? formatWorkflowState(workflow.state) : "Not started"}
             </span>
           </div>
 
+          {(await searchParams)?.packageNotice === "review" && (
+            <p role="alert" className="mt-3 text-sm">Creation could not be confirmed. Review the current list before trying again. If unchanged, ask the Study lead to check access and staged creation availability.</p>
+          )}
           {workflow ? (
-            <Link
-              className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background"
-              href={`/studies/${study.id}/blinding/${workflow.id}`}
-            >
-              Open blinding
-            </Link>
+            <PackageList archived={study.lifecycle === "archived"} studyId={study.id} rows={(workflows ?? []).map(row => ({
+              id: row.id, created: row.created_at, status: formatWorkflowState(row.state),
+            }))} canAdd={canConfigureBlinding && study.lifecycle === "active"} create={createBlindingWorkflow} />
           ) : study.lifecycle === "archived" ? (
             <p className="mt-5 text-sm text-black/60 dark:text-white/60">{canConfigureBlinding ? "Restore the Study to create a blinding workflow." : "Workflow creation is unavailable while this Study is archived."}</p>
           ) : canConfigureBlinding ? (

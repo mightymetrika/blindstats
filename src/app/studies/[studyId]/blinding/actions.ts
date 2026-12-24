@@ -160,24 +160,52 @@ export async function createBlindingWorkflow(formData: FormData) {
     redirect("/login");
   }
 
-  const { data: existingWorkflow, error: existingError } = await supabase
-    .from("blinding_workflows")
-    .select("id")
-    .eq("study_id", studyId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (existingError) {
-    throw new Error(
-      `Unable to check for an existing blinding workflow: ${existingError.message}`,
-    );
+  const base = `/studies/${studyId}`;
+  const additional = formData.get("intent") === "additional";
+  const expected = formData.getAll("expectedWorkflow");
+  if (additional && (formData.get("independent") !== "on" || !expected.length ||
+      expected.some(id => typeof id !== "string" || !/^[0-9a-f-]{36}$/.test(id)))) {
+    redirect(`${base}?packageNotice=review#packages`);
   }
 
-  if (existingWorkflow) {
-    redirect(`/studies/${studyId}/blinding/${existingWorkflow.id}`);
+  if (!additional) {
+    const { data: existingWorkflow, error: existingError } = await supabase
+      .from("blinding_workflows")
+      .select("id")
+      .eq("study_id", studyId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (existingError) {
+      throw new Error(
+        `Unable to check for an existing blinding workflow: ${existingError.message}`,
+      );
+    }
+
+    if (existingWorkflow) {
+      redirect(`/studies/${studyId}/blinding/${existingWorkflow.id}`);
+    }
   }
 
+  // Compare the exact list observed by the researcher under a Study lock.
+  // Never fall back to a second insert on ambiguous results.
+  const { data, error: stageError } = await supabase.rpc("start_blinding_stage_v67", {
+    p_study_id: studyId, p_expected: additional ? expected : [],
+  });
+  if (!stageError && typeof data === "string") {
+    revalidatePath(base);
+    redirect(`${base}/blinding/${data}`);
+  }
+  if (additional || stageError?.code !== "PGRST202") {
+    revalidatePath(base);
+    redirect(`${base}?packageNotice=review#packages`);
+  }
+
+  // Preserve first-workflow entry against the v66 schema only.
+  const study = await supabase.from("studies").select("lifecycle").eq("id", studyId).maybeSingle();
+  if (study.error || study.data?.lifecycle !== "active") redirect(base);
   const { data: workflow, error } = await supabase
     .from("blinding_workflows")
     .insert({

@@ -1,3 +1,5 @@
+import { stageTime, stageTitle, rosterNames } from "@/lib/blinding/stage-context";
+import { PackageScope } from "@/components/blinding/PackageStages";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -18,7 +20,7 @@ export async function StudyFileDeliveryPage({ studyId, workflowId }: { studyId: 
   const userId = claims.claims.sub as string;
   const [studyResult, workflowResult, capabilityResult, transformationResult] = await Promise.all([
     supabase.from("studies").select("id, name, file_protection, lifecycle").eq("id", studyId).maybeSingle(),
-    workflowId ? supabase.from("blinding_workflows").select("id, state")
+    workflowId ? supabase.from("blinding_workflows").select("id, state, created_at")
       .eq("id", workflowId).eq("study_id", studyId).maybeSingle() : Promise.resolve({ data: null, error: null }),
     supabase.from("study_capabilities").select("capability")
       .eq("study_id", studyId).eq("user_id", userId),
@@ -69,9 +71,11 @@ export async function StudyFileDeliveryPage({ studyId, workflowId }: { studyId: 
     ["blinding.create", "blinding.configure", "unblinding.authorize"].every((cap) => !caps.has(cap))).map(([id]) => id);
   const publicKeys = new Map((keysResult.data ?? [])
     .map((key) => [key.user_id, key.public_jwk as PublicKeyJwk]));
+  const packageLabel = workflowId ? await stageTitle(supabase, studyId, workflowId, workflowResult.data?.created_at) : undefined;
+  const labels = custodian && packageReceipt ? await rosterNames(supabase, studyId) : new Map<string, string>();
   const recipients = Array.from(analystIds)
     .filter((id) => id !== userId)
-    .map((id) => ({ userId: id, publicJwk: publicKeys.get(id) ?? null }));
+    .map((id) => ({ userId: id, label: labels.get(id), publicJwk: publicKeys.get(id) ?? null }));
   const backup = backupsResult.data ? {
     wrappedPrivateKey: backupsResult.data.wrapped_private_key,
     salt: backupsResult.data.salt, iv: backupsResult.data.iv,
@@ -108,16 +112,17 @@ export async function StudyFileDeliveryPage({ studyId, workflowId }: { studyId: 
           Development only: synthetic data only.
         </p>
       </header>
+      {workflowId && <PackageScope title={packageLabel} studyId={studyId} id={workflowId} receipt={transformationResult.data?.transformation_id} />}
       {workflowId && <div className="mb-5 flex flex-wrap gap-4 text-sm"><Link className="underline" href={`/studies/${studyId}/files`}>Supporting research files</Link><Link className="underline" href={`/studies/${studyId}/blinding/${workflowId}?view=blinding`}>Verify package</Link><Link className="underline" href={`/studies/${studyId}/blinding/${workflowId}?view=analysis`}>Analysis lock</Link></div>}
       {!workflowId || packageReceipt ? (
-        <MultiResearchFileWorkspace key={`${studyId}:${userId}:${packageReceipt?.transformationId ?? "supporting"}`} studyId={studyId} userId={userId} role={custodian ? "custodian" : "analyst"}
+        <MultiResearchFileWorkspace packageLabel={packageLabel} key={`${studyId}:${userId}:${packageReceipt?.transformationId ?? "supporting"}`} studyId={studyId} userId={userId} role={custodian ? "custodian" : "analyst"}
           fileProtection={studyResult.data.file_protection === "recipient_e2ee_v1" ? "recipient_e2ee_v1" : "managed_at_rest_v1"}
           packageDelivery={workflowId && packageReceipt ? { workflowId, transformationId: packageReceipt.transformationId,
             datasets: packageReceipt.manifest.datasets.map(({ datasetId, blinded }) => ({ datasetId, blinded })) } : null}
           canSend={studyResult.data.lifecycle === "active" && (!workflowId || workflowResult.data?.state === "blinded")}
           recipients={recipients} backup={backup} transfers={newTransfers}/>
       ) : transformationResult.data && workflowId ? (
-        <ResearchTransferWorkspace
+        <ResearchTransferWorkspace key={workflowId}
           studyId={studyId} workflowId={workflowId} userId={userId}
           transformationId={transformationResult.data.transformation_id}
           expectedSha256={transformationResult.data.blinded_artifact_sha256}
@@ -148,7 +153,7 @@ export async function StudyFileDeliveryPage({ studyId, workflowId }: { studyId: 
           <ul className="mt-3 space-y-2 text-xs">
             {auditEvents.map((event, index) => (
               <li key={`${event.transfer_id}-${event.occurred_at}-${index}`} className="break-words">
-                {new Date(event.occurred_at).toLocaleString()} — {event.event_type} — actor {event.actor_id.slice(0, 8)}… — transfer {event.transfer_id.slice(0, 8)}…
+                {stageTime(event.occurred_at)} — {event.event_type} — actor {event.actor_id.slice(0, 8)}… — transfer {event.transfer_id.slice(0, 8)}…
               </li>
             ))}
           </ul>

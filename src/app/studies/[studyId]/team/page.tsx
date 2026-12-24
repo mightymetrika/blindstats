@@ -92,7 +92,10 @@ export default async function StudyTeamPage({ params, searchParams }: {
     if (capabilities.error || workflow.error) throw new Error("Unable to load Study workflow shortcuts.");
     const caps = new Set<string>((capabilities.data ?? []).map(entry => entry.capability));
     if (protocolAccess(caps).view) shortcuts.push({ label: "Research protocol", href: `${base}/protocol` });
-    if (workflow.data) shortcuts.push({ label: "Blinding", href: `${base}/blinding/${workflow.data.id}` });
+    if (workflow.data) {
+      shortcuts.push({ label: "Blinding", href: `${base}/blinding/${workflow.data.id}` });
+      shortcuts.push({ label: "All blinding packages", href: `${base}#packages` });
+    }
     if ((caps.has("membership.manage") && caps.has("capability.manage")) || CAPABILITIES.some(([cap]) => caps.has(cap))) {
       shortcuts.push({ label: "Random assignment", href: `${base}/randomization` });
     }

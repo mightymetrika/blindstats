@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { sendAuthorizedSecret, type SecretTransferContext, type SecretTransferRecord } from "@/lib/research-transfer/secret-transfer";
 import type { PublicKeyJwk } from "@/lib/research-transfer/crypto";
 
-export function UnblindingSecretSend({ context, publicReceiptBase64, record, publicKey, requireRecipientOnly }: {
+export function UnblindingSecretSend({ context, publicReceiptBase64, record, publicKey, requireRecipientOnly, packageLabel, requesterLabel }: {
+  packageLabel?: string; requesterLabel?: string;
   context: SecretTransferContext; publicReceiptBase64: string; record: SecretTransferRecord | null;
   publicKey: PublicKeyJwk | null; requireRecipientOnly: boolean;
 }) {
@@ -39,6 +40,8 @@ export function UnblindingSecretSend({ context, publicReceiptBase64, record, pub
         <p className="text-sm">{requireRecipientOnly ? "Delivery: Recipient-only encryption" : "Delivery: Managed storage (not end-to-end encrypted)"}</p>
         {(requireRecipientOnly) && !publicKey ? <p role="alert" className="text-sm text-red-700">The analyst must set up recipient-only encryption first.</p> : null}
         {record && !record.ready_at ? <p className="text-sm">A previous upload is pending. Retain the local secret; contact the operator if retry fails.</p> : null}
+        {packageLabel && <p className="[overflow-wrap:anywhere] text-sm"><strong>{packageLabel}</strong><br />Authorized recipient · {requesterLabel ?? context.recipientId}<br />Sending the secret lets this analyst recover the mapping. Copies cannot be recalled. Check linkage to other waves first.</p>}
+        {file && <p className="text-sm [overflow-wrap:anywhere]">Selected secret · {file.name}</p>}
         <button type="submit" disabled={!file || busy || ((requireRecipientOnly) && !publicKey)} className="rounded-lg bg-foreground px-4 py-3 font-medium text-background disabled:opacity-50">{busy ? "Sending…" : "Send secret"}</button>
       </form>
     )}

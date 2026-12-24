@@ -63,6 +63,7 @@ type UnblindingRegistrationContext = {
 };
 
 type UnblindingWorkspaceProps = {
+  packageLabel?: string;
   registration?: UnblindingRegistrationContext;
   waitingForSharedSecret?: boolean;
   sharedSecret?: { record: SecretTransferRecord; context: SecretTransferContext; backup: SecretBackup | null };
@@ -158,6 +159,7 @@ async function readFileBytes(file: File): Promise<Uint8Array> {
 
 export function UnblindingWorkspace({
   registration,
+  packageLabel,
   registerAction,
   sharedSecret,
   waitingForSharedSecret,
@@ -669,11 +671,7 @@ export function UnblindingWorkspace({
           ) : null}
 
           <section
-            className={`rounded-2xl border bg-white p-6 shadow-sm sm:p-7 ${
-              receiptReady && secret && lockReady
-                ? "border-slate-200"
-                : "border-slate-200 opacity-60"
-            }`}
+            className="rounded-2xl border bg-white p-6 shadow-sm sm:p-7 border-slate-200"
           >
             <StageHeading
               number={registrationEnabled ? 2 : 4}
@@ -682,6 +680,11 @@ export function UnblindingWorkspace({
             />
 
             <div className="mt-6">
+              {registration && packageLabel && <div className="mb-3 break-words text-sm text-slate-900">
+                <strong>{packageLabel}</strong>
+                <p>Authorized · {registration.lockId ? "Request lock " + registration.lockId : "No request lock"}</p>
+                <p>This reveals original categories to you in this browser. You cannot undo seeing them. Check linked waves before proceeding. Completion is registered separately.</p>
+              </div>}
               <button
                 type="button"
                 onClick={handleGenerate}

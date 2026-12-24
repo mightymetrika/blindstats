@@ -1,3 +1,6 @@
+import { RequestControls, WorkflowNavigation } from "@/components/blinding/RequestControls";
+import { stageTitle, rosterNames } from "@/lib/blinding/stage-context";
+import { PackageScope } from "@/components/blinding/PackageStages";
 import { parsePackageAnalysisLock } from "@/lib/blinding/package-v05/analysis-lock";
 import { Buffer } from "node:buffer";
 
@@ -463,6 +466,7 @@ export default async function BlindingWorkflowPage({
       (authorizerId) => authorizerId !== requesterId,
     ),
   );
+  const packageLabel = await stageTitle(supabase, study.id, workflow.id, workflow.created_at);
   if (workflow.state === "setup") {
     type SetupView = "roles" | "plan" | "blinding";
 
@@ -540,7 +544,7 @@ export default async function BlindingWorkflowPage({
     });
 
     return (
-      <main className="mx-auto min-h-screen w-full max-w-7xl px-6 py-10">
+      <main key={workflow.id} className="mx-auto min-h-screen w-full max-w-7xl px-6 py-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link
             className="text-sm font-medium text-black/60 underline underline-offset-4 dark:text-white/60"
@@ -569,14 +573,12 @@ export default async function BlindingWorkflowPage({
           {study.file_protection === "recipient_e2ee_v1" && (isBlindedAnalyst || isBlindingCustodian) ? (
             <Link href={`/studies/${study.id}`} className="mt-2 inline-block text-sm underline">Study encryption setup and readiness</Link>
           ) : null}
+          <PackageScope title={packageLabel} studyId={study.id} id={workflow.id} />
         </header>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
-          <aside className="lg:sticky lg:top-8 lg:self-start">
-            <nav
-              aria-label="Blinding workflow sections"
-              className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0"
-            >
+          <aside className="min-w-0 lg:sticky lg:top-8 lg:self-start">
+            <WorkflowNavigation current={setupView}>
               {setupNavItems.map((item) => {
                 const isActive = setupView === item.id;
 
@@ -618,7 +620,7 @@ export default async function BlindingWorkflowPage({
                   </Link>
                 );
               })}
-            </nav>
+            </WorkflowNavigation>
           </aside>
 
           <div className="min-w-0">
@@ -1161,10 +1163,10 @@ export default async function BlindingWorkflowPage({
 
   const analysisStatus = activePlan.require_analysis_lock
     ? analysisLocks.length > 0
-      ? "Locked"
+      ? "Lock registered"
       : "Required"
     : analysisLocks.length > 0
-      ? "Locked"
+      ? "Lock registered"
       : "Optional";
 
   const unblindingStatus = unblindingCompletion
@@ -1174,7 +1176,7 @@ export default async function BlindingWorkflowPage({
       : unblindingRequest
         ? "Requested"
         : unblindingUnlocked
-          ? "Ready"
+          ? activePlan.require_analysis_lock ? "Lock required" : "Request available"
           : "Locked";
 
   const packageReceipt = transformation.schema_version === "0.5" ? await parsePackageReceipt(new TextEncoder().encode(transformation.public_receipt_text)) : null;
@@ -1241,11 +1243,15 @@ export default async function BlindingWorkflowPage({
         (lock) => lock.id === unblindingRequest.analysis_lock_id,
       )
     : -1;
+  const requesterName = unblindingRequest && (canAuthorizeUnblinding || maySendSecret)
+    ? (await rosterNames(supabase, study.id)).get(unblindingRequest.requested_by) : null;
+  const requesterLabel = unblindingRequest
+    ? [requesterName, unblindingRequest.requested_by].filter(Boolean).join(" · ") : "";
   const selectedRequestLock =
     selectedRequestLockIndex >= 0 ? analysisLocks[selectedRequestLockIndex] : null;
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-7xl px-6 py-10">
+    <main key={workflow.id} className="mx-auto min-h-screen w-full max-w-7xl px-6 py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link
           className="text-sm font-medium text-black/60 underline underline-offset-4 dark:text-white/60"
@@ -1271,14 +1277,12 @@ export default async function BlindingWorkflowPage({
         ) : isBlindingCustodian ? (
           <p className="mt-2 text-sm font-medium">Role: Blinding custodian</p>
         ) : null}
+        <PackageScope title={packageLabel} studyId={study.id} id={workflow.id} receipt={transformation.transformation_id} lock={activePlan.require_analysis_lock} />
       </header>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-8 lg:self-start">
-          <nav
-            aria-label="Blinding workflow sections"
-            className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0"
-          >
+        <aside className="min-w-0 lg:sticky lg:top-8 lg:self-start">
+          <WorkflowNavigation current={postSetupView}>
             {postSetupNavItems.map((item) => {
               const isActive = postSetupView === item.id;
 
@@ -1320,7 +1324,7 @@ export default async function BlindingWorkflowPage({
                 </Link>
               );
             })}
-          </nav>
+          </WorkflowNavigation>
         </aside>
 
         <div className="min-w-0">
@@ -1575,7 +1579,7 @@ export default async function BlindingWorkflowPage({
                       {unblindingCompletion
                         ? "Authorized unblinding is complete."
                         : unblindingAuthorization
-                          ? "Authorization is complete. The protected mapping has not been released through this workflow yet."
+                          ? "Authorization is recorded. Completion has not been registered. An authorized recipient may already have viewed the mapping."
                           : unblindingRequest
                             ? "An unblinding request has been recorded."
                             : "Request unblinding when the blinded analysis is ready."}
@@ -1586,6 +1590,18 @@ export default async function BlindingWorkflowPage({
                   </span>
                 </div>
 
+                <section aria-label="Disclosure decision" className="mt-4 space-y-2 break-words rounded-xl border p-4 text-sm">
+                  <strong>{packageLabel}</strong>
+                  <p>Lock policy · {activePlan.require_analysis_lock ? "Required" : "Optional"}. Registered locks · {analysisLocks.length}.</p>
+                  {unblindingRequest && <p className="break-all">Request lock · {unblindingRequest.analysis_lock_id
+                    ? selectedRequestLock?.lock_id ?? "Unavailable — check the request" : "None selected"}</p>}
+                  {selectedRequestLock && <Link className="block underline" href={`${workflowHref}?view=history#lock-${selectedRequestLock.id}`}>Review the requested lock</Link>}
+                  <p>Authorization · {unblindingAuthorization ? "Recorded" : unblindingRequest ? "Awaiting decision" : "No request yet"}. Completion · {unblindingCompletion ? "Registered" : "Not registered"}.</p>
+                  {!unblindingRequest && canRequestUnblinding && <p>Requesting records your decision and lock choice. It does not reveal the mapping or authorize release.</p>}
+                  {unblindingRequest && canAuthorizeUnblinding && <p className="break-all">Requested by · {requesterLabel}</p>}
+                  {unblindingRequest && !unblindingAuthorization && canAuthorizeUnblinding && <p>Authorization permanently records permission for this package. It does not send the secret. A recipient with the secret can reveal the original categories.</p>}
+                  <p>Review linked observations first. Revealing this mapping may expose another wave even though its permissions stay unchanged.</p>
+                </section>
                 {unblindingCompletion && <div role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"><p className="font-semibold">Unblinding completion registered</p><p className="mt-1">{new Date(unblindingCompletion.registered_at).toLocaleString("en-US")}</p><Link href={`${workflowHref}?view=history`} className="mt-2 inline-block underline underline-offset-4">View audit history</Link></div>}
                 {!unblindingRequest && workflow.state === "blinded" ? (
                   canRequestUnblinding ? (
@@ -1593,44 +1609,11 @@ export default async function BlindingWorkflowPage({
                       <input type="hidden" name="studyId" value={study.id} />
                       <input type="hidden" name="workflowId" value={workflow.id} />
 
-                      <div>
-                        <label
-                          className="text-sm font-medium"
-                          htmlFor="analysisLockId"
-                        >
-                          Analysis lock for unblinding
-                        </label>
-                        <select
-                          className="mt-1 w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
-                          defaultValue=""
-                          id="analysisLockId"
-                          name="analysisLockId"
-                          required={activePlan.require_analysis_lock}
-                        >
-                          <option value="">
-                            {activePlan.require_analysis_lock
-                              ? "Select a registered analysis lock"
-                              : "No analysis lock"}
-                          </option>
-                          {analysisLocks.map((lock, index) => (
-                            <option key={lock.id} value={lock.id}>
-                              Analysis lock {analysisLocks.length - index}: {analysisLockLabel(lock)}
-                            </option>
-                          ))}
-                        </select>
-                        <p className="mt-1 text-xs text-black/50 dark:text-white/50">
-                          {activePlan.require_analysis_lock
-                            ? "The request will be permanently linked to the selected analysis lock."
-                            : "An analysis lock is optional under this plan."}
-                        </p>
-                      </div>
-
-                      <button
-                        className="rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background"
-                        type="submit"
-                      >
-                        Request unblinding
-                      </button>
+                      <RequestControls key={workflow.id} required={activePlan.require_analysis_lock}
+                        locks={analysisLocks.map((lock, index) => ({
+                          id: lock.id, lockId: lock.lock_id, registeredAt: lock.registered_at,
+                          label: `Analysis lock ${analysisLocks.length - index}: ${analysisLockLabel(lock)}`,
+                        }))} />
                     </form>
                   ) : (
                     <p className="mt-6 text-sm text-black/60 dark:text-white/60">
@@ -1705,7 +1688,7 @@ export default async function BlindingWorkflowPage({
               </div>
 
               {workflow.state === "unblinding_authorized" && maySendSecret && secretContext ? (
-                <UnblindingSecretSend key={secretContext.requestId} context={secretContext}
+                <UnblindingSecretSend packageLabel={packageLabel} requesterLabel={requesterLabel} key={secretContext.requestId} context={secretContext}
                   publicReceiptBase64={Buffer.from(transformation.public_receipt_text, "utf8").toString("base64")}
                   record={secretRecord} publicKey={secretPublicKey} requireRecipientOnly={requireRecipientOnly} />
               ) : null}
@@ -1722,7 +1705,7 @@ export default async function BlindingWorkflowPage({
                     </p>
                   </div>
                 ) : (
-                  <UnblindingWorkspace
+                  <UnblindingWorkspace packageLabel={packageLabel}
                     waitingForSharedSecret={mayLoadSecret && !secretRecord?.ready_at}
                     registration={{
                       studyId: study.id,
@@ -1857,6 +1840,7 @@ export default async function BlindingWorkflowPage({
                     {analysisLocks.map((lock, index) => (
                       <details
                         className="rounded-xl border border-black/10 p-4 dark:border-white/15"
+                        id={`lock-${lock.id}`} tabIndex={-1}
                         key={lock.id}
                       >
                         <summary className="cursor-pointer text-sm font-medium">
