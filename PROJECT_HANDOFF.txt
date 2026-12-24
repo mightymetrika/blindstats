@@ -1,3 +1,21 @@
+# v66 Reusable Research Definitions and Cross-Module Integration - Production release
+
+Verified at 2026-12-24T02:06:45.241Z. Live https://blindstats.com
+Deployment dpl_9CB6sUxWdmmQWTt4xGqqVqEtjrpG at https://blindstats-jlj4pgdw2-blindstats.vercel.app
+Previous Production dpl_EgXGZTFtf3pBBbnYfbPsrqmgPCnM.
+Application a16327dcae062a014927a5fc547aa9a44588d721.
+Protected Preview dpl_7SUKYX5Vjv89RAcG9frFMkTBV796.
+Prior closeout d774495b50b75f174c51b3408dd60e6fce2b5c9c.
+The documentation commit follows the deployed application. No migration.
+Public root, login and policies returned HTTP 200 during release.
+
+See docs/research-definitions-v66.md for R04, R16, R17, the Sunday Pilot
+assessment, preservation review, adapter corrections and evidence limits.
+Windows 928/928. Development W01-W09 verified or reconciled. Seven downloads,
+four nonmember denials, synthetic Study archived. No replay or cleanup needed.
+No paid AI. No authenticated Production testing. Keep Sunday Pilot and the
+retained v63 fixture unchanged. Apply docs/vision.md sections 18-22.
+
 # v65 Conducting and monitoring the Study - Production release
 
 Verified at 2026-12-23T16:53:05.519Z. Live https://blindstats.com
