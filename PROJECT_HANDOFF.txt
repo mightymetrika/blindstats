@@ -1,3 +1,29 @@
+# v67 Multiple Blinding Packages and Staged Research Workflows - Development acceptance
+
+25 December 2026. PASS for the approved two-account Development scope.
+Candidate b99269039fc57536b58d0cc22189a017a5427b2c.
+Tree 05eabe597d5150051279f81d468c102dac7ad9c5.
+Protected Preview dpl_FbKRoukQbyMkHx1XVgdZNyhqgZkA.
+Development migration 57/57, no pending. Windows 939/939 in 117 files.
+451/451 app fingerprints, 37/37 consequential attempts in 36 groups,
+zero observed unauthorized operations, replays or outstanding attempts.
+3/3 native downloads, 16/16 audit events, 14 hosted captures; Study archived.
+Baseline delivered before B existed. One B created from paired concurrent
+submissions; B independently unblinded against selected lock 2. Original
+baseline and historical evidence remained intact through archive.
+
+See docs/blinding-stages-v67.md for the pinned DevTools acceptance record,
+scope limitations and offline mobile correction. Hosted Study creation and
+switching measured 38 px overflow at 390 px. Reproduced with a synthetic
+24-hex name in the original heading; the narrow wrapping correction passed
+72/72 offline layout cases (320/390/768/1280). Windows validation of this
+correction and any new Preview verification are pending. Functional evidence
+remains bound to the original candidate. No new migration or broad replay
+needed. Do not restore or reuse the archived acceptance Study.
+No additional hosted execution, database action, Git commit/push, paid AI
+or Production release authorized. Last Production release remains v66.
+Preserve Sunday Pilot and retained v63. R03 separate. Apply vision section 22.
+
 # v66 Reusable Research Definitions and Cross-Module Integration - Production release
 
 Verified at 2026-12-24T02:06:45.241Z. Live https://blindstats.com

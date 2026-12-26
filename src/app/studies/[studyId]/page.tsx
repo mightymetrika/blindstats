@@ -191,14 +191,14 @@ export default async function StudyPage({ params, searchParams }: StudyPageProps
 
       <header className="mt-6">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-semibold">{study.name}</h1>
+          <h1 className="min-w-0 text-3xl font-semibold [overflow-wrap:anywhere]">{study.name}</h1>
           <span className="rounded-full border border-black/10 px-2.5 py-1 text-xs font-medium capitalize text-black/60 dark:border-white/15 dark:text-white/60">
             {study.lifecycle}
           </span>
         </div>
 
         {hasDistinctDescription(study.name, study.description) ? (
-          <p className="mt-3 max-w-3xl text-black/65 dark:text-white/65">
+          <p className="mt-3 max-w-3xl [overflow-wrap:anywhere] text-black/65 dark:text-white/65">
             {study.description}
           </p>
         ) : null}
