@@ -1,3 +1,30 @@
+# v67 Multiple Blinding Packages and Staged Research Workflows - Production release
+
+Verified at 2026-12-26T00:40:08.461Z. Live https://blindstats.com
+Production deployment dpl_CJpPGZmKDfACfcgSPUAPJGhSoLCJ at https://blindstats-grs7xtcq8-blindstats.vercel.app
+Application ae185ffe6bb812ce2e8031622bebc56b29db0695; tree 4dc889d2a24c72b09902725d3553ba11e1ab6a28.
+Protected Preview dpl_D4gq6DiYbS8j8wafCSKeR82SQqzz; functional evidence anchor b99269039fc57536b58d0cc22189a017a5427b2c.
+Production and Development Supabase: exact 57/57, no pending migrations;
+RPC body, signature, privileges, owner class, search path and draft trigger verified.
+Migration 20261224190000_start_blinding_stage_v67.sql SHA-256 f450d467560462d5b2fec1af27f24ba11c1ec12053148c08ded7d5bcb792d349.
+Production migration disposition: applied-and-verified.
+Public unauthenticated /, /login and /policies: HTTP 200.
+Windows 939/939 in 117 files; TypeScript and lint passed. Offline layout 72/72.
+Protected Development Preview 02 verified Ready and unauthenticated access denied.
+Hosted functional acceptance remains scoped to b99269039fc57536b58d0cc22189a017a5427b2c:
+37/37 consequential attempts, 3/3 downloads, 16/16 transfer audit events;
+14 hosted captures, no observed unauthorized operations, no replays or outstanding attempts.
+Synthetic Study archived; baseline remained blinded, outcome independently unblinded.
+Mobile fix was tested offline; no hosted mobile retest or additional hosted acceptance.
+Broader alternate-recipient, actual abandonment, optional baseline unblinding,
+full export parity and post-archive write rejection remain outside verified scope.
+Public checks do not establish authenticated Production functional behavior.
+No further paid AI calls. Sunday Pilot and retained v63 fixture untouched by release.
+Vision section 22 applies. R03 remains separate offline billing work.
+See docs/blinding-stages-v67.md for scientific distinctions and evidence boundaries.
+The prior Development entry below is historical; its pending/authorization language
+describes the earlier checkpoint, superseded by this Production release.
+
 # v67 Multiple Blinding Packages and Staged Research Workflows - Development acceptance
 
 25 December 2026. PASS for the approved two-account Development scope.
