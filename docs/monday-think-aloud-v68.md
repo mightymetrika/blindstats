@@ -1,7 +1,17 @@
 # BlindStats | Monday researcher assessment
 
-28 December 2026 · Revision 10 · Protected Development · v67 baseline
-**Dashboard direction and pending-tag behavior agreed. Sticky actions deferred.** Monday sets the priorities. Sunday supplies comparison only. On 29 December the owner authorized a development-only commit and push, documentation and one protected Development Preview. Hosted acceptance, database changes, paid AI, main and Production remain outside scope.
+28 December 2026 · Revision 11 · Protected Development · v67 baseline
+**Monday sets the priorities. Sunday supplies comparison only.** The Study dashboard passed functional acceptance on Preview 01. The owner approved the Implementation 04 Development checkpoint and protected Preview 02 only. Hosted retest and Production are pending separate decisions.
+
+## V68-01 · Studies listing · Implementation 04
+
+**Corrected offline. Hosted visual verification remains open.** This finding concerns the list of Studies, separate from the individual Study dashboard. The listing source predates v68. In two 320 px Edge captures the populated list extended to 366 px against a 305 px client width. The creation form crop excluded the affected cards. Synthetic reproduction confirmed the same 61 px excess with the form open or closed. A long token in a name or description can widen the entire grid and push lifecycle badges off screen.
+
+The existing text wrapper now permits long tokens to wrap. The full card remains clickable. The test covers creation open and closed, both lifecycle states and first use. Compiled-CSS Chromium comparison covered 11 states at 305, 320, 375, 390, 1265 and 1280 px. Document overflow went from 36 of 66 cases to zero. All 18 ordinary and empty page comparisons and all 36 creation-form crops matched pixel for pixel. Full offline suite 948/948. Windows confirmed 40/40 focused tests, lint, route generation, type checking and 455 paths. No new hosted claim.
+
+**Preview 01 evidence** · Application a33024d and DevTools 7494a4b. All nine attempts were verified. The extra W04a prerequisite saved a protection target before analyst assignment, without activating a plan. This corrected an assignment assumption. All 23 round trips passed. F01 passed keyboard navigation, registration, refreshed readiness and shortcut removal. Both synthetic Studies were archived. No unauthorized operations, replays, unresolved attempts or paid AI calls were reported. Five continuations were needed. Keep the DevTools execution lessons separate from product defects.
+
+After authorization, request a focused read-only check through the separate DevTools chat. Verify card containment and full-document width with the populated list and creation form open and closed. Preserve all previous acceptance reservations. Avoid collecting unrelated listing contents. Leave Protocol edits and the Publications move outside this checkpoint.
 
 ## v68 dashboard · Implementation 03 · F01
 
@@ -144,6 +154,7 @@ Use vision §§19–22 as the existing agreement. Record the following in the de
 | 2026-12-28 | M-I / F01 | Independent review passed with one medium recommendation. | Analyst setup cue only proposed. | Wording decision pending. |
 | 2026-12-28 | F01 | Approved shorter wording. | Link and tests only. | 03 offline and Windows checks passed. Hosted verification pending. |
 | 2026-12-29 | M-I, M-P, F01 | Development checkpoint approved. | Five source/test paths and three documents only. | Verify the Preview receipt separately. Hosted acceptance pending. |
+| 2026-12-29 | M-I, F01, V68-01 | Preview 01 functional pass. Corrected listing overflow offline. | Listing text wrapping and regression test only. | Windows passed. Preview 02 visual retest pending. |
 
 ## Evidence notes
 

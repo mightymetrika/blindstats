@@ -1,3 +1,29 @@
+# v68 Implementation 04 | Study listing overflow | Development checkpoint | 2026-12-29
+
+Parent a33024da3c2e241e900f4b48adce6b343b6e183f. Production remains v67.
+See AGENTS.md and docs/monday-think-aloud-v68.md, revision 11.
+The two application paths are src/app/studies/page.tsx and its new page.test.tsx.
+Only the name/description wrapper gains [overflow-wrap:anywhere]. Dashboard,
+badges, links, encryption and permission logic are unchanged.
+
+Preview 01 dpl_6TuMX2ax37vYrLTgEAF1JUjhv5Ki at a33024d passed functional
+acceptance. The separate DevTools team verified 9/9 operations including
+the approved prerequisite draft save, 23/23 navigation round trips and both
+synthetic archives. F01 passed. No outstanding effects or replays. Preserve
+all reservations and leave those Studies archived. Do not repeat the campaign.
+V68-01 was reproduced twice on the populated Studies listing at 320 px.
+
+Implementation 04 reproduced 61 px overflow offline and reduced it to zero.
+948/948 tests in 118 files offline. Windows 40/40 focused tests in five files,
+lint, route type generation, TypeScript and 455 path checks passed.
+The checkpoint updates two documents. Verify Preview 02 against its separate
+deployment receipt. No hosted verification of the correction is claimed here.
+Next, after separate authorization, hand focused read-only verification to
+the DevTools chat. Measure document and card containment at 320, 390 and
+1280 px with the creation form open and closed. Exclude unrelated Study data
+from evidence. No new fixtures, application writes or repeat of W01-W08 needed.
+No database or Production action authorized.
+
 # v68 Study dashboard simplification | Development checkpoint | 2026-12-29
 
 Parent 0688338c07f1385fc023a8f82ee188727370dc51. Production remains v67.

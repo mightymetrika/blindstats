@@ -155,7 +155,7 @@ export default async function StudiesPage({
                 key={study.id}
               >
                 <div className="flex items-start justify-between gap-4">
-                  <div>
+                  <div className="[overflow-wrap:anywhere]">
                     <h3 className="font-semibold">{study.name}</h3>
                     {hasDistinctDescription(study.name, study.description) ? (
                       <p className="mt-1.5 text-sm text-black/60 dark:text-white/60">
