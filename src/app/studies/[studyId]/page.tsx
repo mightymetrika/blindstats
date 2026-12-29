@@ -46,6 +46,11 @@ function formatWorkflowState(state: string): string {
   }
 }
 
+const group = "mt-6 grid grid-cols-1 gap-3";
+const row = "grid min-w-0 grid-cols-1 items-center justify-items-start gap-2 rounded-2xl border border-black/10 px-4 py-3 dark:border-white/15 md:grid-cols-[minmax(0,1fr)_auto_14rem] md:gap-x-4";
+const action = "inline-block max-w-full rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background md:col-start-3 md:justify-self-end";
+const badge = "rounded-full border border-black/10 px-2.5 py-1 text-xs font-medium text-black/60 dark:border-white/15 dark:text-white/60";
+
 export default async function StudyPage({ params, searchParams }: StudyPageProps) {
   const { studyId } = await params;
   const supabase = await createClient();
@@ -204,158 +209,127 @@ export default async function StudyPage({ params, searchParams }: StudyPageProps
         ) : null}
       </header>
 
-      <section className="mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/15">
-        <h2 className="text-lg font-semibold">File protection</h2>
-        <p className="mt-2 text-sm">{strictProtection ? "Recipient-only encryption required" : "Managed secure storage (not end-to-end encrypted)"}</p>
-        {(isBlindedAnalyst || isBlindingCustodian) && <p className="mt-3 text-sm"><Link href={`/studies/${studyId}/files`} className="underline">Supporting research files</Link></p>}
-        {strictProtection && isBlindedAnalyst ? <div className="mt-3">
-          {encryptionReady ? <p className="text-sm">Encryption ready</p> : <StudyEncryptionSetup studyId={studyId} userId={currentUserId} />}
-        </div> : null}
-        {strictProtection && isBlindingCustodian ? <p className="mt-2 text-sm">{!analystCount ? "Assign a blinded analyst" : readyCount === analystCount ? "Ready to send" : `Waiting for analyst encryption setup (${readyCount}/${analystCount} ready)`}</p> : null}
+      <section className={group}>
+        <h2 className="text-xl font-semibold">Study management</h2>
+        <article className={row}>
+          <h3 className="text-lg font-semibold">Team Dashboard</h3>
+          <Link href={`/studies/${studyId}/team`} className={action}>Open Team Dashboard</Link>
+        </article>
+        {canOpenResearchUnits(capabilitySet, study.file_protection) && (
+          <article className={row}>
+            <h3 className="text-lg font-semibold">Research units</h3>
+            <Link href={`/studies/${studyId}/research-units`} className={action}>Open research units</Link>
+          </article>
+        )}
+        <article className={row}>
+          <h3 className="text-lg font-semibold">Project publications</h3>
+          <Link href={`/studies/${studyId}/publications`} className={action}>Open publications</Link>
+        </article>
       </section>
 
-      {(protocolAccess(capabilitySet).view || canOpenResearchUnits(capabilitySet, study.file_protection)) && <>
-      <h2 className="mt-6 text-xl font-semibold">Planning and progress</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
       {protocolAccess(capabilitySet).view && (
-        <section className="mt-2 rounded-2xl border border-black/10 p-5 dark:border-white/15">
-          <h2 className="text-lg font-semibold">Research protocol</h2>
-          <p className="mt-2 text-sm text-black/60 dark:text-white/60">Research plans, committed versions and deviations.</p>
-          <Link href={`/studies/${studyId}/protocol`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open protocol</Link>
+        <section className={group}>
+          <h2 className="text-xl font-semibold">Study planning</h2>
+          <article className={row}>
+            <h3 className="text-lg font-semibold">Research protocol</h3>
+            <Link href={`/studies/${studyId}/protocol`} className={action}>Open protocol</Link>
+          </article>
         </section>
       )}
 
-      {canOpenResearchUnits(capabilitySet, study.file_protection) && (
-        <section className="mt-2 rounded-2xl border border-black/10 p-5 dark:border-white/15">
-          <h2 className="text-lg font-semibold">Research units</h2>
-          <p className="mt-2 text-sm text-black/60 dark:text-white/60">Open the shared registry to check unit relationships, phases and recorded assessments.</p>
-          <Link href={`/studies/${studyId}/research-units`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open research units</Link>
-        </section>
-      )}
-
-      </div></>}
-      <section className="mt-6 grid items-start gap-3 lg:grid-cols-3">
-        <div className="lg:col-span-3">
-          <h2 className="text-xl font-semibold">Research workflows</h2>
-        </div>
-
+      <section className={group}>
+        <h2 className="text-xl font-semibold">Research workflows</h2>
         {(canManageCollection(capabilitySet) || canEnterCollection(capabilitySet)) && (
-          <article className="min-w-0 rounded-2xl border border-black/10 p-5 dark:border-white/15">
+          <article className={row}>
             <h3 className="text-lg font-semibold">Data collection</h3>
-            <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-              {canManageCollection(capabilitySet) ? "Use the shared registry to schedule tasks and record responses." : "Find and complete tasks assigned to you."}
-            </p>
-            {strictProtection ? <p className="mt-5 text-sm">Hosted collection unavailable with recipient-only encryption.</p> : (
-              <Link className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/collection`}>
-                Open data collection
-              </Link>
+            {strictProtection ? (
+              <p className="text-sm md:col-span-2 md:justify-self-end">Hosted collection unavailable with recipient-only encryption.</p>
+            ) : (
+              <Link className={action} href={`/studies/${study.id}/collection`}>Open data collection</Link>
             )}
           </article>
         )}
         {canOpenRandomization && (
-          <article className="min-w-0 rounded-2xl border border-black/10 p-5 dark:border-white/15">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h3 className="text-lg font-semibold">Random assignment</h3>
-                <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-                  Auditable random assignment and allocation revelation.
-                </p>
-              </div>
-              <span className="rounded-full border border-black/10 px-2.5 py-1 text-xs font-medium text-black/60 dark:border-white/15 dark:text-white/60">
-                {randomizationStatus}
-              </span>
-            </div>
-            <Link className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background" href={`/studies/${study.id}/randomization`}>
-              Open random assignment
-            </Link>
+          <article className={row}>
+            <h3 className="text-lg font-semibold">Random assignment</h3>
+            <span className={badge}>{randomizationStatus}</span>
+            <Link className={action} href={`/studies/${study.id}/randomization`}>Open random assignment</Link>
           </article>
         )}
-        <article className="min-w-0 rounded-2xl border border-black/10 p-5 dark:border-white/15">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h3 id="packages" className="text-lg font-semibold">Blinding</h3>
-              <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-                Auditable analyst blinding.
-              </p>
-              {roleLabel ? (
-                <p className="mt-3 text-sm text-black/55 dark:text-white/55">
-                  Role: {roleLabel}
-                </p>
-              ) : null}
-            </div>
-
-            <span className="rounded-full border border-black/10 px-2.5 py-1 text-xs font-medium text-black/60 dark:border-white/15 dark:text-white/60">
-              {workflows && workflows.length > 1 ? `${workflows.length} workflows` : workflow ? formatWorkflowState(workflow.state) : "Not started"}
-            </span>
+        <article className={row}>
+          <div className="min-w-0">
+            <h3 id="packages" className="text-lg font-semibold">Blinding</h3>
+            {roleLabel && <p className="text-sm text-black/60 dark:text-white/60">Role: {roleLabel}</p>}
+            {strictProtection && isBlindedAnalyst && !encryptionReady && (
+              <a href="#file-protection" className="text-sm"><span className="underline">Set up encryption</span> to receive files</a>
+            )}
           </div>
-
+          <span className={badge}>
+            {workflows && workflows.length > 1 ? `${workflows.length} workflows` : workflow ? formatWorkflowState(workflow.state) : "Not started"}
+          </span>
+          {!workflow && study.lifecycle !== "archived" && canConfigureBlinding && (
+            <form action={createBlindingWorkflow} className="md:col-start-3 md:justify-self-end">
+              <input type="hidden" name="studyId" value={study.id} />
+              <button className={action} type="submit">Create workflow</button>
+            </form>
+          )}
           {(await searchParams)?.packageNotice === "review" && (
-            <p role="alert" className="mt-3 text-sm">Creation could not be confirmed. Review the current list before trying again. If unchanged, ask the Study lead to check access and staged creation availability.</p>
+            <p role="alert" className="col-span-full text-sm">Creation could not be confirmed. Review the current list before trying again. If unchanged, ask the Study lead to check access and staged creation availability.</p>
           )}
           {workflow ? (
-            <PackageList archived={study.lifecycle === "archived"} studyId={study.id} rows={(workflows ?? []).map(row => ({
-              id: row.id, created: row.created_at, status: formatWorkflowState(row.state),
-            }))} canAdd={canConfigureBlinding && study.lifecycle === "active"} create={createBlindingWorkflow} />
+            <div className="col-span-full min-w-0 w-full">
+              <PackageList archived={study.lifecycle === "archived"} studyId={study.id} rows={(workflows ?? []).map(row => ({
+                id: row.id, created: row.created_at, status: formatWorkflowState(row.state),
+              }))} canAdd={canConfigureBlinding && study.lifecycle === "active"} create={createBlindingWorkflow} />
+            </div>
           ) : study.lifecycle === "archived" ? (
-            <p className="mt-5 text-sm text-black/60 dark:text-white/60">{canConfigureBlinding ? "Restore the Study to create a blinding workflow." : "Workflow creation is unavailable while this Study is archived."}</p>
-          ) : canConfigureBlinding ? (
-            <form action={createBlindingWorkflow} className="mt-5">
-              <input type="hidden" name="studyId" value={study.id} />
-              <button
-                className="rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background"
-                type="submit"
-              >
-                Create workflow
-              </button>
-            </form>
-          ) : (
-            <p className="mt-5 text-sm text-black/60 dark:text-white/60">
-              Waiting for a Study member with blinding configuration access to
-              create the workflow.
+            <p className="col-span-full text-sm text-black/60 dark:text-white/60">{canConfigureBlinding ? "Restore the Study to create a blinding workflow." : "Workflow creation is unavailable while this Study is archived."}</p>
+          ) : !canConfigureBlinding && (
+            <p className="col-span-full text-sm text-black/60 dark:text-white/60">
+              Waiting for a Study member with blinding configuration access to create the workflow.
             </p>
           )}
         </article>
       </section>
 
-      <h2 className="mt-6 text-xl font-semibold">Team and public outputs</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
-      <section className="mt-2 rounded-2xl border border-black/10 p-5 dark:border-white/15">
-        <h2 className="text-lg font-semibold">Team Dashboard</h2>
-        <Link href={`/studies/${studyId}/team`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open Team Dashboard</Link>
+      <section className={group}>
+        <h2 className="text-xl font-semibold">Study settings</h2>
+        <details className="rounded-2xl border border-black/10 p-5 text-sm dark:border-white/15">
+          <summary className="cursor-pointer font-medium">Study details</summary>
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
+                Created
+              </dt>
+              <dd className="mt-1">
+                {new Date(study.created_at).toLocaleString("en-US")}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
+                Last updated
+              </dt>
+              <dd className="mt-1">
+                {new Date(study.updated_at).toLocaleString("en-US")}
+              </dd>
+            </div>
+          </dl>
+        </details>
+
+        <section id="file-protection" className="rounded-2xl border border-black/10 p-5 dark:border-white/15">
+          <h3 className="text-lg font-semibold">File protection</h3>
+          <p className="mt-2 text-sm">{strictProtection ? "Recipient-only encryption required" : "Managed secure storage (not end-to-end encrypted)"}</p>
+          {(isBlindedAnalyst || isBlindingCustodian) && <p className="mt-3 text-sm"><Link href={`/studies/${studyId}/files`} className="underline">Supporting research files</Link></p>}
+          {strictProtection && isBlindedAnalyst ? <div className="mt-3">
+            {encryptionReady ? <p className="text-sm">Encryption ready</p> : <StudyEncryptionSetup studyId={studyId} userId={currentUserId} />}
+          </div> : null}
+          {strictProtection && isBlindingCustodian ? <p className="mt-2 text-sm">{!analystCount ? "Assign a blinded analyst" : readyCount === analystCount ? "Ready to send" : `Waiting for analyst encryption setup (${readyCount}/${analystCount} ready)`}</p> : null}
+        </section>
+
+        {capabilitySet.has("study.manage") && (study.lifecycle === "active" || study.lifecycle === "archived") && (
+          <StudyLifecycleControl studyId={studyId} lifecycle={study.lifecycle} key={`${studyId}:${study.lifecycle}`} />
+        )}
       </section>
-
-      <section className="mt-2 rounded-2xl border border-black/10 p-5 dark:border-white/15">
-        <h2 className="text-lg font-semibold">Project publications</h2>
-        <p className="mt-2 text-sm text-black/60 dark:text-white/60">Submit research outputs or manage the public project.</p>
-        <Link href={`/studies/${studyId}/publications`} className="mt-3 inline-block rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open publications</Link>
-      </section>
-
-      </div>
-      {capabilitySet.has("study.manage") && (study.lifecycle === "active" || study.lifecycle === "archived") && (
-        <StudyLifecycleControl studyId={studyId} lifecycle={study.lifecycle} key={`${studyId}:${study.lifecycle}`} />
-      )}
-
-      <details className="mt-8 rounded-2xl border border-black/10 p-5 text-sm dark:border-white/15">
-        <summary className="cursor-pointer font-medium">Study details</summary>
-        <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
-              Created
-            </dt>
-            <dd className="mt-1">
-              {new Date(study.created_at).toLocaleString("en-US")}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
-              Last updated
-            </dt>
-            <dd className="mt-1">
-              {new Date(study.updated_at).toLocaleString("en-US")}
-            </dd>
-          </div>
-        </dl>
-      </details>
     </main>
   );
 }

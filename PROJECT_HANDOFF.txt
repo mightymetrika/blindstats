@@ -1,3 +1,21 @@
+# v68 Study dashboard simplification | Development checkpoint | 2026-12-29
+
+Parent 0688338c07f1385fc023a8f82ee188727370dc51. Production remains v67.
+Read AGENTS.md and docs/monday-think-aloud-v68.md for scope and decisions.
+Five application/test files cover dashboard navigation, compact package rows,
+Study settings, the Study name placeholder and the analyst shortcut
+"Set up encryption to receive files". No schema or permission changes.
+Protocol edits and moving Project publications to Team Dashboard remain separate.
+
+Windows 02c passed 943/943 across 117 files. The independent review of 30
+offline pairs passed with one recommendation. F01 in 03 passed 42/42 focused
+tests across five files, dashboard lint, route generation and type checking.
+Full tests and build were not repeated after F01. Screenshots used synthetic data.
+The protected Preview requires its own verified receipt for this commit.
+Hosted acceptance is pending separate authorization. Check role-specific links,
+setup completion and cue removal, package destinations and archived behavior
+when authorized. No Production release or database action approved.
+
 # v67 Multiple Blinding Packages and Staged Research Workflows - Production release
 
 Verified at 2026-12-26T00:40:08.461Z. Live https://blindstats.com

@@ -13,10 +13,13 @@ vi.mock("./blinding/actions", () => ({ createBlindingWorkflow: vi.fn() }));
 
 const studyId = "11111111-1111-4111-8111-111111111111";
 const manager = ["membership.manage", "capability.manage", "blinding.configure"];
-function setup(capabilities: string[], data: unknown, error: unknown = null, lifecycle = "active") {
-  const study = { id: studyId, name: "Synthetic Study", description: null, lifecycle, created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-02T00:00:00Z", file_protection: "managed_at_rest_v1" };
+function setup(capabilities: string[], data: unknown, error: unknown = null, lifecycle = "active", packages = 0, protection = "managed_at_rest_v1", keyReady = false) {
+  const study = { id: studyId, name: "Synthetic Study", description: null, lifecycle, created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-02T00:00:00Z", file_protection: protection };
+  const rows = Array.from({ length: packages }, (_, i) => ({
+    id: `00000000-0000-4000-8000-00000000000${i}`, state: "blinded", created_at: study.created_at,
+  }));
   const from = vi.fn((table: string) => {
-    const result = { data: table === "studies" ? study : table === "blinding_workflows" ? null : capabilities.map(capability => ({ capability })), error: null };
+    const result = { data: table === "studies" ? study : table === "blinding_workflows" ? rows : table === "research_transfer_key_backups" ? (keyReady ? { user_id: "actor" } : null) : capabilities.map(capability => ({ capability })), error: null };
     const query = { select: vi.fn(), eq: vi.fn(), order: vi.fn(), limit: vi.fn(), maybeSingle: vi.fn().mockResolvedValue(result), then: (resolve: (value: typeof result) => unknown) => Promise.resolve(result).then(resolve) };
     query.select.mockReturnValue(query); query.eq.mockReturnValue(query); query.order.mockReturnValue(query); query.limit.mockReturnValue(query);
     return query;
@@ -83,11 +86,16 @@ describe("Study lifecycle controls", () => {
   });
   it("offers restore for an archived Study manager", async () => {
     setup(["study.manage"], null, null, "archived"); await show();
-    expect(screen.getByRole("button", { name: "Restore Study" })).toBeInTheDocument();
+    const settings = screen.getByRole("heading", {name:"Study settings"}).closest("section")!;
+    expect(within(settings).getByRole("button", { name: "Restore Study" })).toBeInTheDocument();
   });
   it("does not show lifecycle controls to ordinary participants", async () => {
-    setup(["analysis.lock"], null); await show();
-    expect(screen.queryByRole("heading", { name: "Study management" })).not.toBeInTheDocument();
+    for (const lifecycle of ["active", "archived"]) {
+      setup(["analysis.lock"], null, null, lifecycle); await show();
+      expect(screen.queryByRole("button", { name: /^(Archive|Restore) Study$/ })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Archive a Study when|Restoring uses/)).not.toBeInTheDocument();
+      cleanup();
+    }
   });
 });
 
@@ -155,5 +163,68 @@ describe("Study research unit navigation",()=>{
     setup(["study.manage","membership.manage","capability.manage","analysis.lock"],false);await show();
     expect(screen.queryByRole("link",{name:"Open research units"})).not.toBeInTheDocument();cleanup();
     setup(["collection.enter"],false);await show();expect(screen.queryByRole("link",{name:"Open research units"})).not.toBeInTheDocument();
+  });
+});
+
+describe("Study overview order and preservation", () => {
+  it("groups the existing destinations in researcher order and keeps administration last", async () => {
+    setup([...manager, "study.manage"], false); await show();
+    expect(screen.getAllByRole("heading", { level: 2 }).map(h => h.textContent)).toEqual([
+      "Study management", "Study planning", "Research workflows", "Study settings",
+    ]);
+    expect(screen.getAllByRole("heading", { level: 3 }).map(h => h.textContent)).toEqual([
+      "Team Dashboard", "Research units", "Project publications", "Research protocol",
+      "Data collection", "Random assignment", "Blinding", "File protection",
+    ]);
+    const settings = within(screen.getByRole("heading", {name:"Study settings"}).closest("section")!);
+    expect(settings.getByText("Study details")).toBeInTheDocument();
+    expect(settings.getByRole("button", {name:"Archive Study"})).toBeInTheDocument();
+    const protection = settings.getByRole("heading", {name:"File protection"});
+    expect(screen.getByText("Study details").compareDocumentPosition(protection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(protection.compareDocumentPosition(screen.getByRole("button", {name:"Archive Study"})) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText("Auditable analyst blinding.")).not.toBeInTheDocument();
+    const statuses = screen.getAllByText("Not started");
+    expect(statuses).toHaveLength(2);
+    expect(statuses[0].className).toBe(statuses[1].className);
+  });
+  it("preserves both package links and the active creation path", async () => {
+    setup(manager, true, null, "active", 2); await show();
+    const links = within(screen.getByRole("list", {name:/Blinding packages/})).getAllByRole("link");
+    expect(links.map(a => a.getAttribute("href"))).toEqual([0,1].map(i =>
+      `/studies/${studyId}/blinding/00000000-0000-4000-8000-00000000000${i}`
+    ));
+    expect(screen.getByText("Start another package")).toBeInTheDocument();
+  });
+  it("keeps history without creation for an archived Study", async () => {
+    setup(manager, true, null, "archived", 2); await show();
+    expect(screen.getByText("Open package 1")).toBeInTheDocument();
+    expect(screen.queryByText("Start another package")).not.toBeInTheDocument();
+  });
+  it("keeps encryption setup reachable without granting analyst management controls", async () => {
+    setup(["analysis.lock","unblinding.request","unblinded.receive"], null, null, "active", 1, "recipient_e2ee_v1");
+    await show();
+    expect(screen.getByRole("link", { name: "Set up encryption to receive files" })).toHaveAttribute("href", "#file-protection");
+    expect(document.getElementById("file-protection")).toHaveTextContent("Recipient-only encryption required");
+    expect(screen.getByRole("link", {name:"Supporting research files"})).toHaveAttribute("href", `/studies/${studyId}/files`);
+    expect(screen.queryByText("Start another package")).not.toBeInTheDocument();
+    expect(screen.queryByText("Study planning")).not.toBeInTheDocument();
+  });
+  it("removes the shortcut on a refreshed ready Study and preserves package access", async () => {
+    setup(["analysis.lock","unblinding.request","unblinded.receive"], null, null, "active", 1, "recipient_e2ee_v1", true);
+    await show();
+    expect(screen.getByText("Encryption ready")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Set up encryption/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open package 1/ })).toHaveAttribute("href", `/studies/${studyId}/blinding/00000000-0000-4000-8000-000000000000`);
+  });
+  it("does not prompt a managed-storage analyst or a strict-protection custodian", async () => {
+    setup(["analysis.lock","unblinding.request","unblinded.receive"], null, null, "active", 1);
+    await show();
+    expect(screen.getByText("Role: Blinded analyst")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Set up encryption/ })).not.toBeInTheDocument();
+    cleanup();
+    setup(["blinding.configure","blinding.create","unblinding.authorize"], null, null, "active", 1, "recipient_e2ee_v1");
+    await show();
+    expect(screen.getByText("Role: Blinding custodian")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Set up encryption/ })).not.toBeInTheDocument();
   });
 });

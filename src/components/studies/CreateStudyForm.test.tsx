@@ -9,6 +9,7 @@ describe("Study creation quota recovery", () => {
   it("places cancel alongside submit only when a return destination is supplied",()=>{
     const action=vi.fn(async()=>null);
     const {rerender}=render(<CreateStudyForm action={action}/>);
+    expect(screen.getByLabelText("Study name")).toHaveAttribute("placeholder", "Texas Science ANCOVA");
     expect(screen.queryByRole("link",{name:"Cancel"})).not.toBeInTheDocument();
     rerender(<CreateStudyForm action={action} cancelHref="/studies"/>);
     const cancel=screen.getByRole("link",{name:"Cancel"});

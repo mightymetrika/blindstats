@@ -54,7 +54,7 @@ export function CreateStudyForm({ action, cancelHref }: CreateStudyFormProps) {
           name="name"
           value={name}
           onChange={event => setName(event.target.value)}
-          placeholder="For example: Texas Science ANCOVA"
+          placeholder="Texas Science ANCOVA"
           type="text"
           maxLength={200}
           required
