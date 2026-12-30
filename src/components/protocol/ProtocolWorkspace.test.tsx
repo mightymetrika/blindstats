@@ -312,6 +312,7 @@ it("recovers Baseline through Study design and explicitly saves both linked edit
   openSection("Data collection plan");
   click("+ Add assessment occasion");
   change("Assessment occasion name","Baseline");
+  fireEvent.click(screen.getByText("Schedule by Study phase (optional)"));
   change("Schedule from","Planned start");
   expect(screen.getByLabelText("Offset in calendar days")).toHaveAttribute("aria-invalid","true");
   change("Offset in calendar days","0");
@@ -338,6 +339,7 @@ it("clears optional scheduling without deleting Baseline or descriptive timing",
   fireEvent.click(screen.getByRole("button",{name:"Create draft"}));
   const collection=within(openSection("Data collection plan"));
   fireEvent.click(collection.getByRole("button",{name:"+ Add assessment occasion"}));
+  fireEvent.click(collection.getByText("Schedule by Study phase (optional)"));
   for(const [label,value] of [["Assessment occasion name","Baseline"],["Timing","At entry"],["Offset in calendar days","1.5"]])
     fireEvent.change(collection.getByLabelText(label),{target:{value}});
   expect(collection.getByLabelText("Offset in calendar days")).toHaveAttribute("aria-invalid","true");

@@ -281,7 +281,18 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
       <div className="min-w-0">
         {sectionStates.map(({s,prepared,changed,localError,status,rejected})=>{
           const section=content[s.key];
-          const narrative=<div className="space-y-2">{s.fields.map(f=><label key={f.key} className="mt-3 grid gap-1 text-sm">{f.label}<textarea className={field} rows={3} maxLength={4000} disabled={pending} value={section.fields[f.key]} placeholder={s.key==="background"?undefined:"Additional explanation, or narrative-only specification"} onChange={e=>{const value=e.target.value;setContent(p=>({...p,[s.key]:normalizeSection({...p[s.key],fields:{...p[s.key].fields,[f.key]:value}})}));}}/></label>)}</div>;
+          const multiple=s.fields.length>1;
+          const savedFields=Object.values(editBase[s.key].fields).some(v=>v!=="");
+          const narrative=<div className="space-y-2">{s.fields.map(f=>
+            <label key={f.key} className="mt-3 grid gap-1 text-sm">
+              <span className={multiple||s.key==="background"?undefined:"sr-only"}>{f.label}</span>
+              <textarea className={field} rows={3} maxLength={4000} disabled={pending} value={section.fields[f.key]}
+                onChange={e=>{
+                  const value=e.target.value;
+                  setContent(p=>({...p,[s.key]:normalizeSection({...p[s.key],fields:{...p[s.key].fields,[f.key]:value}})}));
+                }}/>
+            </label>
+          )}</div>;
           const actions=(atEnd=false)=><div className="flex flex-wrap items-center gap-2"><button type="button" className={primary} disabled={pending||stale||!changed||!!localError} onClick={()=>saveDraft(s.key,atEnd)} aria-label={`${atEnd?"Save section at end":"Save section"}: ${s.label}`}>Save section</button><button type="button" className={secondary} disabled={pending||(!changed&&section===savable[s.key])} onClick={()=>cancelSection(s.key)} aria-label={`${atEnd?"Cancel section changes at end":"Cancel section changes"}: ${s.label}`}>Cancel changes</button>{savedCue(`section:${s.key}${atEnd?":end":""}`)}</div>;
           return <section key={s.key} id={sectionId(s.key)} data-protocol-section={s.key} aria-labelledby={`${sectionId(s.key)}-heading`} hidden={selected!==s.key} className={panel}>
             <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 id={`${sectionId(s.key)}-heading`} tabIndex={-1} className="scroll-mt-6 text-xl font-semibold">{s.label}</h3><p className={`${muted} mt-1`}>{changed?"Saved: ":""}{status}{changed?" · Unsaved changes":""}{localError||rejected?" · Needs attention":""}</p></div>
@@ -306,7 +317,21 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
                   )));
                 }
                 const removed=new Set(section.records.filter(r=>!next.records.some(n=>n.id===r.id)).map(r=>r.id));if(removed.size)setTags(t=>Object.fromEntries(Object.entries(t).filter(([k])=>!removed.has(k.split(":")[0]))));setContent(p=>({...p,[s.key]:next}));}}/>
-              {s.key!=="background"&&<details className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15" open={Object.values(editBase[s.key].fields).some(v=>v!=="")}><summary className="cursor-pointer text-sm font-medium">Narrative and rationale (optional)</summary><p className={`${muted} mt-2`}>Write your own explanation or document this section entirely in prose. No need to repeat structured entries.</p>{narrative}</details>}
+              {s.key!=="background"&&<details className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15"
+                open={savedFields||(multiple&&editBase[s.key].notes!=="")}>
+                <summary className="cursor-pointer text-sm font-medium">Narrative and rationale (optional)</summary>
+                {multiple?<>
+                  <textarea className={field+" mt-3"} rows={3} maxLength={4000} disabled={pending}
+                    aria-label={s.label+" narrative"} value={section.notes} onChange={e=>{
+                      const notes=e.target.value;
+                      setContent(p=>({...p,[s.key]:normalizeSection({...p[s.key],notes})}));
+                    }}/>
+                  <details className="mt-3" open={savedFields}>
+                    <summary className="cursor-pointer text-sm font-medium">Topic-specific fields</summary>
+                    {narrative}
+                  </details>
+                </>:narrative}
+              </details>}
               {(section.records.length>0||section.extras.length>0||section.notes!==""||Object.values(section.fields).some(Boolean))&&<details className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15"><summary className="cursor-pointer text-sm font-medium">Preview structured summary and narrative</summary><div className="mt-2"><p className={`${muted} mb-3`}>Working copy · {changed?"Unsaved changes":"Saved content"}{pendingTags(tags,content,s.key)?" · Pending tags excluded":""}</p><SectionReading sectionKey={s.key} content={content}/></div></details>}
             </>}
               <div className="mt-5 border-t border-black/10 pt-4 dark:border-white/15">{actions(true)}<a href={`#${navigationId}-draft-actions`} className={`${muted} mt-3 inline-block underline underline-offset-4`}>Back to draft and version actions</a><a href={`#${navigationId}-sections`} className={`${muted} mt-3 ml-4 inline-block underline underline-offset-4 lg:hidden`}>Choose another section</a>{localError&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{localError}{locateIssue(s.key,prepared?.fieldId)}</p>}{feedback(`section:${s.key}:end`)}</div>

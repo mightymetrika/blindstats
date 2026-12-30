@@ -1,6 +1,20 @@
 # BlindStats | Monday researcher assessment
 
-28 December 2026 · Revision 13 · Updated 30 December 2026
+28 December 2026 · Revision 14 · Updated 30 December 2026
+
+## v69 Protocol authoring · Development checkpoint 03 and 04
+
+**M-B · M16–17, M24, M26.** Opening an empty narrative presents one writing area. Where several topics exist, general prose uses the existing section notes value and exports as Notes. Topic-specific fields remain editable and open automatically for saved topic text. No existing values were merged or reclassified. Showing all topics can take more space. In the 320 px synthetic Population example the initial expanded narrative fell from 504 to 203 px.
+
+**M-D · M25.** Timing and Study phase links remain available without choosing a date rule. Opening scheduling creates no data. Existing schedules expand inside the occasion. The anchor, whole-day offset and single-phase requirements still apply when scheduling. Clearing the rule keeps timing and links. Tests open the optional controls before exercising the original scheduling and recovery paths.
+
+**M-A · M12–15, linking portion.** An existing Design component can be selected or deselected while entering a Research unit, Condition or group, or Study phase. Both ends update the component’s original ID list. No second relationship is stored. The control uses existing checkboxes and leaves other disclosures alone. One component added 56 px per expanded entry at each tested width. Longer lists take more room. Midsection save reach remains open. No change to save placement.
+
+**Offline evidence.** 03 passed 956/956 regression and 117/117 focused Windows tests. 04 passed 961/961 regression and 122/122 focused Windows tests. Each Windows run verified 456 paths, lint, route type generation and TypeScript. Compiled-CSS Chromium comparisons covered 33 pairs per increment at 320, 390 and 1280 px. No horizontal page overflow was observed. The 15 comparisons in 04 with no component or showing the original component or exposure entry matched pixel for pixel. Both entry orders passed a separate synthetic exercise with Participants, Nativity, Secular and three phases.
+
+**Pending.** Save responses were simulated. Independent visual review and hosted DevTools checks of persistence, access, exported records and recovery remain outstanding. Keep evidence outside the repository. M-C and M-M are proposed next. M-O, midsection reach and moving Project publications remain separate decisions.
+
+## Revision 13 · 30 December 2026
 
 ## v69 Protocol authoring · Development checkpoint 01a and 02
 

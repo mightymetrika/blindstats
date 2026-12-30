@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import { RECORDS, type FieldSpec } from "@/lib/protocol/structured-spec";
 import { allEntries, isStructured, normalizeSection, valueLabel, type Entry, type Extra, type Value, type StructuredSection } from "@/lib/protocol/structured";
 import { authoringLabel, tagError, type TagDrafts } from "@/lib/protocol/authoring";
-import type { AuthoringMember, Protocol } from "@/lib/protocol/model";
+import { SECTIONS, type AuthoringMember, type Protocol } from "@/lib/protocol/model";
 const field="w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm dark:border-white/20 disabled:opacity-60";
 const button="rounded-lg border border-black/15 px-3 py-1.5 text-sm font-medium dark:border-white/20 disabled:opacity-40";
 const label="grid gap-1 text-sm";
@@ -75,8 +75,37 @@ function Extras({items,disabled,onChange,addLabel}:{items:Extra[];disabled:boole
 // A newly added hypothesis/stratum is linked to the context it was created from.
 // The record remains independently identifiable and its links are still editable.
 const childrenByKind:Record<string,{kind:string;field:string;label:string}>={variable:{kind:"outcome",field:"variables",label:"Add linked outcome"},outcome:{kind:"measurement",field:"outcomes",label:"Add linked measurement plan"},question:{kind:"hypothesis",field:"questions",label:"Add linked hypothesis"},assignment:{kind:"stratum",field:"plans",label:"Add linked stratum"}};
+// Both ends edit the same ID list on the design component.
+const designLinkField:Partial<Record<string,string>>={unit:"units",condition:"conditions",phase:"phases"};
+const designChoices:FieldSpec={label:"Design components",type:"refs",targets:["design"]};
+
 export function StructuredEditor({returnToOccasion,visitPhases,suggestions,section,content,sectionKey,onChange,disabled,members,tags,onTagChange}:{returnToOccasion?:()=>void;visitPhases?:(id:string)=>void;suggestions?:CollectionNames;section:StructuredSection;content:Protocol;sectionKey:string;onChange:(s:StructuredSection)=>void;disabled:boolean;members:AuthoringMember[];tags:TagDrafts;onTagChange:(key:string,value:string)=>void}){
  const [newEntry,setNewEntry]=useState("");
+ const designs=sectionKey==="design"?section.records.filter(entry=>entry.kind==="design"):[];
+ const designLinks=(target:Entry,fieldKey:string)=>{
+   const linked=designs.filter(design=>{
+     const ids=design.values[fieldKey];
+     return Array.isArray(ids)&&ids.includes(target.id);
+   }).map(design=>design.id);
+   return <ValueEditor fieldKey={fieldKey} spec={designChoices} value={linked} content={content}
+     entry={target} members={members} disabled={disabled} tagInput="" onTagInput={()=>{}}
+     onChange={value=>{
+       const selected=new Set(Array.isArray(value)?value:[]);
+       const records=section.records.map(design=>{
+         if(design.kind!=="design")return design;
+         const current=design.values[fieldKey];
+         const ids=Array.isArray(current)?current:[];
+         const checked=selected.has(design.id);
+         if(checked===ids.includes(target.id))return design;
+         const next=checked?[...ids,target.id]:ids.filter(id=>id!==target.id);
+         const values={...design.values};
+         if(next.length)values[fieldKey]=next;
+         else delete values[fieldKey];
+         return {...design,values};
+       });
+       change({records});
+     }}/>;
+ };
  const change=(patch:Partial<StructuredSection>)=>onChange(normalizeSection({...section,...patch}));
  const recordChange=(entry:Entry)=>change({records:section.records.map(r=>r.id===entry.id?entry:r)});
  const add=(kind:string,values:Entry["values"]={},name="")=>{const id=uid();setNewEntry(id);change({records:[...section.records,{id,kind,name,notes:"",values,extras:[]}]});};
@@ -99,6 +128,7 @@ export function StructuredEditor({returnToOccasion,visitPhases,suggestions,secti
  const sourceId=r.kind==="hypothesis"&&Array.isArray(r.values.questions)&&r.values.questions.length===1?r.values.questions[0]:null;
  const source=sourceId?section.records.find(q=>q.kind==="question"&&q.id===sourceId):undefined;
  const classes=source?.values.classification;
+ const designField=designs.length?designLinkField[r.kind]:undefined;
  const referenceFields=Object.entries(spec.fields).filter(([,f])=>f.type==="refs");
  return <details data-entry-id={r.id} tabIndex={-1} key={r.id} className="rounded-lg border border-black/10 p-3 dark:border-white/15" ref={node=>{if(node&&r.id===newEntry&&!node.dataset.newEntryOpened){node.dataset.newEntryOpened="true";node.open=true;node.querySelector<HTMLInputElement>('input[data-entry-name]')?.focus();}}}><summary className="cursor-pointer text-sm font-medium">{recordLabel(r)}{context&&<span className={muted+" line-clamp-2 font-normal"}>{context}</span>}{linked.length>0&&<span className={muted}> · {linked.length} linked {(linked.length===1?RECORDS[child.kind].label:groupLabel(RECORDS[child.kind].label)).toLowerCase().replace("assignment stratum","stratum").replace("assignment strata","strata")}</span>}</summary><div className="mt-3 grid gap-3"><label className={label}>{spec.label} name<input data-entry-name="true" className={field} disabled={disabled} maxLength={200} placeholder="Short label (optional)" value={r.name} onChange={e=>recordChange({...r,name:e.target.value})}/></label>{source&&<div className="space-y-2 text-sm">
    <p>Linked to {authoringLabel(content,source)}. Choose the hypothesis classification independently.</p>
@@ -133,22 +163,34 @@ export function StructuredEditor({returnToOccasion,visitPhases,suggestions,secti
      {section.records.filter(v=>v.kind==="variable"&&Array.isArray(o.values.variables)&&o.values.variables.includes(v.id)&&!(Array.isArray(r.values.variables)&&r.values.variables.includes(v.id))).map(v=>
        <button key={v.id} type="button" className={button} disabled={disabled||(Array.isArray(r.values.variables)&&r.values.variables.length>=50)} onClick={()=>recordChange({...r,values:{...r.values,variables:[...(Array.isArray(r.values.variables)?r.values.variables:[]),v.id]}})}>Link {authoringLabel(content,v)}{typeof v.values.definition==="string"&&` — ${v.values.definition.length>140?v.values.definition.slice(0,140)+"…":v.values.definition}`}</button>)}
    </div>)}
- {r.kind==="phase"&&<PhaseDuration values={r.values} disabled={disabled} onChange={values=>recordChange({...r,values})}/>}{r.kind==="occasion"&&<p className={muted}>Optional schedule: link one Study phase under Related protocol entries. Enter 0 for the same day, −1 for the previous day or 2 for the third day from a start. Leave both scheduling fields blank for descriptive timing only.</p>}
- {usesSchedule(r)&&<div className="flex flex-wrap gap-2">
-   {visitPhases&&<button type="button" className={button} disabled={disabled} onClick={()=>visitPhases(r.id)}>Go to Study phases</button>}
-   <button type="button" className={button} disabled={disabled} onClick={()=>{
-     const values={...r.values};
-     delete values.assessmentAnchor;
-     delete values.offsetDays;
-     recordChange({...r,values});
-   }}>Clear schedule only</button>
-   <p className={muted}>Your edits stay in this draft while you switch sections. Clearing removes the anchor and offset only. The occasion, timing text and links stay.</p>
- </div>}
- {Object.entries(spec.fields).sort(([a],[b])=>Number(b==="account")-Number(a==="account")).filter(([k,f])=>f.type!=="refs"&&(r.kind!=="phase"||!Object.hasOwn(durationFields,k))).map(renderValue)}{referenceFields.length>0&&<details className="rounded-lg border border-black/10 p-2 dark:border-white/15" open={r.kind==="occasion"||r.kind==="hypothesis"||r.kind==="stratum"||r.kind==="design"||referenceFields.some(([key])=>Object.hasOwn(r.values,key))}><summary className="cursor-pointer text-sm font-medium">{usesSchedule(r)?"Related protocol entries (one phase required)":"Related protocol entries (optional)"}</summary><div className="mt-2 grid gap-3">{referenceFields.map(renderValue)}</div></details>}{r.kind==="stratum"&&<p className={muted}>Link multiple plans only if this definition, capacity and allocation targets apply to all of them. Otherwise add separate strata.</p>}{child&&<div className="space-y-2">{linked.length>0&&<p className={muted}>{linked.map(e=>authoringLabel(content,e)).join("; ")}</p>}<button type="button" className={button} disabled={disabled||section.records.length>=100} onClick={()=>add(child.kind,{[child.field]:[r.id]})}>+ {child.label}</button></div>}{r.notes!==""&&<label className={label}>Existing notes<textarea className={field} disabled={disabled} maxLength={4000} rows={2} value={r.notes} onChange={e=>recordChange({...r,notes:e.target.value})}/></label>}<Extras items={r.extras} disabled={disabled} addLabel="+ Add entry field" onChange={extras=>recordChange({...r,extras})}/><button type="button" className={`${button} justify-self-start`} disabled={disabled} onClick={()=>{if(window.confirm(`Remove ${recordLabel(r)} from the working draft?`))change({records:section.records.filter(x=>x.id!==r.id)});}}>Remove entry</button></div></details>;
+ {r.kind==="phase"&&<PhaseDuration values={r.values} disabled={disabled} onChange={values=>recordChange({...r,values})}/>}
+ {Object.entries(spec.fields).sort(([a],[b])=>Number(b==="account")-Number(a==="account")).filter(([k,f])=>f.type!=="refs"&&(r.kind!=="occasion"||(k!=="assessmentAnchor"&&k!=="offsetDays"))&&(r.kind!=="phase"||!Object.hasOwn(durationFields,k))).map(renderValue)}
+ {designField&&designLinks(r,designField)}
+ {referenceFields.length>0&&<details className="rounded-lg border border-black/10 p-2 dark:border-white/15" open={r.kind==="occasion"||r.kind==="hypothesis"||r.kind==="stratum"||r.kind==="design"||referenceFields.some(([key])=>Object.hasOwn(r.values,key))}><summary className="cursor-pointer text-sm font-medium">{usesSchedule(r)?"Related protocol entries (one phase required)":"Related protocol entries (optional)"}</summary><div className="mt-2 grid gap-3">{referenceFields.map(renderValue)}</div></details>}
+ {r.kind==="occasion"&&<details className="rounded-lg border border-black/10 p-2 dark:border-white/15" open={usesSchedule(r)}>
+   <summary className="cursor-pointer text-sm font-medium">{usesSchedule(r)?"Phase schedule":"Schedule by Study phase (optional)"}</summary>
+   <div className="mt-2 grid gap-3">
+     <p className={muted}>Link one Study phase. Use 0 for the same day, −1 for the day before or 1 for the day after.</p>
+     {renderValue(["assessmentAnchor",spec.fields.assessmentAnchor])}
+     {renderValue(["offsetDays",spec.fields.offsetDays])}
+     {usesSchedule(r)&&<div className="flex flex-wrap gap-2">
+       {visitPhases&&<button type="button" className={button} disabled={disabled} onClick={()=>visitPhases(r.id)}>Go to Study phases</button>}
+       <button type="button" className={button} disabled={disabled} onClick={event=>{
+         const values={...r.values};
+         delete values.assessmentAnchor;
+         delete values.offsetDays;
+         event.currentTarget.closest("details")?.querySelector("summary")?.focus();
+         recordChange({...r,values});
+       }}>Clear schedule only</button>
+       <p className={muted}>Clearing keeps the occasion, timing and links.</p>
+     </div>}
+   </div>
+ </details>}
+ {r.kind==="stratum"&&<p className={muted}>Link multiple plans only if this definition, capacity and allocation targets apply to all of them. Otherwise add separate strata.</p>}{child&&<div className="space-y-2">{linked.length>0&&<p className={muted}>{linked.map(e=>authoringLabel(content,e)).join("; ")}</p>}<button type="button" className={button} disabled={disabled||section.records.length>=100} onClick={()=>add(child.kind,{[child.field]:[r.id]})}>+ {child.label}</button></div>}{r.notes!==""&&<label className={label}>Existing notes<textarea className={field} disabled={disabled} maxLength={4000} rows={2} value={r.notes} onChange={e=>recordChange({...r,notes:e.target.value})}/></label>}<Extras items={r.extras} disabled={disabled} addLabel="+ Add entry field" onChange={extras=>recordChange({...r,extras})}/><button type="button" className={`${button} justify-self-start`} disabled={disabled} onClick={()=>{if(window.confirm(`Remove ${recordLabel(r)} from the working draft?`))change({records:section.records.filter(x=>x.id!==r.id)});}}>Remove entry</button></div></details>;
  })}
  {kind==="phase"&&returnToOccasion&&<button type="button" className={button} disabled={disabled} onClick={returnToOccasion}>Return to assessment occasion</button>}
  </section>)}
- <section className={groupClass}><h4 className="text-sm font-semibold">Additional section fields</h4>{section.notes!==""&&<label className={label}>Existing section notes<textarea className={field} rows={2} maxLength={4000} value={section.notes} disabled={disabled} onChange={e=>change({notes:e.target.value})}/></label>}
+ <section className={groupClass}><h4 className="text-sm font-semibold">Additional section fields</h4>{SECTIONS.find(s=>s.key===sectionKey)?.fields.length===1&&section.notes!==""&&<label className={label}>Existing section notes<textarea className={field} rows={2} maxLength={4000} value={section.notes} disabled={disabled} onChange={e=>change({notes:e.target.value})}/></label>}
  <Extras items={section.extras} disabled={disabled} addLabel="+ Add section field" onChange={extras=>change({extras})}/></section></div>;
 }
 export function StructuredRead({section,content,grouped=false}:{section:Protocol[string];content:Protocol;grouped?:boolean}){

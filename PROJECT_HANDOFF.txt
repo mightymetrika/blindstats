@@ -1,3 +1,21 @@
+# v69 Protocol authoring | Development checkpoint 03 and 04 | 2026-12-30
+
+Parent 59ca1930384c4deef82267894af92201d836b1e9. Production remains v68 bda04c1.
+Implementation 03 simplifies narrative entry and makes phase scheduling optional
+in the editor. Implementation 04 lets researchers edit Design component links
+from Research units, Conditions or groups and Study phases. Both ends edit one
+relationship on the Design component. Two application and two test files changed.
+
+03 passed 956/956 offline and 117/117 focused on Windows. 04 passed 961/961
+offline and 122/122 focused on Windows. Both Windows runs verified 456 paths,
+lint, route types and TypeScript. See docs/monday-think-aloud-v68.md revision 14
+for evidence, behavior, tradeoffs and remaining work.
+
+This is a source and documentation checkpoint only. No hosted acceptance,
+deployment or database change. Independent review and consolidated DevTools
+acceptance remain pending. Preserve archived v68 fixtures. Classification
+comparison and hypothesis reuse are proposed next, pending separate approval.
+
 # v69 Protocol authoring | Development checkpoint 01a and 02 | 2026-12-30
 
 Parent 2444578bc7a05287f1f928c07b45111db373c877. Production remains v68 bda04c1.

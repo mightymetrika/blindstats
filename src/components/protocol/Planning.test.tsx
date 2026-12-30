@@ -5,6 +5,7 @@ import {act,cleanup,render,screen,fireEvent,waitFor,within} from "@testing-libra
 import {ProtocolWorkspace} from "./ProtocolWorkspace";
 import {emptyProtocol,type Workspace} from "@/lib/protocol/model";
 import {upgradeProtocol,type Entry} from "@/lib/protocol/structured";
+import {exportProtocol,exportReport} from "@/lib/protocol/export";
 import {mutateProtocol} from "@/app/studies/[studyId]/protocol/actions";
 
 vi.mock("next/navigation",()=>({useRouter:()=>({refresh:vi.fn()})}));
@@ -126,6 +127,7 @@ it("distinguishes absent statements from completed statements without changing t
 it("offers the phase detour at the empty list and returns with timing intact",()=>{
   setup();edit();select("collection");
   fireEvent.click(screen.getByRole("button",{name:"+ Add assessment occasion"}));
+  fireEvent.click(screen.getByText("Schedule by Study phase (optional)"));
   fireEvent.change(screen.getByLabelText("Offset in calendar days"),{target:{value:"1.5"}});
   const jump=screen.getByRole("button",{name:"Go to Study phases to add one"});
   expect(jump.closest("fieldset")).toHaveTextContent("Select exactly one phase");
@@ -196,4 +198,171 @@ it("locates an invalid tag after valid input and preserves explicit Add",async()
   expect(second).toHaveValue("Secondary");
   expect(first).toHaveValue("Exploratory");
   expect(mutateProtocol).not.toHaveBeenCalled();
+});
+
+it("saves prose alone without filling topic fields or altering prior exports",async()=>{
+  const state=fixture();
+  const before=exportReport(state,"synthetic",1);
+  vi.mocked(mutateProtocol).mockResolvedValue({ok:true,revision:3});
+  setup(state);edit();select("population");
+  const region=within(screen.getByRole("region",{name:"Population and recruitment"}));
+  fireEvent.click(region.getByText("Narrative and rationale (optional)"));
+  const prose=region.getByLabelText("Population and recruitment narrative");
+  expect(prose).toBeVisible();
+  expect(region.getByText("Topic-specific fields").closest("details")!.open).toBe(false);
+  expect(region.getByLabelText("Recruitment")).not.toBeVisible();
+  fireEvent.change(prose,{target:{value:"Invite volunteers from both schools"}});
+  select("team");select("population");
+  expect(prose).toHaveValue("Invite volunteers from both schools");
+  await act(async()=>{fireEvent.click(region.getByRole("button",{name:/^Save section:/}));});
+  const op=vi.mocked(mutateProtocol).mock.calls[0][1];
+  if(op.kind!=="save")throw Error("Expected save");
+  expect(op.content.population).toMatchObject({status:"specified",notes:"Invite volunteers from both schools",fields:{population:"",recruitment:"",sample:""}});
+  const next={...state,draft:{...state.draft!,revision:3,content:op.content}};
+  expect(exportReport(next,"synthetic",1)).toBe(before);
+  for(const output of [exportReport(next,"synthetic","draft"),exportProtocol(next,"synthetic","md"),exportProtocol(next,"synthetic","json")]){
+    expect(output?.split("Invite volunteers from both schools")).toHaveLength(2);
+  }
+});
+
+it("opens existing prose and topics independently and preserves all values on draft save",async()=>{
+  const state=fixture(),doc=upgradeProtocol(state.draft!.content);
+  Object.assign(doc.population,{status:"specified",notes:"General context",fields:{population:"Adults",recruitment:"By invitation",sample:"Prior calculation"}});
+  state.draft!.content=doc;
+  vi.mocked(mutateProtocol).mockResolvedValue({ok:true,revision:3});
+  setup(state);edit();select("population");
+  const prose=screen.getByLabelText("Population and recruitment narrative");
+  expect(prose).toBeVisible();expect(prose).toHaveValue("General context");
+  expect(screen.getByLabelText("Sample size and rationale")).toBeVisible();
+  expect(screen.getByLabelText("Population and eligibility")).toHaveValue("Adults");
+  fireEvent.change(screen.getByLabelText("Recruitment"),{target:{value:"By letter"}});
+  await act(async()=>{fireEvent.click(screen.getByRole("button",{name:"Save draft"}));});
+  const op=vi.mocked(mutateProtocol).mock.calls[0][1];
+  if(op.kind!=="save")throw Error("Expected save");
+  expect(op.content.population).toEqual({...doc.population,fields:{...doc.population.fields,recruitment:"By letter"}});
+  const report=exportReport({...state,draft:{...state.draft!,content:op.content}},"synthetic","draft");
+  for(const value of ["Adults","By letter","Prior calculation","General context"])expect(report).toContain(value);
+});
+
+it("links Baseline without a date rule and opening the schedule creates no data",async()=>{
+  const state=fixture(),doc=upgradeProtocol(state.draft!.content);
+  const id=crypto.randomUUID();
+  doc.design.status="specified";
+  doc.design.records=[{id,kind:"phase",name:"Baseline",values:{},extras:[],notes:""}];
+  state.draft!.content=doc;
+  vi.mocked(mutateProtocol).mockResolvedValue({ok:true,revision:3});
+  setup(state);edit();select("collection");
+  fireEvent.click(screen.getByRole("button",{name:"+ Add assessment occasion"}));
+  fireEvent.change(screen.getByLabelText("Assessment occasion name"),{target:{value:"Baseline"}});
+  fireEvent.click(screen.getByRole("checkbox",{name:/Study phase: Baseline/}));
+  const toggle=screen.getByText("Schedule by Study phase (optional)");
+  expect(screen.getByLabelText("Timing")).toBeVisible();
+  expect(screen.getByLabelText("Schedule from")).not.toBeVisible();
+  fireEvent.click(toggle);
+  expect(screen.getByLabelText("Offset in calendar days")).toBeVisible();
+  fireEvent.click(toggle);
+  expect(mutateProtocol).not.toHaveBeenCalled();
+  await act(async()=>{fireEvent.click(screen.getByRole("button",{name:"Save section: Data collection plan"}));});
+  const op=vi.mocked(mutateProtocol).mock.calls[0][1];
+  if(op.kind!=="save")throw Error("Expected save");
+  expect(upgradeProtocol(op.content).collection.records[0].values).toEqual({phases:[id]});
+});
+
+const designRow=(kind:string,name:string,values:Entry["values"]={}):Entry=>({
+  id:crypto.randomUUID(),kind,name,values,notes:"",extras:[]
+});
+function designFixture(rows:Entry[]){
+  const state=fixture(),content=upgradeProtocol(state.draft!.content);
+  content.design={...content.design,status:"specified",records:rows};
+  state.draft!.content=content;
+  return state;
+}
+function openRow(entry:Entry){
+  const node=document.querySelector<HTMLDetailsElement>(`[data-entry-id="${entry.id}"]`)!;
+  node.open=true;
+  return within(node);
+}
+
+it.each([
+  ["unit","Participants","Research unit","units"],
+  ["condition","Nativity","Condition or group","conditions"],
+  ["phase","Baseline","Study phase","phases"]
+])("links a new %s from either end and saves one forward relationship",async(kind,name,label,field)=>{
+  const design=designRow("design","RCT",{setting:"Community"});
+  const state=designFixture([design]);
+  const history=exportReport(state,"synthetic",1);
+  vi.mocked(mutateProtocol).mockResolvedValue({ok:true,revision:3});
+  setup(state);edit();select("design");
+  const owner=openRow(design);
+  fireEvent.click(screen.getByText("+ Add "+label.toLowerCase()));
+  const input=screen.getByLabelText(label+" name");
+  fireEvent.change(input,{target:{value:name}});
+  const row=input.closest("details")!;
+  const reverse=within(row).getByLabelText("Design component: RCT");
+  expect(reverse).toBeVisible();
+  expect(reverse.closest("details")).toBe(row);
+  if(kind!=="phase")expect(within(row).getByText("Related protocol entries (optional)").closest("details")!.open).toBe(false);
+  const forward=owner.getByLabelText(label+": "+name);
+  fireEvent.click(reverse);expect(forward).toBeChecked();
+  fireEvent.click(forward);expect(reverse).not.toBeChecked();
+  fireEvent.click(forward);expect(reverse).toBeChecked();
+  fireEvent.click(reverse);expect(forward).not.toBeChecked();
+  fireEvent.click(reverse);
+  expect(mutateProtocol).not.toHaveBeenCalled();
+  await act(async()=>{fireEvent.click(screen.getByLabelText("Save section: Study design"));});
+  expect(mutateProtocol).toHaveBeenCalledTimes(1);
+  const op=vi.mocked(mutateProtocol).mock.calls[0][1];
+  if(op.kind!=="save")throw Error("Expected section save");
+  const records=upgradeProtocol(op.content).design.records;
+  expect(records).toHaveLength(2);
+  expect(records[0]).toEqual({...design,values:{setting:"Community",[field]:[row.dataset.entryId]}});
+  expect(records[1]).toMatchObject({kind,name,id:row.dataset.entryId});
+  expect(records[1].values).toEqual({});
+  const refreshed={...state,draft:{...state.draft!,revision:3,content:op.content}};
+  expect(exportReport(refreshed,"synthetic",1)).toBe(history);
+  cleanup();setup(refreshed);edit();select("design");
+  expect(openRow(records[1]).getByLabelText("Design component: RCT")).toBeChecked();
+});
+
+it("offers links when the design is added last and retains the original unit on cancel",()=>{
+  const unit=designRow("unit","Participants");
+  setup(designFixture([unit]));edit();select("design");
+  const row=openRow(unit);
+  expect(row.queryByText("Design components")).toBeNull();
+  fireEvent.click(screen.getByText("+ Add design component"));
+  fireEvent.change(screen.getByLabelText("Design component name"),{target:{value:"RCT"}});
+  const reverse=row.getByLabelText("Design component: RCT");
+  expect(reverse).toBeVisible();
+  fireEvent.click(screen.getByLabelText("Research unit: Participants"));
+  expect(reverse).toBeChecked();
+  const confirm=vi.spyOn(window,"confirm").mockReturnValue(true);
+  try{fireEvent.click(screen.getByLabelText("Cancel section changes: Study design"));}finally{confirm.mockRestore();}
+  expect(row.queryByText("Design components")).toBeNull();
+  expect(row.getByLabelText("Research unit name")).toHaveValue("Participants");
+  expect(mutateProtocol).not.toHaveBeenCalled();
+});
+
+it("unlinks only the chosen same-name component, preserves siblings and retries a rejected save",async()=>{
+  const unit=designRow("unit","Participants"),other=designRow("unit","Schools");
+  const a=designRow("design","RCT",{units:[unit.id]}),b=designRow("design","RCT",{units:[unit.id,other.id]});
+  const state=designFixture([a,b,unit,other]);
+  vi.mocked(mutateProtocol).mockResolvedValueOnce({ok:false,message:"Save rejected."}).mockResolvedValueOnce({ok:true,revision:3});
+  setup(state);edit();
+  fireEvent.change(screen.getByLabelText("Background and rationale",{selector:"textarea"}),{target:{value:"Keep local"}});
+  select("design");
+  const row=openRow(unit);
+  fireEvent.click(row.getByLabelText("Design component: RCT (1)"));
+  const save=screen.getByLabelText("Save section at end: Study design");
+  await act(async()=>{fireEvent.click(save);});
+  expect(screen.getByText("Save rejected.")).toBeVisible();
+  expect(row.getByLabelText("Design component: RCT (1)")).not.toBeChecked();
+  expect(row.getByLabelText("Design component: RCT (2)")).toBeChecked();
+  fireEvent.click(row.getByLabelText("Design component: RCT (2)"));
+  await act(async()=>{fireEvent.click(save);});
+  const op=vi.mocked(mutateProtocol).mock.calls[1][1];
+  if(op.kind!=="save")throw Error("Expected section save");
+  expect(upgradeProtocol(op.content).design.records).toEqual([{...a,values:{}},{...b,values:{units:[other.id]}},unit,other]);
+  expect(op.content.background.fields.rationale).toBe("Current rationale");
+  select("background");
+  expect(screen.getByLabelText("Background and rationale",{selector:"textarea"})).toHaveValue("Keep local");
 });
