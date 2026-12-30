@@ -1,3 +1,18 @@
+# v68 Study dashboard simplification | Production release
+
+Verified at 2026-12-30T01:56:19.356Z. Live https://blindstats.com
+Production deployment dpl_13NAzW7XWpZxouMcHpMZ9VRBkF3a at https://blindstats-porbokx2p-blindstats.vercel.app
+Application bda04c17590124476730b0c9787a85059061df55; tree 0b7e268e78443bc0abec8225dbffe4afb30aa9c3.
+Protected Preview dpl_CbGHGnD2zws8diHh9XvqUmpjsQyw; functional evidence anchor a33024da3c2e241e900f4b48adce6b343b6e183f.
+Dashboard navigation, package rows, Study settings, Study name and analyst encryption cue released.
+F01 passed on Preview 01. Nine verified operations, 23 round trips, both synthetic Studies archived.
+V68-01 closed on Preview 02. All six listing states fit. At 305 px usable width, excess fell from 61 to 0 px.
+Offline 948/948. Windows 40/40 focused. No acceptance replay or migration.
+Public checks passed at /, /login and /policies. Authenticated Production workflows were outside scope.
+See docs/acceptance-v68.md and docs/monday-think-aloud-v68.md. Earlier pending checkpoints are historical.
+Keep the synthetic Studies archived. Protocol editing and the Project publications move remain separate.
+Follow AGENTS.md and docs/vision.md section 22. No further development scope established.
+
 # v68 Implementation 04 | Study listing overflow | Development checkpoint | 2026-12-29
 
 Parent a33024da3c2e241e900f4b48adce6b343b6e183f. Production remains v67.

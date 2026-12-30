@@ -1,5 +1,15 @@
 # BlindStats | Monday researcher assessment
 
+28 December 2026 · Revision 12 · v68 released 2026-12-30
+
+**Production verified.** [Development acceptance record](acceptance-v68.md) · Application bda04c17590124476730b0c9787a85059061df55 · Deployment dpl_13NAzW7XWpZxouMcHpMZ9VRBkF3a
+
+F01 and V68-01 are closed. The functional campaign remains closed. The 390 px follow-up showed harmless vertical variation of 0.01 px. No further correction is indicated.
+
+Monday guides remaining priorities. Sunday provides comparison only. Protocol editing and moving Project publications remain separate decisions.
+
+## Historical Development checkpoints
+
 28 December 2026 · Revision 11 · Protected Development · v67 baseline
 **Monday sets the priorities. Sunday supplies comparison only.** The Study dashboard passed functional acceptance on Preview 01. The owner approved the Implementation 04 Development checkpoint and protected Preview 02 only. Hosted retest and Production are pending separate decisions.
 
@@ -155,6 +165,7 @@ Use vision §§19–22 as the existing agreement. Record the following in the de
 | 2026-12-28 | F01 | Approved shorter wording. | Link and tests only. | 03 offline and Windows checks passed. Hosted verification pending. |
 | 2026-12-29 | M-I, M-P, F01 | Development checkpoint approved. | Five source/test paths and three documents only. | Verify the Preview receipt separately. Hosted acceptance pending. |
 | 2026-12-29 | M-I, F01, V68-01 | Preview 01 functional pass. Corrected listing overflow offline. | Listing text wrapping and regression test only. | Windows passed. Preview 02 visual retest pending. |
+| 2026-12-30 | F01, V68-01 | Released v68 after owner authorization. | Dashboard and listing scope preserved. | Functional pass and 6/6 listing states. |
 
 ## Evidence notes
 
