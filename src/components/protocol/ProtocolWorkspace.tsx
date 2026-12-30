@@ -6,9 +6,9 @@ import { SECTIONS, STATUS_LABEL, emptyProtocol, addressedCount, timingNote, type
 
 import { canSuggestNames, type CollectionNames } from "@/lib/protocol/collection-names";
 import { StructuredEditor, StructuredRead } from "./StructuredEditor";
-import { canonical, upgradeProtocol, normalizeSection, structuredError } from "@/lib/protocol/structured";
+import { type Entry, canonical, upgradeProtocol, normalizeSection, structuredError } from "@/lib/protocol/structured";
 import { RECORDS } from "@/lib/protocol/structured-spec";
-import { authoringLabel, authoringMembers, pendingTags, sectionCandidate, sectionDirty, sectionError, type TagDrafts } from "@/lib/protocol/authoring";
+import { authoringLabel, authoringMembers, pendingTags, prepareSection, sectionDirty, type TagDrafts } from "@/lib/protocol/authoring";
 import type { Result } from "@/app/studies/[studyId]/protocol/actions";
 
 const panel="rounded-2xl border border-black/10 p-5 dark:border-white/15";
@@ -78,9 +78,12 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
   const [content,setContent]=useState(()=>upgradeProtocol(initial.draft?.content??emptyProtocol()));
   const [editRevision,setEditRevision]=useState(initial.draft?.revision??0);
   const [editBase,setEditBase]=useState(()=>upgradeProtocol(initial.draft?.content??emptyProtocol()));
+  // StructuredEditor replaces an entry on every edit, including typing then clearing.
+  // Only the original objects created by Add literature reference are placeholders.
+  const [placeholders,setPlaceholders]=useState<Set<Entry>>(()=>new Set());
   const [tags,setTags]=useState<TagDrafts>({});
   const [reason,setReason]=useState("");
-  const [message,setMessage]=useState<{error:boolean;text:string;scope:string}|null>(null);
+  const [message,setMessage]=useState<{error:boolean;text:string;scope:string;saved?:boolean}|null>(null);
   const [pending,startTransition]=useTransition();
   const [versionLimit,setVersionLimit]=useState(10);
   const [timelineLimit,setTimelineLimit]=useState(20);
@@ -99,9 +102,19 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
   const actorLabel=(id:string)=>initial.observations.find(o=>o.kind==="team_member"&&o.reference===id)?.label.replace(/ — current membership added$/,"")??`Study account ${id.slice(0,8)}`;
   const writable=initial.edit&&!initial.archived;
   const members=authoringMembers(initial);
-  const dirty=editing&&(!equal(content,editBase)||pendingTags(tags,content));
+  const background=content.background;
+  const references=placeholders.size?background.records.filter(row=>
+    !placeholders.has(row)||row.kind!=="reference"||row.name!==""||row.notes!==""||
+    Object.keys(row.values).length>0||row.extras.length>0||
+    editBase.background.records.some(savedRow=>savedRow.id===row.id)
+  ):background.records;
+  // Keep the visible rows until success. Normal validation still rejects dangling links.
+  const savable=references.length===background.records.length?content:{
+    ...content,background:normalizeSection({...background,records:references})
+  };
+  const dirty=editing&&(!equal(savable,editBase)||pendingTags(tags,content));
   const stale=editing&&(initial.draft?.revision??0)>editRevision;
-  const validation=editing?(structuredError(content,SECTIONS)??(pendingTags(tags,content)?"Add or clear pending tag values before saving.":null)):null;
+  const validation=editing?(structuredError(savable,SECTIONS)??(pendingTags(tags,content)?"Save the section first, or add or clear pending tags.":null)):null;
   const committed=Boolean(current&&equal(saved,current.content));
   // Use the confirmed persisted document, not the editor's automatic legacy upgrade,
   // for the prominent commitment status. A returned revision may precede refresh.
@@ -109,10 +122,11 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
   const hasConfirmedDraft=Boolean(initial.draft)||(editing&&editRevision>0);
   const savedNotCommitted=hasConfirmedDraft&&!Boolean(current&&equal(confirmedContent,current.content));
   const sectionStates=SECTIONS.map(s=>{
-    const changed=editing&&(sectionDirty(editBase,content,s.key)||pendingTags(tags,content,s.key));
-    const localError=changed?(pendingTags(tags,content,s.key)?"Add or clear pending tag values before saving this section.":sectionError(editBase,content,s.key)):null;
+    const changed=editing&&(sectionDirty(editBase,savable,s.key)||pendingTags(tags,content,s.key));
+    const prepared=changed?prepareSection(editBase,savable,s.key,tags):undefined;
+    const localError=prepared?.error;
     const rejected=message?.error&&(message.scope===`section:${s.key}`||message.scope===`section:${s.key}:end`);
-    return {s,changed,localError,rejected,status:STATUS_LABEL[(editing?editBase:saved)[s.key].status]};
+    return {s,prepared,changed,localError,rejected,status:STATUS_LABEL[(editing?editBase:saved)[s.key].status]};
   });
   const clearSuccess=()=>setMessage(previous=>previous?.error?previous:null);
   const selectSection=(key:string)=>{if(!pending&&key!==selected){clearSuccess();setSelected(key);}};
@@ -120,15 +134,15 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
     setReading(selected);
     reader.current?.showModal();
   }}>View committed v{current.version}</button>;
-  const locateIssue=(only?:string)=>{
+  const locateIssue=(only?:string,fieldId?:string)=>{
     for(const s of SECTIONS){
       if(only&&only!==s.key)continue;
       for(const entry of content[s.key].records){
-        const field=Object.keys(RECORDS[entry.kind].fields).find(k=>tags[entry.id+":"+k]?.trim());
+        const field=Object.keys(RECORDS[entry.kind].fields).find(k=>only?fieldId===entry.id+":"+k:tags[entry.id+":"+k]?.trim());
         const {assessmentAnchor,offsetDays,phases}=entry.values;
         const incomplete=entry.kind==="occasion"&&(assessmentAnchor!==undefined||offsetDays!==undefined)&&
           (!assessmentAnchor||typeof offsetDays!=="number"||!Number.isInteger(offsetDays)||Math.abs(offsetDays)>36500||!Array.isArray(phases)||phases.length!==1);
-        if(!field&&!incomplete)continue;
+        if(!field&&(fieldId||!incomplete))continue;
         const label=field?RECORDS[entry.kind].fields[field].label:"Schedule";
         return <button type="button" disabled={pending} className="mt-2 block text-left text-sm font-medium underline [overflow-wrap:anywhere]" onClick={()=>{
           selectSection(s.key);
@@ -150,34 +164,47 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
     return null;
   };
   // Keep feedback in normal document flow near the action that produced it.
-  const feedback=(scope:string)=>message?.scope===scope?<div className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-3 text-sm ${message.error?"border-red-500 text-red-700 dark:text-red-300":"border-black/15 dark:border-white/20"}`}><span role={message.error?"alert":"status"} className="min-w-0 flex-1 break-words">{message.text}</span><button type="button" className={secondary} onClick={()=>setMessage(null)}>Dismiss feedback</button></div>:null;
+  const savedCue=(scope:string)=>message?.saved&&message.scope===scope?
+    <span role="status" className="text-sm font-medium text-green-700 dark:text-green-300">
+      <span aria-hidden="true">✓ Saved</span><span className="sr-only">{message.text}</span>
+    </span>:null;
+  const feedback=(scope:string)=>message?.scope===scope&&!message.saved?<div className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-3 text-sm ${message.error?"border-red-500 text-red-700 dark:text-red-300":"border-black/15 dark:border-white/20"}`}><span role={message.error?"alert":"status"} className="min-w-0 flex-1 break-words">{message.text}</span><button type="button" className={secondary} onClick={()=>setMessage(null)}>Dismiss feedback</button></div>:null;
   const run=(operation:Parameters<typeof mutateProtocol>[1],success:string,onSuccess?:(result:Extract<Result,{ok:true}>)=>void,scope="draft")=>{
     setMessage(null);
     startTransition(async()=>{
       try{
         const result=await mutateProtocol(studyId,operation);
         if(!result.ok){setMessage({error:true,text:result.message,scope});return;}
-        onSuccess?.(result); setMessage({error:false,text:success,scope}); router.refresh();
+        onSuccess?.(result); setMessage({error:false,text:success,scope,saved:operation.kind==="save"}); router.refresh();
       }catch{setMessage({error:true,text:"Unable to complete the action. Refresh and try again.",scope});}
     });
   };
-  const beginEdit=()=>{setReturnId("");document.getElementById(`${sectionId(selected)}-heading`)?.focus({preventScroll:true});const next=upgradeProtocol(saved);setContent(next);setEditBase(next);setEditRevision(initial.draft?.revision??0);setTags({});setEditing(true);setMessage(null);};
+  const beginEdit=()=>{setPlaceholders(new Set());setReturnId("");document.getElementById(`${sectionId(selected)}-heading`)?.focus({preventScroll:true});const next=upgradeProtocol(saved);setContent(next);setEditBase(next);setEditRevision(initial.draft?.revision??0);setTags({});setEditing(true);setMessage(null);};
   const saveDraft=(key?:string,atEnd=false)=>{
     if(pending||stale)return;
-    const candidate=key?sectionCandidate(editBase,content,key):content;
+    const prepared=key?sectionStates.find(state=>state.s.key===key)?.prepared:undefined;
+    if(key&&(!prepared?.candidate||prepared.error))return;
+    const candidate=prepared?.candidate??savable;
     const error=structuredError(candidate,SECTIONS);
-    if(error||pendingTags(tags,content,key))return;
+    if(error||(!key&&pendingTags(tags,content)))return;
     run({kind:"save",revision:editRevision,content:candidate},key?`${SECTIONS.find(s=>s.key===key)?.label??key} saved.`:"Draft saved.",result=>{
       if(result.revision===undefined)throw new Error("Save revision unavailable.");
       setEditBase(candidate);setEditRevision(result.revision);
+      if(!key||key==="background")setPlaceholders(new Set());
       if(!key){setEditing(false);setTags({});}
+      else if(candidate[key]!==content[key])setContent(previous=>({...previous,[key]:candidate[key]}));
+      if(prepared?.consumed?.length){
+        const consumed=new Set(prepared.consumed);
+        setTags(previous=>Object.fromEntries(Object.entries(previous).filter(([id])=>!consumed.has(id))));
+      }
     },key?`section:${key}${atEnd?":end":""}`:"draft");
   };
   const cancelSection=(key:string)=>{
     if(pending)return;
-    if((sectionDirty(editBase,content,key)||pendingTags(tags,content,key))&&!window.confirm("Discard unsaved changes in this section?"))return;
+    if((sectionDirty(editBase,savable,key)||pendingTags(tags,content,key))&&!window.confirm("Discard unsaved changes in this section?"))return;
     const ids=new Set(content[key].records.map(r=>r.id));
     setTags(t=>Object.fromEntries(Object.entries(t).filter(([k])=>!ids.has(k.split(":")[0]))));
+    if(key==="background")setPlaceholders(new Set());
     setContent(p=>({...p,[key]:editBase[key]}));setMessage(null);
   };
   const changeApplicability=(key:string,na:boolean)=>{
@@ -217,6 +244,7 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><h2 className="text-xl font-semibold">Working draft</h2><p className={muted}>{(editing?editRevision>0:Boolean(initial.draft))?`${addressedCount(editing?editBase:saved)} of ${SECTIONS.length} sections addressed · ${initial.draft?.base_version?`Based on version ${initial.draft.base_version}`:"No base version"} · Coverage only, no readiness assessment`:"Not started"}</p></div>
         <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-black/10 px-3 py-1 text-xs dark:border-white/15">{current?`Version ${current.version} committed`:"No committed version"}</span>
+        {savedCue("draft")}
         {viewCommitted}
         {current&&hasConfirmedDraft&&<span className={muted}>Saved draft {savedNotCommitted?"differs from":"matches"} v{current.version}</span>}
         {savedNotCommitted&&<span className="rounded-full border border-black/15 px-3 py-1 text-xs dark:border-white/20">Saved draft not committed</span>}
@@ -224,7 +252,7 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
       </div>
       {editing&&writable&&<div className="mt-4 border-t border-black/10 pt-4 dark:border-white/15">
         <div className="flex flex-wrap gap-2"><button id={`${navigationId}-save-draft`} className={`${primary} scroll-mt-6`} disabled={pending||stale||!!validation||(!dirty&&editRevision>0)} onClick={()=>saveDraft()}>Save draft</button><button className={secondary} disabled={pending} onClick={()=>{if(!dirty||window.confirm("Discard unsaved draft changes?")){setEditing(false);setTags({});setMessage(null);router.refresh();}}}>{dirty?"Cancel":"Done editing"}</button></div>
-        <p className={`${muted} mt-2`}>Save draft saves linked changes across sections. Save section saves just the selected section.{initial.admin&&savedNotCommitted&&!dirty?" Finish editing to commit the saved draft.":""}</p>
+        <p className={`${muted} mt-2`}>Save draft includes changes across all sections.{initial.admin&&savedNotCommitted&&!dirty?" Finish editing to commit the saved draft.":""}</p>
         {stale&&<p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">The saved draft changed elsewhere. Your unsaved work is still here. Copy it if needed, then reload before saving.</p>}
         {validation&&<p className="mt-3 text-sm text-red-700 dark:text-red-300">{validation}</p>}
         {validation&&locateIssue()}
@@ -235,7 +263,7 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
         <button className={`${primary} mt-3`} disabled={pending||(Boolean(current)&&!reason.trim())} onClick={()=>{if(window.confirm(`Commit version ${(current?.version??0)+1}? This snapshot cannot be edited.`))run({kind:"commit",revision:initial.draft!.revision,reason},"Protocol version committed.",()=>setReason(""));}}>Commit version</button>
       </div>}
       {feedback("draft")}
-      {editing&&writable&&<p className={`${muted} mt-4`}>Document what is known. Do not enter participant data, allocation secrets or blinding mappings.</p>}
+      {editing&&writable&&<p className={`${muted} mt-4`}>Do not enter participant data, allocation secrets or blinding mappings.</p>}
     </section>
     <div className="grid items-start gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
       <aside id={`${navigationId}-sections`} className="min-w-0 scroll-mt-6 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto">
@@ -251,16 +279,16 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
         <a href={`#${navigationId}-draft-actions`} className={`${muted} mt-3 inline-block underline underline-offset-4`}>Draft and version actions</a>
       </aside>
       <div className="min-w-0">
-        {sectionStates.map(({s,changed,localError,status,rejected})=>{
+        {sectionStates.map(({s,prepared,changed,localError,status,rejected})=>{
           const section=content[s.key];
           const narrative=<div className="space-y-2">{s.fields.map(f=><label key={f.key} className="mt-3 grid gap-1 text-sm">{f.label}<textarea className={field} rows={3} maxLength={4000} disabled={pending} value={section.fields[f.key]} placeholder={s.key==="background"?undefined:"Additional explanation, or narrative-only specification"} onChange={e=>{const value=e.target.value;setContent(p=>({...p,[s.key]:normalizeSection({...p[s.key],fields:{...p[s.key].fields,[f.key]:value}})}));}}/></label>)}</div>;
-          const actions=(atEnd=false)=><div className="flex flex-wrap items-center gap-2"><button type="button" className={primary} disabled={pending||stale||!changed||!!localError} onClick={()=>saveDraft(s.key,atEnd)} aria-label={`${atEnd?"Save section at end":"Save section"}: ${s.label}`}>Save section</button><button type="button" className={secondary} disabled={pending||!changed} onClick={()=>cancelSection(s.key)} aria-label={`${atEnd?"Cancel section changes at end":"Cancel section changes"}: ${s.label}`}>Cancel changes</button></div>;
+          const actions=(atEnd=false)=><div className="flex flex-wrap items-center gap-2"><button type="button" className={primary} disabled={pending||stale||!changed||!!localError} onClick={()=>saveDraft(s.key,atEnd)} aria-label={`${atEnd?"Save section at end":"Save section"}: ${s.label}`}>Save section</button><button type="button" className={secondary} disabled={pending||(!changed&&section===savable[s.key])} onClick={()=>cancelSection(s.key)} aria-label={`${atEnd?"Cancel section changes at end":"Cancel section changes"}: ${s.label}`}>Cancel changes</button>{savedCue(`section:${s.key}${atEnd?":end":""}`)}</div>;
           return <section key={s.key} id={sectionId(s.key)} data-protocol-section={s.key} aria-labelledby={`${sectionId(s.key)}-heading`} hidden={selected!==s.key} className={panel}>
             <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 id={`${sectionId(s.key)}-heading`} tabIndex={-1} className="scroll-mt-6 text-xl font-semibold">{s.label}</h3><p className={`${muted} mt-1`}>{changed?"Saved: ":""}{status}{changed?" · Unsaved changes":""}{localError||rejected?" · Needs attention":""}</p></div>
               <div className="flex flex-wrap gap-2">{viewCommitted}{editing&&writable?actions():writable&&<button className={secondary} disabled={pending} onClick={beginEdit}>{initial.draft?"Edit draft":"Create draft"}</button>}</div>
             </div>
             {editing&&writable?<div className="mt-4 border-t border-black/10 pt-2 dark:border-white/15">
-              {localError&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{localError}{locateIssue(s.key)}{!validation && !pending && !stale && <a className="ml-2 underline" href={`#${navigationId}-save-draft`}>Go to Save draft</a>}</p>}
+              {localError&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{localError}{locateIssue(s.key,prepared?.fieldId)}{!validation && !pending && !stale && <a className="ml-2 underline" href={`#${navigationId}-save-draft`}>Go to Save draft</a>}</p>}
               {feedback(`section:${s.key}`)}
             <label className="mt-3 flex gap-2 text-sm"><input type="checkbox" checked={section.status==="not_applicable"} disabled={pending||(section.status!=="not_applicable"&&(Object.values(section.fields).some(v=>v!=="")||section.notes!==""||section.records.length>0||section.extras.length>0))} onChange={e=>changeApplicability(s.key,e.target.checked)}/>Not applicable</label>
             {section.status!=="not_applicable"&&<>
@@ -269,11 +297,19 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
                 focusTarget.current=returnId;
                 setReturnId("");
                 selectSection("collection");
-              }:undefined} visitPhases={id=>{setReturnId(id);focusTarget.current="phases";selectSection("design");}} suggestions={canSuggestNames(initial)?suggestions:undefined} section={section} sectionKey={s.key} content={content} disabled={pending} members={members} tags={tags} onTagChange={(key,value)=>{clearSuccess();setTags(t=>({...t,[key]:value}));}} onChange={next=>{clearSuccess();const removed=new Set(section.records.filter(r=>!next.records.some(n=>n.id===r.id)).map(r=>r.id));if(removed.size)setTags(t=>Object.fromEntries(Object.entries(t).filter(([k])=>!removed.has(k.split(":")[0]))));setContent(p=>({...p,[s.key]:next}));}}/>
+              }:undefined} visitPhases={id=>{setReturnId(id);focusTarget.current="phases";selectSection("design");}} suggestions={canSuggestNames(initial)?suggestions:undefined} section={section} sectionKey={s.key} content={content} disabled={pending} members={members} tags={tags} onTagChange={(key,value)=>{clearSuccess();setTags(t=>({...t,[key]:value}));}} onChange={next=>{
+                clearSuccess();
+                if(s.key==="background"){
+                  const existing=new Set(section.records.map(row=>row.id));
+                  setPlaceholders(previous=>new Set(next.records.filter(row=>
+                    row.kind==="reference"&&(previous.has(row)||!existing.has(row.id))
+                  )));
+                }
+                const removed=new Set(section.records.filter(r=>!next.records.some(n=>n.id===r.id)).map(r=>r.id));if(removed.size)setTags(t=>Object.fromEntries(Object.entries(t).filter(([k])=>!removed.has(k.split(":")[0]))));setContent(p=>({...p,[s.key]:next}));}}/>
               {s.key!=="background"&&<details className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15" open={Object.values(editBase[s.key].fields).some(v=>v!=="")}><summary className="cursor-pointer text-sm font-medium">Narrative and rationale (optional)</summary><p className={`${muted} mt-2`}>Write your own explanation or document this section entirely in prose. No need to repeat structured entries.</p>{narrative}</details>}
               {(section.records.length>0||section.extras.length>0||section.notes!==""||Object.values(section.fields).some(Boolean))&&<details className="mt-4 rounded-xl border border-black/10 p-4 dark:border-white/15"><summary className="cursor-pointer text-sm font-medium">Preview structured summary and narrative</summary><div className="mt-2"><p className={`${muted} mb-3`}>Working copy · {changed?"Unsaved changes":"Saved content"}{pendingTags(tags,content,s.key)?" · Pending tags excluded":""}</p><SectionReading sectionKey={s.key} content={content}/></div></details>}
             </>}
-              <div className="mt-5 border-t border-black/10 pt-4 dark:border-white/15">{actions(true)}<a href={`#${navigationId}-draft-actions`} className={`${muted} mt-3 inline-block underline underline-offset-4`}>Back to draft and version actions</a><a href={`#${navigationId}-sections`} className={`${muted} mt-3 ml-4 inline-block underline underline-offset-4 lg:hidden`}>Choose another section</a>{localError&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{localError}{locateIssue(s.key)}</p>}{feedback(`section:${s.key}:end`)}</div>
+              <div className="mt-5 border-t border-black/10 pt-4 dark:border-white/15">{actions(true)}<a href={`#${navigationId}-draft-actions`} className={`${muted} mt-3 inline-block underline underline-offset-4`}>Back to draft and version actions</a><a href={`#${navigationId}-sections`} className={`${muted} mt-3 ml-4 inline-block underline underline-offset-4 lg:hidden`}>Choose another section</a>{localError&&<p className="mt-2 text-sm text-red-700 dark:text-red-300">{localError}{locateIssue(s.key,prepared?.fieldId)}</p>}{feedback(`section:${s.key}:end`)}</div>
             </div>:selected===s.key&&<div className="mt-4 border-t border-black/10 pt-4 dark:border-white/15">
               <SectionReading sectionKey={s.key} content={saved}/>
             </div>}

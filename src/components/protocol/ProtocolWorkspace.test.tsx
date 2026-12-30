@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import {afterEach,describe,expect,it,vi} from "vitest";
-import {cleanup,render,screen,fireEvent,waitFor,within} from "@testing-library/react";
+import {act,cleanup,render,screen,fireEvent,waitFor,within} from "@testing-library/react";
 import {ProtocolWorkspace} from "./ProtocolWorkspace";
 import {emptyProtocol,type Workspace} from "@/lib/protocol/model";
 import {mutateProtocol} from "@/app/studies/[studyId]/protocol/actions";
@@ -114,7 +114,9 @@ describe("protocol workspace",()=>{
     // The success message can render before the async transition has settled.
     await waitFor(()=>expect(screen.getByRole("button",{name:"Done editing"})).toBeEnabled(),transitionWait);
     expect(within(team).getByRole("status")).toHaveTextContent("Research team saved.");
-    fireEvent.click(within(team).getByRole("button",{name:"Dismiss feedback"}));
+    expect(within(team).queryByRole("button",{name:"Dismiss feedback"})).toBeNull();
+    expect(within(team).getByText("✓ Saved")).toBeVisible();
+    openSection("Background and rationale");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(name).toHaveValue("Analyst");
     expect(mutateProtocol).toHaveBeenCalledTimes(2);
@@ -197,7 +199,7 @@ describe("protocol workspace",()=>{
     fireEvent.change(within(team).getByLabelText("Planned team member name"),{target:{value:"Analyst"}});
     const tag=within(team).getByLabelText("Add research roles");fireEvent.change(tag,{target:{value:"Custom research role"}});
     expect(tag).toHaveAttribute("placeholder",expect.stringContaining("Principal investigator"));
-    expect(screen.getByRole("button",{name:"Save section: Research team"})).toBeDisabled();
+    expect(screen.getByRole("button",{name:"Save section: Research team"})).toBeEnabled();
     expect(screen.getByRole("button",{name:"Save draft"})).toBeDisabled();
     openSection("Background and rationale");
     expect(screen.getByRole("button",{name:"Save section: Background and rationale"})).toBeEnabled();
@@ -353,4 +355,66 @@ it("counts authorized observations separately and preserves the source timestamp
   screen.getByText(/0 researcher reports · 1 total entry/).closest("details")!.open=true;
   fireEvent.click(screen.getByRole("button",{name:"Exact time"}));
   expect(screen.getByText(occurred_at)).toBeVisible();
+});
+
+describe("optional literature references",()=>{
+  const add=()=>fireEvent.click(screen.getByText("+ Add literature reference"));
+  const begin=()=>{
+    render(<ProtocolWorkspace studyId={study} initial={fixture()}/>);
+    fireEvent.click(screen.getByRole("button",{name:"Create draft"}));
+    fireEvent.change(backgroundInput(),{target:{value:"Background text"}});
+  };
+  const sectionSave=()=>screen.getByRole("button",{name:"Save section: Background and rationale"});
+  const draftSave=()=>screen.getByRole("button",{name:"Save draft"});
+  it("keeps placeholders on failure, then saves only entered references and keeps other edits",async()=>{
+    vi.mocked(mutateProtocol).mockResolvedValueOnce({ok:false,message:"Try again."}).mockResolvedValueOnce({ok:true,revision:1});
+    begin();add();add();add();
+    fireEvent.change(screen.getAllByLabelText("Citation")[1],{target:{value:"Author, 2026"}});
+    openSection("Research team");
+    fireEvent.click(screen.getByText("+ Add planned team member"));
+    openSection("Background and rationale");
+    expect(draftSave()).toBeDisabled();
+    const save=sectionSave();
+    await act(async()=>{fireEvent.click(save);});
+    expect(screen.getByRole("alert")).toHaveTextContent("Try again.");
+    expect(screen.getAllByLabelText("Citation")).toHaveLength(3);
+    expect(backgroundInput()).toHaveValue("Background text");
+    await act(async()=>{fireEvent.click(save);});
+    expect(screen.getByLabelText("Citation")).toHaveValue("Author, 2026");
+    expect(save).toBeDisabled();
+    expect(screen.getByRole("status").parentElement).toContainElement(save);
+    expect(screen.queryByText("Dismiss feedback")).toBeNull();
+    expect(mutateProtocol).toHaveBeenCalledTimes(2);
+    for(const [,op] of vi.mocked(mutateProtocol).mock.calls){
+      expect(op).toMatchObject({kind:"save",revision:0,content:{team:{records:[]},background:{
+        fields:{rationale:"Background text"},records:[{values:{citation:"Author, 2026"}}]}}});
+    }
+    openSection("Research team");expect(screen.getByLabelText("Planned team member name")).toHaveValue("");
+  });
+  it("omits an untouched reference on draft save and preserves the background",async()=>{
+    vi.mocked(mutateProtocol).mockResolvedValue({ok:true,revision:1});
+    begin();add();
+    await act(async()=>{fireEvent.click(draftSave());});
+    expect(mutateProtocol).toHaveBeenCalledWith(study,expect.objectContaining({content:expect.objectContaining({
+      background:expect.objectContaining({status:"specified",fields:{rationale:"Background text"},records:[]})})}));
+    expect(screen.getByRole("status")).toHaveTextContent("Draft saved.");
+    expect(screen.getByText("✓ Saved")).toBeVisible();
+    expect(screen.queryByText("Dismiss feedback")).toBeNull();
+  });
+  it("requires explicit resolution when an edited reference is cleared before or after saving",async()=>{
+    vi.mocked(mutateProtocol).mockResolvedValue({ok:true,revision:1});
+    begin();add();
+    const url=screen.getByLabelText("DOI or URL");
+    const change=(value:string)=>fireEvent.change(url,{target:{value}});
+    change("example");change("");
+    expect(sectionSave()).toBeDisabled();expect(draftSave()).toBeDisabled();
+    change("https://example.org");
+    await act(async()=>{fireEvent.click(sectionSave());});
+    expect(screen.getByText("✓ Saved")).toBeVisible();
+    change("");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(sectionSave()).toBeDisabled();expect(draftSave()).toBeDisabled();
+    expect(screen.getByLabelText("DOI or URL")).toHaveValue("");
+    expect(mutateProtocol).toHaveBeenCalledTimes(1);
+  });
 });

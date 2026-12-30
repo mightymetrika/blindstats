@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import {afterEach,expect,it,vi} from "vitest";
-import {cleanup,render,screen,fireEvent,waitFor,within} from "@testing-library/react";
+import {act,cleanup,render,screen,fireEvent,waitFor,within} from "@testing-library/react";
 import {ProtocolWorkspace} from "./ProtocolWorkspace";
 import {emptyProtocol,type Workspace} from "@/lib/protocol/model";
 import {upgradeProtocol,type Entry} from "@/lib/protocol/structured";
@@ -132,5 +132,68 @@ it("offers the phase detour at the empty list and returns with timing intact",()
   fireEvent.click(jump);
   fireEvent.click(screen.getByRole("button",{name:"Return to assessment occasion"}));
   expect(screen.getByLabelText("Offset in calendar days")).toHaveValue(1.5);
+  expect(mutateProtocol).not.toHaveBeenCalled();
+});
+
+it("saves typed classifications once, retaining other edits and pending roles after a rejected attempt",async()=>{
+  vi.mocked(mutateProtocol).mockResolvedValueOnce({ok:false,message:"Save rejected."}).mockResolvedValueOnce({ok:true,revision:3});
+  setup();edit();
+  const rationale=screen.getByLabelText("Background and rationale",{selector:"textarea"});
+  fireEvent.change(rationale,{target:{value:"Local only"}});
+  select("team");
+  fireEvent.click(screen.getByText("+ Add planned team member"));
+  const role=screen.getByLabelText("Add research roles");
+  fireEvent.change(role,{target:{value:"Coordinator"}});
+  select("questions");
+  const section=questionSection();
+  const [first,second]=section.getAllByLabelText("Add classification");
+  fireEvent.change(first,{target:{value:"  Secondary  "}});
+  fireEvent.change(second,{target:{value:"Custom"}});
+  expect(section.queryByText(/Pending tag\. Press/)).toBeNull();
+  expect(screen.getByRole("button",{name:"Save draft"})).toBeDisabled();
+  expect(mutateProtocol).not.toHaveBeenCalled();
+  // Flush each mocked save transition before checking the next action.
+  const top=section.getByRole("button",{name:/^Save section:/});
+  const retry=section.getByRole("button",{name:/^Save section at end:/});
+  await act(async()=>{fireEvent.click(top);});
+  expect(screen.getByText("Save rejected.")).toBeInTheDocument();
+  expect(mutateProtocol).toHaveBeenCalledTimes(1);
+  expect(first).toHaveValue("  Secondary  ");
+  expect(second).toHaveValue("Custom");
+  expect(retry).toBeEnabled();
+  await act(async()=>{fireEvent.click(retry);});
+  expect(first).toHaveValue("");
+  expect(second).toHaveValue("");
+  expect(section.getByLabelText("Remove tag Secondary")).toBeInTheDocument();
+  expect(section.getByRole("button",{name:/^Save section:/})).toBeDisabled();
+  expect(mutateProtocol).toHaveBeenCalledTimes(2);
+  for(const [,op] of vi.mocked(mutateProtocol).mock.calls){
+    if(op.kind!=="save")throw new Error("Expected a save");
+    expect(op.revision).toBe(2);
+    const doc=upgradeProtocol(op.content);
+    expect(doc.background.fields.rationale).toBe("Current rationale");
+    expect(doc.team.records).toHaveLength(0);
+    expect(doc.questions.records[0].values.classification).toEqual(["Primary","Secondary"]);
+    expect(doc.questions.records[1].values.classification).toEqual(["Custom"]);
+  }
+  select("team");expect(role).toHaveValue("Coordinator");
+  select("background");expect(rationale).toHaveValue("Local only");
+});
+
+it("locates an invalid tag after valid input and preserves explicit Add",async()=>{
+  setup();edit();select("questions");
+  const section=questionSection();
+  const [first,second]=section.getAllByLabelText("Add classification");
+  second.closest("details")!.open=true;
+  fireEvent.change(second,{target:{value:"Secondary"}});
+  fireEvent.click(within(second.closest("details")!).getByRole("button",{name:"Add"}));
+  fireEvent.change(first,{target:{value:"Exploratory"}});
+  fireEvent.change(second,{target:{value:"Secondary"}});
+  second.closest("details")!.open=false;
+  expect(section.getByRole("button",{name:/^Save section:/})).toBeDisabled();
+  fireEvent.click(section.getAllByText(/Find pending tag/)[0]);
+  await waitFor(()=>expect(second).toHaveFocus());
+  expect(second).toHaveValue("Secondary");
+  expect(first).toHaveValue("Exploratory");
   expect(mutateProtocol).not.toHaveBeenCalled();
 });

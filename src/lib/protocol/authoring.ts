@@ -19,7 +19,7 @@ export function sectionCandidate(saved:StructuredProtocol,working:StructuredProt
   return {...saved,[key]:working[key]};
 }
 export function sectionDirty(saved:StructuredProtocol,working:StructuredProtocol,key:string){return canonical(saved[key])!==canonical(working[key]);}
-// Tag input is intentionally transient until explicitly added. It must not disappear silently on Save.
+// Save draft requires explicit resolution. Section saves stage tags separately.
 export type TagDrafts=Record<string,string>;
 export function pendingTags(tags:TagDrafts,content:Protocol,section?:string){
   const ids=new Set(Object.entries(content).filter(([key])=>!section||key===section).flatMap(([,s])=>isStructured(s)?s.records.map(e=>e.id):[]));
@@ -34,4 +34,36 @@ export function sectionError(saved:StructuredProtocol,working:StructuredProtocol
   if(issue.includes("reference points")&&workingIssue?.includes("reference points"))return issue;
   if(issue.includes("reference points")||!workingIssue)return `${issue} Save the related section first, or use Save draft to save linked changes together.`;
   return issue;
+}
+
+export function tagError(existing:string[],input:string){
+  const value=input.trim();
+  if(!value)return null;
+  if(existing.includes(value))return "Already added. Clear the duplicate.";
+  if(existing.length>=50)return "50 tags added. Remove one or clear this value.";
+  if(value.length>200||value.includes("\u0000"))return "Enter a valid tag of up to 200 characters.";
+  return null;
+}
+
+// Stage only the requested section. Keep the original inputs until the server confirms the revision.
+export function prepareSection(saved:StructuredProtocol,working:StructuredProtocol,key:string,tags:TagDrafts){
+  const section=working[key];
+  const consumed:string[]=[];
+  const records=[...section.records];
+  for(const [index,entry] of records.entries()){
+    for(const [field,spec] of Object.entries(RECORDS[entry.kind].fields)){
+      if(spec.type!=="tags")continue;
+      const id=entry.id+":"+field;
+      const value=tags[id]?.trim();
+      if(!value)continue;
+      const current=entry.values[field];
+      const existing=Array.isArray(current)?current:[];
+      const issue=tagError(existing,value);
+      if(issue)return {error:spec.label+" — "+issue,fieldId:id};
+      records[index]={...entry,values:{...records[index].values,[field]:[...existing,value]}};
+      consumed.push(id);
+    }
+  }
+  const next=consumed.length?{...working,[key]:{...section,records}}:working;
+  return {error:sectionError(saved,next,key),candidate:sectionCandidate(saved,next,key),consumed};
 }

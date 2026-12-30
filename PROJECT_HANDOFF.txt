@@ -1,3 +1,22 @@
+# v69 Protocol authoring | Development checkpoint 01a and 02 | 2026-12-30
+
+Parent 2444578bc7a05287f1f928c07b45111db373c877. Production remains v68 bda04c1.
+M-L and M-K are implemented and verified offline. See docs/monday-think-aloud-v68.md
+revision 13 for behavior, test changes and remaining acceptance work.
+
+01a includes valid typed tags in Save section. Save draft retains explicit tag
+resolution. Windows passed 111/111 after synchronizing the retry test with
+React. 02 omits untouched new literature references on save and uses compact
+save confirmations. Windows passed 114/114. All 456 fingerprints verified
+at each Windows checkpoint. The cumulative offline suite passed 953/953.
+Five application and test files changed across the two increments.
+
+No hosted verification, deployment or database change in this checkpoint.
+Future DevTools acceptance should check persistence after reload, section
+isolation and preserved records. Leave archived v68 fixtures untouched.
+Narrative repetition and assessment scheduling remain proposals. No further
+implementation or release scope is established.
+
 # v68 Study dashboard simplification | Production release
 
 Verified at 2026-12-30T01:56:19.356Z. Live https://blindstats.com

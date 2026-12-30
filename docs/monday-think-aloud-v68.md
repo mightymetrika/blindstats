@@ -1,6 +1,20 @@
 # BlindStats | Monday researcher assessment
 
-28 December 2026 · Revision 12 · v68 released 2026-12-30
+28 December 2026 · Revision 13 · Updated 30 December 2026
+
+## v69 Protocol authoring · Development checkpoint 01a and 02
+
+**M-L · M04, M06–07, M15.** Both Save section buttons include valid typed tags from the selected section. Enter, Add and Clear pending tag remain available. Invalid input retains targeted recovery. Save draft still requires explicit resolution of pending tags. Unrelated edits remain local. Section and draft success use a compact ✓ Saved status with accessible context. Errors and commitment confirmations retain dismissal. Save guidance is shorter and the sensitive-data warning remains. No sticky actions were added.
+
+**M-K · M05.** Section and draft saves omit only untouched, newly opened literature reference rows. Partial references remain. Clearing an edited or saved record requires explicit resolution. Existing validation and link checks remain in force. A failed save preserves the visible inputs.
+
+**Evidence.** Offline 01 passed 950/950. Windows 01 failed one retry assertion while the save was still pending. 01a awaited both React transitions with unchanged application code and passed 111/111 focused tests on Windows. Offline 02 passed 953/953 and Windows passed 114/114 focused tests. Both Windows runs verified 456 paths, lint, route types and TypeScript. The revised assertions cover valid section saves and quiet success in place of the old blocking and dismissal expectations. Draft blocking, rejection recovery and commitment feedback remain tested.
+
+Synthetic Chromium comparisons with compiled CSS covered 12 pairs for 01 and 24 for 02 at 320, 390 and 1280 px. The 02 comparisons showed no page overflow. Minor border rendering differences at 390 px did not change error controls. Persistence and refreshed data were simulated. Hosted acceptance and independent visual review remain outstanding. Keep local pictures and researcher material outside the repository.
+
+M-A through M-D, M-M and M-O remain open. Review repetition and optional scheduling before reconsidering midsection reach. Project publications remains a separate decision.
+
+## v68 release · Revision 12 · 30 December 2026
 
 **Production verified.** [Development acceptance record](acceptance-v68.md) · Application bda04c17590124476730b0c9787a85059061df55 · Deployment dpl_13NAzW7XWpZxouMcHpMZ9VRBkF3a
 
