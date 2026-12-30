@@ -27,6 +27,40 @@ function Tags({fieldLabel,value,input,onInput,onChange,disabled}:{fieldLabel:str
 function usesSchedule(entry:Entry) {
  return entry.kind==="occasion" && ("assessmentAnchor" in entry.values || "offsetDays" in entry.values);
 }
+// Only explicit analysis links count. A hypothesis does not imply a link to its question.
+function AnalysisClassifications({entry,content,tags,disabled,onCopy}:{
+ entry:Entry;content:Protocol;tags:TagDrafts;disabled:boolean;onCopy:(values:string[])=>void;
+}){
+ const questions=content.questions;
+ const records=isStructured(questions)?questions.records:[];
+ const links=(field:string,kind:string)=>{
+   const ids=entry.values[field];
+   return Array.isArray(ids)?ids.map(id=>{
+     const source=records.find(row=>row.id===id&&row.kind===kind);
+     const values=source?.values.classification;
+     return {
+       id,label:source?authoringLabel(content,source):RECORDS[kind].label,
+       values:Array.isArray(values)?values:[],
+       pending:source?tags[id+":classification"]?.trim():"",
+       available:!!source
+     };
+   }):[];
+ };
+ const sources=[...links("questions","question"),...links("hypotheses","hypothesis")];
+ if(!sources.length)return null;
+ const shared=sources[0].values;
+ const canCopy=!entry.values.classification&&!tags[entry.id+":classification"]&&shared.length>0&&
+   sources.every(s=>s.available&&!s.pending&&s.values.length===shared.length&&shared.every(tag=>s.values.includes(tag)));
+ return <div className="space-y-2 border-l-2 border-black/20 pl-3 text-sm dark:border-white/30">
+   {sources.map(s=><p key={s.id}>
+     <span className="font-medium">{s.label}</span> · {s.available?s.values.join(", ")||(s.pending?"":"Unclassified"):"Unavailable"}
+     {s.pending&&<span>{s.values.length?" · ":""}Pending: {s.pending}</span>}
+   </p>)}
+   {canCopy&&<button type="button" disabled={disabled} className={button}
+     onClick={()=>onCopy([...shared])}>Use linked classification</button>}
+ </div>;
+}
+
 // Keep the ordinal and add distinguishing context only for collisions.
 function variableContext(entry:Entry, records:Entry[]) {
  if(entry.kind!=="variable" || !records.some(other=>other.id!==entry.id && other.kind==="variable" && other.name.trim()===entry.name.trim())) return "";
@@ -117,6 +151,11 @@ export function StructuredEditor({returnToOccasion,visitPhases,suggestions,secti
  const context=variableContext(r,section.records);
  const child=childrenByKind[r.kind];const linked=child?section.records.filter(e=>e.kind===child.kind&&Array.isArray(e.values[child.field])&&(e.values[child.field] as string[]).includes(r.id)):[];
  const renderValue=([key,f]:[string,FieldSpec])=>{const control=<ValueEditor visitPhases={visitPhases} fieldKey={key} key={key} spec={f} value={r.values[key]} content={content} entry={r} members={members} disabled={disabled} tagInput={tags[`${r.id}:${key}`]??""} onTagInput={v=>onTagChange(`${r.id}:${key}`,v)} onChange={v=>{const values={...r.values};if(v===undefined)delete values[key];else values[key]=v;recordChange({...r,values});}}/>;
+   if(r.kind==="analysis"&&key==="classification"&&(r.values.questions||r.values.hypotheses))return <div key={key} className="space-y-2">
+     {control}
+     <AnalysisClassifications entry={r} content={content} tags={tags} disabled={disabled}
+       onCopy={classification=>recordChange({...r,values:{...r.values,classification}})}/>
+   </div>;
    return r.kind==="outcome"&&key==="definition" ? <div key={key}>{control}
      <p className={muted+" mt-1"}>For a derived outcome, specify the calculation and time window.</p>
    </div> : control;
@@ -130,13 +169,15 @@ export function StructuredEditor({returnToOccasion,visitPhases,suggestions,secti
  const classes=source?.values.classification;
  const designField=designs.length?designLinkField[r.kind]:undefined;
  const referenceFields=Object.entries(spec.fields).filter(([,f])=>f.type==="refs");
- return <details data-entry-id={r.id} tabIndex={-1} key={r.id} className="rounded-lg border border-black/10 p-3 dark:border-white/15" ref={node=>{if(node&&r.id===newEntry&&!node.dataset.newEntryOpened){node.dataset.newEntryOpened="true";node.open=true;node.querySelector<HTMLInputElement>('input[data-entry-name]')?.focus();}}}><summary className="cursor-pointer text-sm font-medium">{recordLabel(r)}{context&&<span className={muted+" line-clamp-2 font-normal"}>{context}</span>}{linked.length>0&&<span className={muted}> · {linked.length} linked {(linked.length===1?RECORDS[child.kind].label:groupLabel(RECORDS[child.kind].label)).toLowerCase().replace("assignment stratum","stratum").replace("assignment strata","strata")}</span>}</summary><div className="mt-3 grid gap-3"><label className={label}>{spec.label} name<input data-entry-name="true" className={field} disabled={disabled} maxLength={200} placeholder="Short label (optional)" value={r.name} onChange={e=>recordChange({...r,name:e.target.value})}/></label>{source&&<div className="space-y-2 text-sm">
-   <p>Linked to {authoringLabel(content,source)}. Choose the hypothesis classification independently.</p>
-   <div className="flex flex-wrap gap-2">
+ return <details data-entry-id={r.id} tabIndex={-1} key={r.id} className="rounded-lg border border-black/10 p-3 dark:border-white/15" ref={node=>{if(node&&r.id===newEntry&&!node.dataset.newEntryOpened){node.dataset.newEntryOpened="true";node.open=true;node.querySelector<HTMLInputElement>('input[data-entry-name]')?.focus();}}}><summary className="cursor-pointer text-sm font-medium">{recordLabel(r)}{context&&<span className={muted+" line-clamp-2 font-normal"}>{context}</span>}{linked.length>0&&<span className={muted}> · {linked.length} linked {(linked.length===1?RECORDS[child.kind].label:groupLabel(RECORDS[child.kind].label)).toLowerCase().replace("assignment stratum","stratum").replace("assignment strata","strata")}</span>}</summary><div className="mt-3 grid gap-3">
+ {source&&<div className="space-y-2 text-sm">
+   <p>Linked to {authoringLabel(content,source)}</p>
+   <div className="flex flex-wrap gap-2 empty:hidden">
     {!r.name&&source.name.trim()&&<button type="button" className={button} disabled={disabled} onClick={()=>recordChange({...r,name:source.name})}>Use question name: {source.name}</button>}
     {!r.values.classification&&!tags[r.id+":classification"]&&Array.isArray(classes)&&classes.length>0&&<button type="button" className={button} disabled={disabled} onClick={()=>recordChange({...r,values:{...r.values,classification:[...classes]}})}>Use question classification: {classes.join(", ")}</button>}
    </div>
  </div>}
+ <label className={label}>{spec.label} name<input data-entry-name="true" className={field} disabled={disabled} maxLength={200} placeholder="Short label (optional)" value={r.name} onChange={e=>recordChange({...r,name:e.target.value})}/></label>
  {linkedQuestions.map(q=>{
    const wording=<p className="whitespace-pre-wrap text-sm">{String(q.values.question)}</p>;
    const title=authoringLabel(content,q);

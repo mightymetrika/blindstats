@@ -1,6 +1,20 @@
 # BlindStats | Monday researcher assessment
 
-28 December 2026 · Revision 14 · Updated 30 December 2026
+28 December 2026 · Revision 15 · Updated 30 December 2026
+
+## v69 Protocol authoring · Development checkpoint 05 and 06
+
+**M-M · M08.** With one linked question, the existing name and classification actions appear above the hypothesis name. Researchers can reuse either value independently. The original question wording remains visible. Multiple links do not select a source automatically.
+
+**M-C · M27–28.** Analysis entries show the classifications of directly linked questions and hypotheses. A hypothesis does not implicitly add its question. The researcher can copy tags once into an empty analysis when every source has the same nonempty set and no classification input is pending. Missing, unclassified or conflicting sources prevent copying. An intentional Secondary analysis of a Primary question remains valid. No automatic synchronization or warning was introduced. The comparison takes additional space for each link. It reflects working values, so saving Analysis alone does not save edits to Questions.
+
+**M-O · M23.** The desktop sidebar now reserves 1rem for clearance by extending into the existing column gap. All eleven cards retain their measured dimensions and the editor stays in place. Native scrolling, sticky positioning and the compact selector remain available. The observed inner clearance increased from zero to 16 CSS pixels at the default font size.
+
+**Offline evidence.** Each increment passed 967/967 regression tests and 128/128 focused Windows tests. Both Windows installations verified 456 paths, lint, route type generation and TypeScript. Synthetic Chromium views with compiled CSS covered 33 pairs for 05 and 16 for 06. Keyboard traversal in both directions and wheel scrolling passed. Compact views at 320, 390 and 1023 px matched pixel for pixel. The tall desktop view differed by one RGB level at ten edge pixels.
+
+**Pending.** The browser used a persistent scrollbar. Overlay behavior and 125% zoom were simulated. Verify native Windows scrolling and zoom during acceptance. Review 01a–06 together before planning hosted persistence, permissions, recovery and export checks. Midsection save reach and Project publications remain separate decisions. Evidence stays outside the repository.
+
+## Revision 14 · 30 December 2026
 
 ## v69 Protocol authoring · Development checkpoint 03 and 04
 

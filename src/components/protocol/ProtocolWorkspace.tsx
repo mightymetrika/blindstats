@@ -266,7 +266,7 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
       {editing&&writable&&<p className={`${muted} mt-4`}>Do not enter participant data, allocation secrets or blinding mappings.</p>}
     </section>
     <div className="grid items-start gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
-      <aside id={`${navigationId}-sections`} className="min-w-0 scroll-mt-6 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto">
+      <aside id={`${navigationId}-sections`} className="min-w-0 scroll-mt-6 lg:sticky lg:top-8 lg:-mr-4 lg:pr-4 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto">
         <label className="grid gap-1 text-sm font-medium lg:hidden">Protocol section<select aria-label="Protocol section" className={field} value={selected} disabled={pending} onChange={e=>selectSection(e.target.value)}>{sectionStates.map(({s,status,changed,localError,rejected})=><option key={s.key} value={s.key}>{s.label} — {status}{changed?" · Unsaved changes":""}{localError||rejected?" · Needs attention":""}</option>)}</select></label>
         <nav aria-label="Protocol sections" className="hidden flex-col gap-2 lg:flex">
           {sectionStates.map(({s,changed,localError,status,rejected})=>{

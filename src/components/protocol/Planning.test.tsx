@@ -366,3 +366,131 @@ it("unlinks only the chosen same-name component, preserves siblings and retries 
   select("background");
   expect(screen.getByLabelText("Background and rationale",{selector:"textarea"})).toHaveValue("Keep local");
 });
+
+function comparisonFixture(){
+  const state=fixture(),doc=upgradeProtocol(state.draft!.content);
+  const [question,other,hypothesis]=doc.questions.records;
+  question.name="Card Theme";
+  hypothesis.name="Card Theme";
+  hypothesis.values.classification=["Primary"];
+  const analysis:Entry={id:crypto.randomUUID(),kind:"analysis",name:"Card Theme",notes:"",extras:[],
+    values:{questions:[question.id],hypotheses:[hypothesis.id],estimand:"Difference in means"}};
+  doc.analysis.status="specified";doc.analysis.records=[analysis];
+  state.draft!.content=doc;
+  return {state,question,other,hypothesis,analysis};
+}
+function editAnalysis(state:Workspace,analysis:Entry){
+  setup(state);edit();select("analysis");
+  return openRow(analysis);
+}
+
+it("places independent question actions above the hypothesis name and preserves the wording",()=>{
+  const {state,hypothesis}=comparisonFixture();
+  hypothesis.name="";delete hypothesis.values.classification;
+  setup(state);edit();select("questions");
+  const row=openRow(hypothesis);
+  const name=row.getByLabelText("Hypothesis name");
+  const useName=row.getByText("Use question name: Card Theme");
+  const useClass=row.getByText("Use question classification: Primary");
+  for(const action of [useName,useClass]){
+    expect(action).toBeVisible();
+    expect(action.compareDocumentPosition(name)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
+  fireEvent.click(useClass);
+  expect(name).toHaveValue("");
+  fireEvent.click(useName);
+  expect(name).toHaveValue("Card Theme");
+  expect(row.getByLabelText("Remove tag Primary")).toBeVisible();
+  expect(row.getByText("How often?")).toBeVisible();
+  expect(mutateProtocol).not.toHaveBeenCalled();
+});
+
+it("copies matching tag sets once on request and never synchronizes later source edits",async()=>{
+  const {state,question,hypothesis,analysis}=comparisonFixture();
+  question.values.classification=["Primary","Custom"];
+  hypothesis.values.classification=["Custom","Primary"];
+  vi.mocked(mutateProtocol).mockResolvedValue({ok:true,revision:3});
+  const row=editAnalysis(state,analysis);
+  expect(row.getByLabelText("Add classification")).toHaveValue("");
+  fireEvent.click(row.getByText("Use linked classification"));
+  expect(row.queryByText("Use linked classification")).toBeNull();
+  select("questions");
+  fireEvent.click(openRow(question).getByLabelText("Remove tag Primary"));
+  select("analysis");
+  expect(row.getByLabelText("Remove tag Primary")).toBeVisible();
+  expect(row.getByLabelText("Remove tag Custom")).toBeVisible();
+  expect(mutateProtocol).not.toHaveBeenCalled();
+  await act(async()=>{fireEvent.click(screen.getByLabelText("Save section: Analysis plan"));});
+  const op=vi.mocked(mutateProtocol).mock.calls[0][1];
+  if(op.kind!=="save")throw Error("Expected save");
+  expect(upgradeProtocol(op.content).analysis.records[0].values).toEqual({...analysis.values,classification:["Primary","Custom"]});
+  expect(op.content.questions).toEqual(state.draft!.content.questions);
+});
+
+it("shows both linked sources and accepts an intentional Secondary classification",async()=>{
+  const {state,analysis}=comparisonFixture();
+  vi.mocked(mutateProtocol).mockResolvedValue({ok:true,revision:3});
+  const row=editAnalysis(state,analysis);
+  for(const label of ["Research question: Card Theme","Hypothesis: Card Theme"]){
+    expect(row.getByText(label,{selector:"span"}).parentElement).toHaveTextContent("Primary");
+  }
+  fireEvent.change(row.getByLabelText("Add classification"),{target:{value:"Secondary"}});
+  expect(row.queryByText("Use linked classification")).toBeNull();
+  await act(async()=>{fireEvent.click(screen.getByLabelText("Save section: Analysis plan"));});
+  expect(row.getByLabelText("Remove tag Secondary")).toBeVisible();
+  expect(row.queryByText("Use linked classification")).toBeNull();
+  const op=vi.mocked(mutateProtocol).mock.calls[0][1];
+  if(op.kind!=="save")throw Error("Expected save");
+  expect(op.content.questions).toEqual(state.draft!.content.questions);
+  expect(upgradeProtocol(op.content).analysis.records[0].values.classification).toEqual(["Secondary"]);
+  expect(exportReport({...state,draft:{...state.draft!,content:op.content}},"synthetic","draft")).toContain("Secondary");
+});
+
+it("keeps mixed and unclassified same-name sources separate and updates on unlink",()=>{
+  const {state,question,other,hypothesis,analysis}=comparisonFixture();
+  other.name=question.name;
+  analysis.values.questions=[question.id,other.id];
+  hypothesis.values.classification=["Exploratory"];
+  const row=editAnalysis(state,analysis);
+  expect(row.getByText("Research question: Card Theme (1)",{selector:"span"}).parentElement).toHaveTextContent("Primary");
+  expect(row.getByText("Research question: Card Theme (2)",{selector:"span"}).parentElement).toHaveTextContent("Unclassified");
+  expect(row.getByText("Hypothesis: Card Theme",{selector:"span"}).parentElement).toHaveTextContent("Exploratory");
+  expect(row.queryByText("Use linked classification")).toBeNull();
+  fireEvent.click(row.getByLabelText("Research question: Card Theme (2)"));
+  expect(row.queryByText("Use linked classification")).toBeNull();
+  fireEvent.click(row.getByLabelText("Hypothesis: Card Theme"));
+  expect(row.getByText("Use linked classification")).toBeVisible();
+  fireEvent.click(row.getByLabelText("Research question: Card Theme (1)"));
+  expect(row.queryByText("Use linked classification")).toBeNull();
+  expect(mutateProtocol).not.toHaveBeenCalled();
+});
+
+it("uses direct links only and protects pending source classifications",()=>{
+  const {state,hypothesis,analysis}=comparisonFixture();
+  delete analysis.values.questions;
+  const row=editAnalysis(state,analysis);
+  expect(row.queryByText("Research question: Card Theme",{selector:"span"})).toBeNull();
+  expect(row.getByText("Use linked classification")).toBeVisible();
+  select("questions");
+  fireEvent.change(openRow(hypothesis).getByLabelText("Add classification"),{target:{value:"Exploratory"}});
+  select("analysis");
+  expect(row.getByText(/Pending: Exploratory$/)).toBeVisible();
+  expect(row.queryByText("Use linked classification")).toBeNull();
+  expect(mutateProtocol).not.toHaveBeenCalled();
+});
+
+it("withholds reuse if a matching source is missing its classification or removed",()=>{
+  const {state,hypothesis,analysis}=comparisonFixture();
+  delete hypothesis.values.classification;
+  const row=editAnalysis(state,analysis);
+  expect(row.getByText("Hypothesis: Card Theme",{selector:"span"}).parentElement).toHaveTextContent("Unclassified");
+  expect(row.queryByText("Use linked classification")).toBeNull();
+  select("questions");
+  const confirm=vi.spyOn(window,"confirm").mockReturnValue(true);
+  try{fireEvent.click(openRow(hypothesis).getByText("Remove entry"));}finally{confirm.mockRestore();}
+  select("analysis");
+  expect(row.getByText("Hypothesis",{selector:"span"}).parentElement).toHaveTextContent("Unavailable");
+  expect(row.queryByText("Use linked classification")).toBeNull();
+  expect(screen.getByRole("button",{name:"Save draft"})).toBeDisabled();
+  expect(mutateProtocol).not.toHaveBeenCalled();
+});

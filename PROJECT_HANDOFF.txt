@@ -1,3 +1,20 @@
+# v69 Protocol authoring | Development checkpoint 05 and 06 | 2026-12-30
+
+Parent 5c2f8b6a16f6af0fec7b519f47117871e7d6d574. Production remains v68 bda04c1.
+05 moves the existing hypothesis copy actions above the name and shows direct
+question and hypothesis classifications alongside the analysis classification.
+Copying is optional and never synchronizes later edits. 06 gives the desktop
+sidebar scrollbar room in the existing column gap. Two application files
+and one test file changed. See docs/monday-think-aloud-v68.md revision 15.
+
+Each increment passed 967/967 offline and 128/128 focused tests on Windows.
+Each Windows run verified 456 paths, lint, route types and TypeScript.
+The overlay scrollbar was simulated. Native Windows visual checks remain open.
+Recommended next step is independent visual and usability review of 01a–06
+before a focused DevTools assignment. Hosted acceptance is pending.
+This checkpoint covers source and documentation only. No deployment,
+database change or hosted execution was authorized.
+
 # v69 Protocol authoring | Development checkpoint 03 and 04 | 2026-12-30
 
 Parent 59ca1930384c4deef82267894af92201d836b1e9. Production remains v68 bda04c1.
