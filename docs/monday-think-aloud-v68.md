@@ -1,6 +1,18 @@
 # BlindStats | Monday researcher assessment
 
-28 December 2026 · Revision 15 · Updated 30 December 2026
+28 December 2026 · Revision 16 · Updated 30 December 2026
+
+## v69 Protocol authoring · Development checkpoint 07
+
+**M-L · F01.** The independent review of 41 matched pairs recommended Development acceptance with two checks. In offline W03 and W09 on 3a2ebed, DevTools reproduced an invisible rejection and dismissal when the lower Save section button sat 12 CSS pixels above the viewport edge. At 390 px only three pixels of the success cue were visible. Focus fell back to the document. A researcher could miss the result and repeat an edit.
+
+**Correction.** The lower action reveals only the clipped part of the existing status or error container. Rejection restores focus to the available retry button. Dismissal returns there too. Success focuses the saved status without adding a Tab stop. Later interaction while waiting takes priority. Both save locations, wording, tag handling, section scope and revision checks remain intact.
+
+**Evidence.** Eight matched offline Chromium pairs covered edge and centered controls, rejection and explicit retry at 1280 × 900 and 390 × 844. All corrected outcomes and dismissal controls were visible. Centered results required no additional application scroll. The unrelated edit survived and Secondary appeared once after reopening simulated storage. At 320 px the keyboard dismissal and delayed-response checks passed. A jsdom focus assumption failed in the initial test setup. The installer restored the baseline. After modeling browser focus loss explicitly, regression passed 971/971. Windows passed 132/132 Protocol tests including four new cases, lint, route types, TypeScript and all 456 path checks.
+
+**Boundaries.** On the parent, F02 passed simulated reassignment, rename and historical integrity checks. Edge confirmed sidebar clearance at 100% with a reserved scrollbar. Native 125% zoom and overlay rendering remain inconclusive. No sidebar or duplicate-label changes in 07. Retest the corrected lower controls offline in Windows Edge, then use refreshed pins for separately authorized hosted success, access, persistence and export checks. Screen-reader speech and physical mobile keyboards remain unverified. No live acceptance has run.
+
+## Revision 15 · 30 December 2026
 
 ## v69 Protocol authoring · Development checkpoint 05 and 06
 

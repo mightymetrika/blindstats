@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import {afterEach,expect,it,vi} from "vitest";
+import {afterEach,describe,expect,it,vi} from "vitest";
 import {act,cleanup,render,screen,fireEvent,waitFor,within} from "@testing-library/react";
 import {ProtocolWorkspace} from "./ProtocolWorkspace";
 import {emptyProtocol,type Workspace} from "@/lib/protocol/model";
@@ -493,4 +493,82 @@ it("withholds reuse if a matching source is missing its classification or remove
   expect(row.queryByText("Use linked classification")).toBeNull();
   expect(screen.getByRole("button",{name:"Save draft"})).toBeDisabled();
   expect(mutateProtocol).not.toHaveBeenCalled();
+});
+
+describe("lower section save feedback",()=>{
+  function begin(){
+    setup();edit();
+    const background=screen.getByLabelText("Background and rationale",{selector:"textarea"});
+    fireEvent.change(background,{target:{value:"Keep this local"}});
+    select("questions");
+    const input=questionSection().getAllByLabelText("Add classification")[0];
+    input.closest("details")!.open=true;
+    fireEvent.change(input,{target:{value:"Secondary"}});
+    const save=questionSection().getByRole("button",{name:/^Save section at end:/});
+    save.focus();
+    return {save,input,background,area:within(save.parentElement!.parentElement!)};
+  }
+  afterEach(()=>vi.restoreAllMocks());
+
+  it("reveals the full rejection and clipped success, restores focus and saves typed text once",async()=>{
+    vi.mocked(mutateProtocol).mockResolvedValueOnce({ok:false,message:"Save rejected."}).mockResolvedValueOnce({ok:true,revision:3});
+    const {save,input,background,area}=begin();
+    const scroll=vi.spyOn(window,"scrollBy").mockImplementation(()=>{});
+    vi.spyOn(HTMLElement.prototype,"getBoundingClientRect").mockImplementation(function(this:HTMLElement){
+      const extra=this.getAttribute("role")==="status"?17:this.querySelector('[role="alert"]')?113:0;
+      return new DOMRect(0,window.innerHeight-10,180,10+extra);
+    });
+    await act(async()=>{fireEvent.click(save);});
+    expect(area.getByRole("alert")).toHaveTextContent("Save rejected.");
+    expect(scroll).toHaveBeenCalledWith(0,113);
+    expect(save).toHaveFocus();
+    expect(input).toHaveValue("Secondary");
+    const dismiss=area.getByRole("button",{name:"Dismiss feedback"});
+    dismiss.focus();fireEvent.click(dismiss);
+    expect(save).toHaveFocus();
+    await act(async()=>{fireEvent.click(save);});
+    expect(scroll).toHaveBeenCalledTimes(2);
+    expect(scroll).toHaveBeenLastCalledWith(0,17);
+    expect(area.getByRole("status")).toHaveFocus();
+    expect(input).toHaveValue("");
+    expect(background).toHaveValue("Keep this local");
+    expect(mutateProtocol).toHaveBeenCalledTimes(2);
+    for(const [,op] of vi.mocked(mutateProtocol).mock.calls){
+      if(op.kind!=="save")throw Error("Expected a section save");
+      expect(op.revision).toBe(2);
+      expect(op.content.background.fields.rationale).toBe("Current rationale");
+      expect(upgradeProtocol(op.content).questions.records[0].values.classification).toEqual(["Primary","Secondary"]);
+    }
+  });
+
+  it("leaves visible results in place",async()=>{
+    vi.mocked(mutateProtocol).mockResolvedValueOnce({ok:true,revision:3});
+    const {save,area}=begin();
+    const scroll=vi.spyOn(window,"scrollBy").mockImplementation(()=>{});
+    vi.spyOn(HTMLElement.prototype,"getBoundingClientRect").mockReturnValue(new DOMRect(10,250,180,38));
+    await act(async()=>{fireEvent.click(save);});
+    expect(area.getByRole("status")).toHaveFocus();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it.each(["focus","wheel"])("yields to later %s activity while a save is pending",async activity=>{
+    let finish!:()=>void;
+    vi.mocked(mutateProtocol).mockImplementationOnce(()=>new Promise(resolve=>{
+      finish=()=>resolve({ok:false,message:"Save rejected."});
+    }));
+    const {save,area,input}=begin();
+    const scroll=vi.spyOn(window,"scrollBy").mockImplementation(()=>{});
+    vi.spyOn(HTMLElement.prototype,"getBoundingClientRect").mockReturnValue(new DOMRect(0,window.innerHeight,200,80));
+    // jsdom keeps focus when disabling a button. Simulate the browser fallback first.
+    if(activity==="wheel")save.blur();
+    fireEvent.click(save);
+    const link=area.getByText("Back to draft and version actions");
+    if(activity==="focus")link.focus();
+    else {expect(document.body).toHaveFocus();fireEvent.wheel(window);}
+    await act(async()=>{finish();});
+    expect(area.getByRole("alert")).toHaveTextContent("Save rejected.");
+    expect(input).toHaveValue("Secondary");
+    expect(scroll).not.toHaveBeenCalled();
+    expect(activity==="focus"?link:document.body).toHaveFocus();
+  });
 });

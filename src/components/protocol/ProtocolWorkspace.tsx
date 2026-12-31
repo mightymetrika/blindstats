@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { mutateProtocol } from "@/app/studies/[studyId]/protocol/actions";
 import { SECTIONS, STATUS_LABEL, emptyProtocol, addressedCount, timingNote, type Protocol, type Workspace, type Member } from "@/lib/protocol/model";
@@ -51,6 +51,16 @@ function AccessRow({member,disabled,onSave}:{member:Member;disabled:boolean;onSa
   const [access,setAccess]=useState<"none"|"reader"|"editor">(member.access==="editor"||member.access==="reader"?member.access:"none");
   return <div className="flex flex-wrap items-center justify-between gap-2 py-3"><span className="break-all text-sm">{member.name}</span>{member.access==="administrator"||member.access==="restricted"?<span className={muted}>{member.access==="administrator"?"Administrator":"Restricted analyst access"}</span>:<div className="flex items-center gap-2"><select aria-label={`Protocol access for ${member.name}`} value={access} disabled={disabled} className={field} onChange={e=>setAccess(e.target.value as typeof access)}><option value="none">No access</option><option value="reader">Reader</option><option value="editor">Editor</option></select><button className={secondary} disabled={disabled||access===member.access} onClick={()=>onSave(access)}>Save access</button></div>}</div>;
 }
+// The lower actions can sit at the viewport edge. Leave already visible results still.
+function revealSectionResult(result:HTMLElement){
+  const {top,bottom}=result.getBoundingClientRect();
+  const viewport=window.visualViewport;
+  const start=viewport?.offsetTop??0;
+  const end=start+(viewport?.height??window.innerHeight);
+  if(top<start)window.scrollBy(0,Math.floor(top-start));
+  else if(bottom>end)window.scrollBy(0,Math.ceil(bottom-end));
+}
+
 export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;initial:Workspace;suggestions?:CollectionNames}){
   const router=useRouter();
   const [editing,setEditing]=useState(false);
@@ -85,6 +95,23 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
   const [reason,setReason]=useState("");
   const [message,setMessage]=useState<{error:boolean;text:string;scope:string;saved?:boolean}|null>(null);
   const [pending,startTransition]=useTransition();
+  const lowerSave=useRef<{button:HTMLButtonElement;watch:AbortController}|null>(null);
+  useEffect(()=>()=>lowerSave.current?.watch.abort(),[]);
+  useLayoutEffect(()=>{
+    const request=lowerSave.current;
+    if(!request||pending||!message)return;
+    lowerSave.current=null;
+    const {button,watch}=request;
+    if(watch.signal.aborted)return;
+    watch.abort();
+    if(message.scope!==`section:${selected}:end`||!button.isConnected)return;
+    if(document.activeElement!==document.body&&document.activeElement!==button)return;
+    const result=document.getElementById(`${navigationId}-lower-result`);
+    if(!result)return;
+    // Disabling the pending button drops focus. Restore retry, or the status after success.
+    (message.error&&!button.disabled?button:result).focus({preventScroll:true});
+    revealSectionResult(result);
+  },[message,pending,selected,navigationId]);
   const [versionLimit,setVersionLimit]=useState(10);
   const [timelineLimit,setTimelineLimit]=useState(20);
   const [kind,setKind]=useState<"milestone"|"deviation">("milestone");
@@ -165,10 +192,13 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
   };
   // Keep feedback in normal document flow near the action that produced it.
   const savedCue=(scope:string)=>message?.saved&&message.scope===scope?
-    <span role="status" className="text-sm font-medium text-green-700 dark:text-green-300">
+    <span role="status" {...(scope.endsWith(":end")?{id:`${navigationId}-lower-result`,tabIndex:-1}:{})} className="text-sm font-medium text-green-700 dark:text-green-300">
       <span aria-hidden="true">✓ Saved</span><span className="sr-only">{message.text}</span>
     </span>:null;
-  const feedback=(scope:string)=>message?.scope===scope&&!message.saved?<div className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-3 text-sm ${message.error?"border-red-500 text-red-700 dark:text-red-300":"border-black/15 dark:border-white/20"}`}><span role={message.error?"alert":"status"} className="min-w-0 flex-1 break-words">{message.text}</span><button type="button" className={secondary} onClick={()=>setMessage(null)}>Dismiss feedback</button></div>:null;
+  const feedback=(scope:string)=>message?.scope===scope&&!message.saved?<div {...(scope.endsWith(":end")?{id:`${navigationId}-lower-result`,tabIndex:-1}:{})} className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-3 text-sm ${message.error?"border-red-500 text-red-700 dark:text-red-300":"border-black/15 dark:border-white/20"}`}><span role={message.error?"alert":"status"} className="min-w-0 flex-1 break-words">{message.text}</span><button type="button" className={secondary} onClick={()=>{
+    if(scope.endsWith(":end"))document.getElementById(`${navigationId}-lower-save`)?.focus({preventScroll:true});
+    setMessage(null);
+  }}>Dismiss feedback</button></div>:null;
   const run=(operation:Parameters<typeof mutateProtocol>[1],success:string,onSuccess?:(result:Extract<Result,{ok:true}>)=>void,scope="draft")=>{
     setMessage(null);
     startTransition(async()=>{
@@ -180,13 +210,21 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
     });
   };
   const beginEdit=()=>{setPlaceholders(new Set());setReturnId("");document.getElementById(`${sectionId(selected)}-heading`)?.focus({preventScroll:true});const next=upgradeProtocol(saved);setContent(next);setEditBase(next);setEditRevision(initial.draft?.revision??0);setTags({});setEditing(true);setMessage(null);};
-  const saveDraft=(key?:string,atEnd=false)=>{
+  const saveDraft=(key?:string,lowerButton?:HTMLButtonElement)=>{
     if(pending||stale)return;
     const prepared=key?sectionStates.find(state=>state.s.key===key)?.prepared:undefined;
     if(key&&(!prepared?.candidate||prepared.error))return;
     const candidate=prepared?.candidate??savable;
     const error=structuredError(candidate,SECTIONS);
     if(error||(!key&&pendingTags(tags,content)))return;
+    if(lowerButton){
+      // A later interaction takes precedence over this save, even if focus returns to body.
+      const watch=new AbortController();
+      lowerSave.current={button:lowerButton,watch};
+      for(const type of ["focusin","pointerdown","keydown","wheel","touchmove","blur"]){
+        window.addEventListener(type,()=>watch.abort(),{signal:watch.signal,passive:true});
+      }
+    }
     run({kind:"save",revision:editRevision,content:candidate},key?`${SECTIONS.find(s=>s.key===key)?.label??key} saved.`:"Draft saved.",result=>{
       if(result.revision===undefined)throw new Error("Save revision unavailable.");
       setEditBase(candidate);setEditRevision(result.revision);
@@ -197,7 +235,7 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
         const consumed=new Set(prepared.consumed);
         setTags(previous=>Object.fromEntries(Object.entries(previous).filter(([id])=>!consumed.has(id))));
       }
-    },key?`section:${key}${atEnd?":end":""}`:"draft");
+    },key?`section:${key}${lowerButton?":end":""}`:"draft");
   };
   const cancelSection=(key:string)=>{
     if(pending)return;
@@ -293,7 +331,7 @@ export function ProtocolWorkspace({studyId,initial,suggestions}:{studyId:string;
                 }}/>
             </label>
           )}</div>;
-          const actions=(atEnd=false)=><div className="flex flex-wrap items-center gap-2"><button type="button" className={primary} disabled={pending||stale||!changed||!!localError} onClick={()=>saveDraft(s.key,atEnd)} aria-label={`${atEnd?"Save section at end":"Save section"}: ${s.label}`}>Save section</button><button type="button" className={secondary} disabled={pending||(!changed&&section===savable[s.key])} onClick={()=>cancelSection(s.key)} aria-label={`${atEnd?"Cancel section changes at end":"Cancel section changes"}: ${s.label}`}>Cancel changes</button>{savedCue(`section:${s.key}${atEnd?":end":""}`)}</div>;
+          const actions=(atEnd=false)=><div className="flex flex-wrap items-center gap-2"><button type="button" className={primary} disabled={pending||stale||!changed||!!localError} id={atEnd&&selected===s.key?`${navigationId}-lower-save`:undefined} onClick={event=>saveDraft(s.key,atEnd?event.currentTarget:undefined)} aria-label={`${atEnd?"Save section at end":"Save section"}: ${s.label}`}>Save section</button><button type="button" className={secondary} disabled={pending||(!changed&&section===savable[s.key])} onClick={()=>cancelSection(s.key)} aria-label={`${atEnd?"Cancel section changes at end":"Cancel section changes"}: ${s.label}`}>Cancel changes</button>{savedCue(`section:${s.key}${atEnd?":end":""}`)}</div>;
           return <section key={s.key} id={sectionId(s.key)} data-protocol-section={s.key} aria-labelledby={`${sectionId(s.key)}-heading`} hidden={selected!==s.key} className={panel}>
             <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 id={`${sectionId(s.key)}-heading`} tabIndex={-1} className="scroll-mt-6 text-xl font-semibold">{s.label}</h3><p className={`${muted} mt-1`}>{changed?"Saved: ":""}{status}{changed?" · Unsaved changes":""}{localError||rejected?" · Needs attention":""}</p></div>
               <div className="flex flex-wrap gap-2">{viewCommitted}{editing&&writable?actions():writable&&<button className={secondary} disabled={pending} onClick={beginEdit}>{initial.draft?"Edit draft":"Create draft"}</button>}</div>

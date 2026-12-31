@@ -1,3 +1,19 @@
+# v69 Protocol authoring | Development checkpoint 07 | 2026-12-30
+
+Parent 3a2ebed7adba7da09b11c78a2ccd2f014fc75cf4. Production remains v68 bda04c1.
+Implementation 07 addresses F01 at the lower Save section controls. It reveals
+clipped feedback and restores keyboard focus unless the researcher moved on.
+Only ProtocolWorkspace.tsx and Planning.test.tsx changed outside documentation.
+
+Offline regression 971/971. Windows Protocol tests 132/132, lint, route types,
+TypeScript and 456 fingerprints passed. See Monday assessment revision 16
+for the matched Chromium checks, DevTools findings and remaining evidence.
+
+Preview 01 and the original DevTools assignment still target the parent.
+Before hosted acceptance, refresh candidate and deployment pins and repeat
+the focused offline Edge checks on 07. Never induce a hosted rejection.
+No deployment, hosted execution or database work authorized at this checkpoint.
+
 # v69 Protocol authoring | Development checkpoint 05 and 06 | 2026-12-30
 
 Parent 5c2f8b6a16f6af0fec7b519f47117871e7d6d574. Production remains v68 bda04c1.
