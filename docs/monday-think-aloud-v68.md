@@ -1,5 +1,15 @@
 # BlindStats | Monday researcher assessment
 
+28 December 2026 · Revision 17 · v69 released 2027-01-01
+
+## v69 Protocol authoring · Production verified
+
+[Acceptance record](acceptance-v69.md) · Application 8fe7f6f35b182df65840b5493b336ee47a8165fa · Deployment dpl_7SCy1maxapUg4F5jEMyP7sU2yPhf
+
+All ten Development operations and four downloads passed. F02 relationships survived reassignment and renaming. F01 closed after seven local shell checks. During delayed refresh, assess keyboard focus after the transition completes. Native 125% zoom remains unconfirmed. No database changes.
+
+## Historical v69 checkpoints
+
 28 December 2026 · Revision 16 · Updated 30 December 2026
 
 ## v69 Protocol authoring · Development checkpoint 07
@@ -220,6 +230,7 @@ Use vision §§19–22 as the existing agreement. Record the following in the de
 | 2026-12-29 | M-I, M-P, F01 | Development checkpoint approved. | Five source/test paths and three documents only. | Verify the Preview receipt separately. Hosted acceptance pending. |
 | 2026-12-29 | M-I, F01, V68-01 | Preview 01 functional pass. Corrected listing overflow offline. | Listing text wrapping and regression test only. | Windows passed. Preview 02 visual retest pending. |
 | 2026-12-30 | F01, V68-01 | Released v68 after owner authorization. | Dashboard and listing scope preserved. | Functional pass and 6/6 listing states. |
+| 2027-01-01 | v69 F01, F02 | Released Protocol authoring changes. | Existing save choices and scientific distinctions preserved. | W01–W10 verified. Local shell 7/7. |
 
 ## Evidence notes
 

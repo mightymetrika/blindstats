@@ -1,3 +1,19 @@
+# v69 Protocol authoring and editing | Production release
+
+Verified at 2027-01-01T00:11:03.283Z. Live https://blindstats.com
+Production deployment dpl_7SCy1maxapUg4F5jEMyP7sU2yPhf at https://blindstats-bgwlv2x1c-blindstats.vercel.app
+Application 8fe7f6f35b182df65840b5493b336ee47a8165fa | tree 1410e4ca15295dc5873946450af32e175b157468.
+Protected Preview 02 dpl_5s6tqtHFSpEueiu2aCoTxUQewnBJ.
+Protocol section saving, classifications, optional references, narrative, scheduling,
+design links, explicit reuse, navigation and lower save feedback released.
+Offline 971/971. Windows Protocol 132/132. Focused Edge 9/9 and local Next.js 7/7.
+Development W01–W10 passed. Four exports verified. Synthetic Study archived.
+F01 and F02 closed. Native 125% zoom remains unconfirmed. No database changes.
+Public checks passed at /, /login and /policies. Authenticated Production workflows were outside scope.
+See docs/acceptance-v69.md and docs/monday-think-aloud-v68.md. Earlier pending checkpoints are historical.
+Keep the synthetic Study archived. Moving Project publications remains a separate decision.
+Follow AGENTS.md and docs/vision.md section 22. No further development scope established.
+
 # v69 Protocol authoring | Development checkpoint 07 | 2026-12-30
 
 Parent 3a2ebed7adba7da09b11c78a2ccd2f014fc75cf4. Production remains v68 bda04c1.
